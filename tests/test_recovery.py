@@ -410,7 +410,7 @@ async def _stop_home_assistant(hass):
 
 @pytest.mark.parametrize("clear_delay", [0, 2])
 def test_recovery_and_repairs_complete_in_real_home_assistant(monkeypatch, tmp_path, clear_delay):
-    from homeassistant.components.repairs import issue_handler
+    from homeassistant.components.repairs import issue_handler, repairs_flow_manager
     from homeassistant.helpers import issue_registry as ir
 
     from custom_components.mennekes_amtron_rtu.const import (
@@ -446,7 +446,7 @@ def test_recovery_and_repairs_complete_in_real_home_assistant(monkeypatch, tmp_p
             try:
                 hass.data.setdefault("repairs", {})
                 issue_handler.async_setup(hass)
-                manager = hass.data["repairs"]["flow_manager"]
+                manager = repairs_flow_manager(hass)
                 flow = await hass.config_entries.flow.async_init(
                     DOMAIN, context={"source": "user"}
                 )
@@ -593,7 +593,7 @@ def test_recovery_and_repairs_complete_in_real_home_assistant(monkeypatch, tmp_p
 def test_paused_restart_and_manual_repair_never_allow_charging(
     tmp_path, blocked, reset_current
 ):
-    from homeassistant.components.repairs import issue_handler
+    from homeassistant.components.repairs import issue_handler, repairs_flow_manager
     from homeassistant.helpers import issue_registry as ir
 
     from custom_components.mennekes_amtron_rtu.const import (
@@ -757,7 +757,7 @@ def test_paused_restart_and_manual_repair_never_allow_charging(
                 issue_id = f"{entry.entry_id}_ems_heartbeat_lost"
                 hass.data.setdefault("repairs", {})
                 issue_handler.async_setup(hass)
-                manager = hass.data["repairs"]["flow_manager"]
+                manager = repairs_flow_manager(hass)
                 flow = await manager.async_init(
                     DOMAIN, context={"issue_id": issue_id}, data={"issue_id": issue_id}
                 )

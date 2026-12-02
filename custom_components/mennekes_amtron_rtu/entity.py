@@ -57,19 +57,17 @@ def entry_device_info(entry: MennekesAmtronConfigEntry) -> DeviceInfo:
     """Return the device registry entry for one wallbox."""
 
     identity = entry.runtime_data.identity
-    info = DeviceInfo(
+    # Built in one call; Home Assistant 2026.12 no longer wants device info set
+    # by key. A value the wallbox does not report is None.
+    return DeviceInfo(
         identifiers={(DOMAIN, entry_device_key(entry))},
         manufacturer=MANUFACTURER,
         model=model_name(identity.article_number),
         name=entry.title,
+        sw_version=identity.firmware_version or None,
+        serial_number=display_identifier(identity.serial_number),
+        model_id=display_identifier(identity.article_number),
     )
-    if identity.firmware_version:
-        info["sw_version"] = identity.firmware_version
-    if serial_number := display_identifier(identity.serial_number):
-        info["serial_number"] = serial_number
-    if article_number := display_identifier(identity.article_number):
-        info["model_id"] = article_number
-    return info
 
 
 def _always(_runtime: Runtime) -> bool:

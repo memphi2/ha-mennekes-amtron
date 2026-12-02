@@ -11,7 +11,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from homeassistant.components.zone import in_zone
 from homeassistant.core import (
     CALLBACK_TYPE,
     Event,
@@ -28,6 +27,7 @@ from homeassistant.helpers.event import (
     async_track_state_report_event,
 )
 from homeassistant.util import dt as dt_util
+from homeassistant.util.location import distance
 
 from custom_components.mennekes_amtron_rtu.vehicle_sources.types import (
     DETECTION_MAX_AGE_SECONDS,
@@ -146,18 +146,23 @@ def _home(
     latitude = _number(state.attributes.get("latitude"), -90, 90)
     longitude = _number(state.attributes.get("longitude"), -180, 180)
     accuracy = _number(state.attributes.get("gps_accuracy", 0), 0)
+    home_latitude = _number(zone.attributes.get("latitude"), -90, 90)
+    home_longitude = _number(zone.attributes.get("longitude"), -180, 180)
+    radius = _number(zone.attributes.get("radius"), 0)
     if (
         latitude is None or longitude is None or accuracy is None
-        or _number(zone.attributes.get("latitude"), -90, 90) is None
-        or _number(zone.attributes.get("longitude"), -180, 180) is None
-        or _number(zone.attributes.get("radius"), 0) is None
+        or home_latitude is None or home_longitude is None or radius is None
     ):
         return None
+    apart = distance(latitude, longitude, home_latitude, home_longitude)
+    if apart is None:
+        return None
     # A GPS uncertainty circle crossing the home boundary proves neither home
-    # nor away. The HA helper uses the configured Home radius in metres.
-    if in_zone(zone, latitude, longitude, -accuracy):
+    # nor away. Distances are in metres, like the configured Home radius; the
+    # check is our own so it stays the same in every Home Assistant release.
+    if apart + accuracy < radius:
         return True
-    return None if in_zone(zone, latitude, longitude, accuracy) else False
+    return None if apart - accuracy < radius else False
 
 
 def _changed_at(state: State | None) -> datetime | None:

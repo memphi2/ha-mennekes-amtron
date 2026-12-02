@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -58,6 +59,16 @@ from custom_components.mennekes_amtron_rtu.vehicle_features import LOSS
 from tests.ha_fakes import FakeConfigEntry, build_runtime, collect
 
 
+def _set_fields(info: object) -> dict[str, object]:
+    """The fields a device info sets: a mapping until HA 2026.11, a dataclass since."""
+    if not dataclasses.is_dataclass(info):
+        return dict(info)  # type: ignore[call-overload]
+    return {
+        field.name: getattr(info, field.name) for field in dataclasses.fields(info)
+        if getattr(info, field.name) is not field.default
+    }
+
+
 def test_the_serial_number_is_the_device_key() -> None:
     entry = FakeConfigEntry(data={CONF_SERIAL_NUMBER: "ABC123"})
     assert entry_device_key(entry) == "ABC123"
@@ -73,7 +84,7 @@ def test_without_a_serial_number_the_entry_id_is_used() -> None:
 def test_device_info_carries_the_identity() -> None:
     async def run() -> None:
         _hass, entry, _transport = await build_runtime()
-        info = entry_device_info(entry)
+        info = _set_fields(entry_device_info(entry))
         assert info["identifiers"] == {(DOMAIN, "ABC123456789")}
         assert info["manufacturer"] == "Mennekes"
         assert info["model"] == "Amtron 4You 310 11 C2"
@@ -92,7 +103,7 @@ def test_padding_is_removed_only_from_display_and_known_articles_are_mapped(arti
         entry.data[CONF_SERIAL_NUMBER] = serial
         entry.runtime_data.identity.serial_number = serial
         entry.runtime_data.identity.article_number = article
-        info = entry_device_info(entry)
+        info = _set_fields(entry_device_info(entry))
         assert info["serial_number"] == "00TEST_123"
         assert info["model"] == "Amtron 4You 310 11 C2"
         assert info["model_id"] == article.lstrip("_")
@@ -109,13 +120,13 @@ def test_unknown_articles_are_not_mistaken_for_a_known_model(article: str | None
         _hass, entry, _transport = await build_runtime()
         entry.runtime_data.identity.article_number = article
         entry.runtime_data.identity.serial_number = "________________"
-        info = entry_device_info(entry)
+        info = _set_fields(entry_device_info(entry))
         assert info["model"] == "Amtron"
-        assert "serial_number" not in info
+        assert info["serial_number"] is None
         if article and article.lstrip("_"):
             assert info["model_id"] == article.lstrip("_")
         else:
-            assert "model_id" not in info
+            assert info["model_id"] is None
 
     asyncio.run(run())
 
@@ -126,10 +137,10 @@ def test_device_info_falls_back_to_a_generic_model() -> None:
         entry.runtime_data.identity.article_number = None
         entry.runtime_data.identity.firmware_version = None
         entry.runtime_data.identity.serial_number = None
-        info = entry_device_info(entry)
+        info = _set_fields(entry_device_info(entry))
         assert info["model"] == "Amtron"
-        assert "sw_version" not in info
-        assert "serial_number" not in info
+        assert info["sw_version"] is None
+        assert info["serial_number"] is None
 
     asyncio.run(run())
 
@@ -330,7 +341,7 @@ def test_every_table_row_becomes_an_entity_of_its_wallbox() -> None:
             assert set(added[platform]) >= {row.key for row in rows}, platform
             for key, entity in added[platform].items():
                 assert entity.unique_id == f"ABC123456789_{key}"
-                assert entity.device_info["identifiers"] == {(DOMAIN, "ABC123456789")}
+                assert _set_fields(entity.device_info)["identifiers"] == {(DOMAIN, "ABC123456789")}
         # What the simulated wallbox holds is what the entities show.
         sensors, binary = added["sensor"], added["binary_sensor"]
         assert sensors["signaled_current"].native_value == 0.0
