@@ -251,6 +251,14 @@ def test_unknown_stop_readback_is_not_reported_as_confirmed_pause(tmp_path):
     asyncio.run(run())
 
 
+async def _flushed(control):
+    """Wake the deferred queue and wait until it has run, not for a fixed time."""
+    task = control._flush_task
+    control._pending_changed.set()
+    if task is not None:
+        await asyncio.wait_for(asyncio.shield(task), 5)
+
+
 @pytest.mark.parametrize("pnc", [False, True])
 @pytest.mark.parametrize("cancel", [False, True])
 def test_guest_release_and_resume_remain_one_deferred_request(tmp_path, monkeypatch, pnc, cancel):
@@ -272,8 +280,7 @@ def test_guest_release_and_resume_remain_one_deferred_request(tmp_path, monkeypa
             if cancel:
                 await service.control.async_cancel_pending_change()
             clock[0] += 301
-            service.control._pending_changed.set()
-            await asyncio.sleep(0.05)
+            await _flushed(service.control)
             await service.refresh()
             assert service.data.get("charging_release") == (0 if cancel else 1)
             assert service.control.pending_action is None
@@ -298,8 +305,7 @@ def test_queued_guest_start_cannot_release_another_plug_in(tmp_path, monkeypatch
             put(transport.bank, R.CP_STATE, 20)
             await service.refresh()
             clock[0] += 301
-            service.control._pending_changed.set()
-            await asyncio.sleep(0.05)
+            await _flushed(service.control)
             assert not service.guest.mode
             assert service.control.pending_action is None
             assert service.data.get("charging_release") == 0
