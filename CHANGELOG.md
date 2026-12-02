@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## 1.0.1 — 2026-12-02
+
+Integration only; the Modbus app stays at 1.0.0.
+
+- Works on Home Assistant 2026.12. A car whose GPS accuracy circle crosses the edge of the Home zone stays "unknown" instead of counting as home, and the wallbox's device information is set the way 2026.12 expects.
+
 ## 1.0.0 — 2026-11-26
 
 First stable version of 1.0, compared with 1.0.0b7. Integration and Modbus
