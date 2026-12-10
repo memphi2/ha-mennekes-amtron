@@ -17,6 +17,15 @@ async def async_set_target_time(runtime: MennekesAmtronRuntimeData, value: datet
         await runtime.control.async_set_target_time(value)
 
 
+def _vehicle_target(runtime: MennekesAmtronRuntimeData) -> bool:
+    """A vehicle target that can be cleared now; a guest leaves the car's saved one alone."""
+    control = runtime.control
+    return (
+        runtime.vehicle_soc is not None and not control.guest_active()
+        and control.soc_goal.target_percent > 0
+    )
+
+
 def has_targets(runtime: MennekesAmtronRuntimeData) -> bool:
     """Whether a target time, an energy or cost target or a vehicle target is set."""
     control = runtime.control
@@ -24,7 +33,7 @@ def has_targets(runtime: MennekesAmtronRuntimeData) -> bool:
     return (
         (departure is not None and departure.trip.deadline is not None)
         or control.energy_goal.target_kwh > 0
-        or control.soc_goal.target_percent > 0
+        or _vehicle_target(runtime)
     )
 
 
@@ -41,5 +50,5 @@ async def async_clear_targets(runtime: MennekesAmtronRuntimeData) -> None:
     # The energy target carries a cost target; zero ends both.
     if control.energy_goal.target_kwh > 0:
         await control.async_set_energy_goal(0)
-    if control.soc_goal.target_percent > 0 and runtime.vehicle_soc is not None:
+    if _vehicle_target(runtime) and runtime.vehicle_soc is not None:
         await runtime.vehicle_soc.async_set_target(0)

@@ -98,26 +98,50 @@ def test_clear_targets_clears_every_target_without_a_wallbox_write(monkeypatch) 
     asyncio.run(run())
 
 
-def test_clear_targets_hands_the_time_to_the_cars_observer_and_skips_what_is_unset(monkeypatch) -> None:
+def test_clear_targets_ends_the_plan_first_and_hands_the_time_to_the_cars_observer(monkeypatch) -> None:
     async def run() -> None:
         buttons, entry, _transport = await _buttons()
         runtime = entry.runtime_data
         control = runtime.control
         deadline = datetime.now(UTC).replace(microsecond=0) + timedelta(hours=6)
         await control.async_set_target_time(deadline)
+        await control.async_set_energy_goal(5)
+        order: list[str] = []
         runtime.departure_observer = observer = _Observer()
-        control.async_set_energy_goal = AsyncMock()
-        # A vehicle target without its observer is left alone.
+        monkeypatch.setattr(observer, "async_set_deadline", AsyncMock(side_effect=lambda _: order.append("time")))
+        control.async_set_energy_goal = AsyncMock(side_effect=lambda _: order.append("energy"))
+        runtime.vehicle_soc = SimpleNamespace(async_set_target=AsyncMock(side_effect=lambda _: order.append("vehicle")))
         goal = SimpleNamespace(target_percent=80.0)
         monkeypatch.setattr(type(control), "soc_goal", property(lambda _: goal))
-        runtime.vehicle_soc = None
         await buttons["clear_targets"].async_press()
-        assert observer.deadlines == [None]
-        control.async_set_energy_goal.assert_not_awaited()
-        # Only the vehicle target is set: only it counts.
-        await control.async_set_target_time(None)
+        observer.async_set_deadline.assert_awaited_once_with(None)
+        assert order == ["time", "energy", "vehicle"]
+
+    asyncio.run(run())
+
+
+def test_clear_targets_leaves_a_vehicle_target_it_cannot_or_must_not_clear(monkeypatch) -> None:
+    async def run() -> None:
+        buttons, entry, _transport = await _buttons()
+        runtime = entry.runtime_data
+        control = runtime.control
+        goal = SimpleNamespace(target_percent=80.0)
+        monkeypatch.setattr(type(control), "soc_goal", property(lambda _: goal))
+        # Without the car's observer there is nothing to clear it with.
+        runtime.vehicle_soc = None
+        assert not has_targets(runtime)
+        vehicle = SimpleNamespace(async_set_target=AsyncMock())
+        runtime.vehicle_soc = vehicle
         assert has_targets(runtime)
+        # A guest charges: the selected car's saved target stays.
+        control.guest_active = lambda: True
+        assert not has_targets(runtime)
+        await control.async_set_energy_goal(5)
+        await buttons["clear_targets"].async_press()
+        assert control.energy_goal.target_kwh == 0
+        vehicle.async_set_target.assert_not_awaited()
         goal.target_percent = 0.0
+        control.guest_active = lambda: False
         assert not has_targets(runtime)
 
     asyncio.run(run())

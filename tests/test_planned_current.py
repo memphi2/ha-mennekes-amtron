@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -44,6 +45,15 @@ async def svc(tmp_path, cap):
         await service.stop()
 
 
+async def plan_current(service, value=16.0):
+    """Write a current as the plan does.
+
+    The plan's full current is the chosen one; near the end of a trip it sets
+    its own, which must never replace the chosen one.
+    """
+    await service.planner._apply_departure(value, datetime.now(UTC) + timedelta(hours=2))
+
+
 async def withdraw(service):
     await service.command(
         {
@@ -63,7 +73,7 @@ def test_a_pause_after_the_plan_returns_to_the_chosen_current(tmp_path, cap):
             serial = service.identity.serial_number
             chosen = service.control.charging_setpoint
             await hand_over(service, hours=2)
-            await service.departure.tick()
+            await plan_current(service)
             assert runtime.current_writes(transport)[-1] == pytest.approx(cap)
             assert service.control.charging_setpoint == chosen
             await withdraw(service)
@@ -88,7 +98,7 @@ def test_lowering_a_plans_current_to_the_cap_keeps_the_chosen_one(tmp_path):
             control = service.control
             chosen = control.charging_setpoint
             await hand_over(service, hours=2)
-            await service.departure.tick()
+            await plan_current(service)
             assert runtime.current_writes(transport)[-1] == 16
             clock[0] += 1000
             await service.refresh()
@@ -106,7 +116,7 @@ def test_an_error_recovery_during_a_plan_keeps_both_currents(tmp_path):
             control = service.control
             chosen = control.charging_setpoint
             await hand_over(service, hours=2)
-            await service.departure.tick()
+            await plan_current(service)
             assert runtime.current_writes(transport)[-1] == 16
             clock[0] += 1000
             runtime.put(transport.bank, R.ERROR_CODE, 200)
@@ -124,7 +134,7 @@ def test_a_current_set_by_hand_during_a_plan_is_the_chosen_one(tmp_path):
         async with svc(tmp_path, 16) as (service, _transport, clock):
             serial = service.identity.serial_number
             await hand_over(service, hours=2)
-            await service.departure.tick()
+            await plan_current(service)
             assert service.control.writes.line_planned
             clock[0] += 1000
             await service.command({"command": "set_current", "value": 10, "expected_serial_number": serial})
@@ -140,7 +150,7 @@ def test_a_cap_that_has_to_wait_keeps_the_chosen_current_too(tmp_path):
             control = service.control
             chosen = control.charging_setpoint
             await hand_over(service, hours=2)
-            await service.departure.tick()
+            await plan_current(service)
             assert runtime.current_writes(transport)[-1] == 16
             await service.refresh()
             await control.async_set_limits(replace(control.options, current_cap=12.0))
@@ -157,5 +167,32 @@ def test_a_cap_that_has_to_wait_keeps_the_chosen_current_too(tmp_path):
                     break
             assert runtime.current_writes(transport)[-1] == 12
             assert control.charging_setpoint == chosen
+
+    asyncio.run(run())
+
+
+def test_a_restart_keeps_the_chosen_current_apart_from_the_plans(tmp_path):
+    async def run():
+        async with runtime.guest_service(tmp_path) as (service, transport, clock):
+            serial = service.identity.serial_number
+            await service.command({"command": "set_current", "value": 16, "expected_serial_number": serial})
+            clock[0] += 1000
+            await hand_over(service, hours=2)
+            await plan_current(service, 8.0)
+            assert runtime.current_writes(transport)[-1] == 8
+            bank = transport.bank
+        # Whose current is on the line is not saved; it differs from the choice.
+        async with runtime.guest_service(tmp_path, bank=bank) as (service, transport, clock):
+            serial = service.identity.serial_number
+            assert service.control.writes.line_planned
+            clock[0] += 1000
+            await service.command({"command": "pause", "expected_serial_number": serial})
+            assert service.control.charging_setpoint == 16
+            assert service.control.chosen_charging_current == 16
+            bank = transport.bank
+        # A pause on the line is nobody's current.
+        async with runtime.guest_service(tmp_path, bank=bank) as (service, _transport, _clock):
+            assert not service.control.writes.line_planned
+            assert service.control.charging_setpoint == 16
 
     asyncio.run(run())

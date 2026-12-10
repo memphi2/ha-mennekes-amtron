@@ -241,7 +241,9 @@ service's plan; you set, change and clear the trip there as described above.
   comparison moves the value by a part only, so one late report cannot shift
   the start by much. While the plan charges at full current, it also meters
   the power the car really draws, as a ceiling per number of phases,
-  so it stays valid when the maximum current changes. A car that draws less than the wallbox offers therefore
+  so it stays valid when the maximum current changes. With a **Charging
+  current limit** below the wallbox maximum it meters nothing: what the car
+  draws then says nothing about the most it can take. A car that draws less than the wallbox offers therefore
   gets an earlier start, and the 30-minute reserve stays for the unexpected.
   Initially it uses the offered current and known phases. After at least two
   minutes of valid metered delivery at full offered current, a lower observed

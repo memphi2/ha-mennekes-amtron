@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 Integration and Modbus app are both 1.0.2.
 
-- A departure plan now plans and charges with the **Charging current limit** you set instead of always using the wallbox maximum. A lower limit starts earlier; without a limit the maximum applies. Changing the limit replans the trip.
-- New button **Clear targets**: clears the target time, the energy or cost target and the vehicle charge target at once. It is available only while a target is set. The example dashboards show it.
+- A departure plan now plans and charges with the **Charging current limit** you set instead of always using the wallbox maximum. A lower limit starts earlier; without a limit the maximum applies. Changing the limit replans the trip. With the Modbus app, this change is part of app 1.0.2.
+- New button **Clear targets**: clears the target time, the energy or cost target and the vehicle charge target at once. It is available only while a target is set. The example dashboards show it. During a guest charge the selected car's saved vehicle target stays.
 
 ## 1.0.1 — 2026-12-02
 

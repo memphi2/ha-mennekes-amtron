@@ -297,6 +297,16 @@ class ModbusService:
                 # A pause found on the wallbox resumes at the least current.
                 found = charging_setpoint_from(float(current))
                 control.charging_setpoint = CHARGING_CURRENT_MINIMUM if found is None else found
+        elif control.charging_setpoint >= CHARGING_CURRENT_MINIMUM:
+            # Whose current is on the line is not saved. One that differs from
+            # the saved choice was a planner's before the restart: a pause
+            # must not make it the chosen current, which caps every later plan.
+            current = self.data.get("charging_current_ems")
+            control.writes.line_planned = (
+                isinstance(current, (int, float)) and not isinstance(current, bool)
+                and current >= CHARGING_CURRENT_MINIMUM
+                and abs(current - control.charging_setpoint) >= 0.05
+            )
         await self.save_intent()
         self.control = control
         self.goal = goal

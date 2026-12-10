@@ -291,6 +291,9 @@ class DepartureSample:
     # The current readback of this connection, None when not trustworthy.
     applied_a: float | None
     max_current_a: float
+    # False while the user's own limit is below the wallbox maximum: what the
+    # car draws then says nothing about the most it can take.
+    offers_maximum: bool
     paused: bool | None
     pause_requested: bool | None
     pending: bool
@@ -657,7 +660,7 @@ class DepartureController:
     def _learn_power(self, s: DepartureSample) -> None:
         """Meter what the car really draws while the plan offers full current."""
         inputs = self.inputs
-        if not self._at_full or inputs is None or s.phases is None or s.meter_at is None or s.total_kwh is None:
+        if not self._at_full or not s.offers_maximum or inputs is None or s.phases is None or s.meter_at is None or s.total_kwh is None:
             self._power_window.reset()
             return
         kw = self._power_window.sample(

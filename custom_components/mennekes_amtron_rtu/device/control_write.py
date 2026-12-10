@@ -274,8 +274,8 @@ class WritePath:
         """
         active = self._control._active_command
         if active is not None and active.owner is not None:
-            # Not saved: after a restart a pause takes the current it finds,
-            # as it does for one that another controller wrote.
+            # Not saved: after a restart the service takes a current that
+            # differs from the saved choice as a planner's.
             self.line_planned = True
         elif self.line_planned and (recovery or (active is not None and active.keeps_setpoint)):
             return

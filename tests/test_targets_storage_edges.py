@@ -13,6 +13,7 @@ from custom_components.mennekes_amtron_rtu.device.write_state import WriteState
 from tests import service_guest_fixture as runtime
 from tests.test_departure_plan import NOW, Box, inputs
 from tests.test_departure_planner import hand_over
+from tests.test_planned_current import plan_current
 
 
 def test_the_plan_does_not_end_a_guests_pause_after_the_unplug(tmp_path):
@@ -200,7 +201,8 @@ def test_the_plans_current_does_not_replace_the_current_chosen_by_hand(tmp_path)
             serial = service.identity.serial_number
             chosen = service.control.charging_setpoint
             await hand_over(service, hours=2)
-            await service.departure.tick()
+            # Near the end of a trip the plan sets a current of its own.
+            await plan_current(service)
             planned = runtime.current_writes(transport)[-1]
             assert planned >= 6
             assert planned != chosen
