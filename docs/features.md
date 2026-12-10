@@ -36,7 +36,7 @@ when you need it; you do not need to configure every option.
 | Pause switch | Off requests resume | On requests pause; a configured wait can still apply |
 | Energy or cost target | Setting it does not start; a pause caused by a temporary meter outage has [specific recovery rules](user-guide.md#energy-target) | Pauses at the energy target or when the meter cannot be trusted |
 | Vehicle charge target | Never starts by itself | Pauses at the reported percentage; at the car's own limit the car stops by itself; missing SoC does not pause |
-| Timed departure plan | May resume, including a manual pause | May pause until its late start, then charges at full current and finishes at 6 A; completed targets still apply |
+| Timed departure plan | May resume, including a manual pause | May pause until its late start, then charges at the set charging current (the maximum without a limit) and finishes at 6 A; completed targets still apply |
 | Vehicle selection/detection | Never starts or resumes | Changes the data used by optional features and clears the previous car's vehicle charge target/trip |
 | Virtual Plug & Charge | Can release a freshly recognized plug-in and lift a previous manual pause; a restart grant preserves the pause. Locks and reached targets still apply | Keeps charging disabled until permission is granted; disabling the feature does not resume |
 | Cost/loss estimates | No | No; these are estimates, not charging controls |

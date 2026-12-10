@@ -167,6 +167,23 @@ cards:
       - type: conditional
         conditions:
           - condition: state
+            entity: button.mennekes_amtron_effacer_les_objectifs
+            state_not: unavailable
+        chip:
+          type: template
+          content: "Effacer les objectifs"
+          icon: mdi:target-variant
+          icon_color: amber
+          tap_action:
+            action: perform-action
+            perform_action: button.press
+            target:
+              entity_id: button.mennekes_amtron_effacer_les_objectifs
+            confirmation:
+              text: "Effacer tous les objectifs ? L’heure cible et les objectifs d’énergie, de coût et du véhicule sont supprimés."
+      - type: conditional
+        conditions:
+          - condition: state
             entity: number.mennekes_amtron_objectif_de_charge_du_vehicule
             state_not: unavailable
         chip:

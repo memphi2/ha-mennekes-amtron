@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.2
+
+- A departure plan plans and charges with the charging current you set instead of always using the wallbox maximum; without a limit the maximum applies.
+
 ## 1.0.0
 
 - First stable version of 1.0. Use with integration 1.0.0.

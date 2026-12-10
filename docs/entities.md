@@ -182,6 +182,7 @@ does not send a charging command.
 | `number.*_cost_target` | Cost target | lifetime energy counter and configured charging costs | An amount in Home Assistant's currency from the time you set it, in steps of 0.10, up to 1000. The service keeps the amount with the **Energy target** that carries it and re-arms the rest at each new price that Home Assistant tells it, so it stops the charge itself. Setting **Energy target** by hand ends the cost target. An estimate like the charging costs, not for billing. Zero disables it together with its energy target. Its status is the `cost_target` attribute of **Charging wait reason**. |
 | `number.*_vehicle_charge_target` | Vehicle charge target | configured vehicle charge-level source | Percentage ceiling, 0 = off. Only limits charging. Up to 100%, or the separately optional vehicle charge-limit source. Neither setting nor disabling resumes charging. Only a charge level the car reported within the last 15 minutes reaches it. Its status is the `vehicle_target` attribute of **Charging wait reason**. |
 | `datetime.*_target_time` | Target time | always | One shared time: the end of a guest charge, or the selected car's next departure. A departure plan may resume a pause to meet this time; the vehicle charge target alone never does. After reaching the target, the time remains available for climate until departure, then clears. |
+| `button.*_clear_targets` | Clear targets | always | Clears **Target time**, **Energy target** with its cost target, and **Vehicle charge target** at once; during a guest charge the selected car's saved vehicle target stays. Available only while one of them is set. Clearing starts no charge; only a pause the departure plan had set ends with the plan. |
 | `button.*_cancel_pending_change` | Cancel pending change | always | Removes the queued action without a wallbox write. Already executed preparation, such as a phase-change pause, remains. Available only while an action is pending. |
 | `select.*_active_vehicle` | Active vehicle | vehicle profiles configured | Choose a car or no vehicle manually; either choice disables automatic selection. With detection sources configured, Automatic selection uses cable and home signals. Switching lets go of the previous car's vehicle charge target and departure plan without resuming; each car gets its own back when selected again. Settings and loss averages remain separate. |
 
@@ -199,7 +200,7 @@ a recognized vehicle it supplies the departure plan's deadline. Its attribute
 blueprints use them to act only for their own car. Clear it with
 `mennekes_amtron_rtu.clear_target_time`, targeting this datetime entity; the
 Mushroom example attaches this to holding the time card. Other targets remain
-unchanged. See the [dashboard and charging guide](app-from-home-assistant.md).
+unchanged; **Clear targets** clears them all. See the [dashboard and charging guide](app-from-home-assistant.md).
 
 ## Configuration
 

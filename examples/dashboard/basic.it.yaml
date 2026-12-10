@@ -27,6 +27,12 @@ cards:
       entity: number.mennekes_amtron_obiettivo_di_carica_del_veicolo
   - type: conditional
     conditions:
+    - entity: button.mennekes_amtron_cancella_obiettivi
+      state_not: unavailable
+    row:
+      entity: button.mennekes_amtron_cancella_obiettivi
+  - type: conditional
+    conditions:
     - entity: binary_sensor.mennekes_amtron_ricarica_ospite
       state: "off"
     row:

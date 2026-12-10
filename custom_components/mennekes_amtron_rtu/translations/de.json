@@ -247,6 +247,9 @@
       "cancel_pending_change": {
         "name": "Vorgemerkte Änderung abbrechen"
       },
+      "clear_targets": {
+        "name": "Ziele aufheben"
+      },
       "guest_start": {
         "name": "Gastladen starten"
       }

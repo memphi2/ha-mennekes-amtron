@@ -247,6 +247,9 @@
       "cancel_pending_change": {
         "name": "Cancel pending change"
       },
+      "clear_targets": {
+        "name": "Clear targets"
+      },
       "guest_start": {
         "name": "Start guest charging"
       }

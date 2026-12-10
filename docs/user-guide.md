@@ -54,7 +54,7 @@ MID or Eichrecht conformity) and must not be used to bill others.
 Choose **either kWh or a money amount**. Saving one replaces the other.
 For guests, you can also set a **Target time**, alone or alongside that limit.
 Charging ends at the first limit reached. With none set, no automatic limit is added. Set the
-energy, cost or vehicle charge target to **0** to disable it. Clear the time separately; in the Mushroom example, hold the time chip.
+energy, cost or vehicle charge target to **0** to disable it. Clear the time separately; in the Mushroom example, hold the time chip. **Clear targets** removes all of them at once.
 
 Saving a positive kWh value starts a fresh baseline. Guest start uses that
 baseline, including energy already delivered since it was set. It does not

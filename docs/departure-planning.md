@@ -4,11 +4,14 @@
 
 Choose a target percentage and one departure time. The integration starts
 charging as late as it safely can, charges at full current and reduces to 6 A
-toward the end, so the car reaches the target at departure. This is optional;
-ordinary percentage and kWh targets work without a departure plan.
+toward the end, so the car reaches the target at departure. Full current is
+the **Charging current limit** you set, or the wallbox maximum without a limit.
+This is optional; ordinary percentage and kWh targets work without a departure
+plan.
 
 **A departure plan may lift a manual charging pause.** Clear **Target time**
-when you want the vehicle to stay paused. A percentage target on its own never
+when you want the vehicle to stay paused. **Clear targets** removes the target
+time together with the energy, cost and vehicle charge targets. A percentage target on its own never
 resumes charging.
 
 The departure belongs to a car's [vehicle profile](vehicle-setup.md).
@@ -138,7 +141,10 @@ known wallbox limits and phase information. It works in three steps:
    remaining time at full current, plus a **30-minute reserve** for a charge
    slower than estimated. The `planned_start` attribute of **Charging wait
    reason** shows that time.
-2. **Full current.** Charging runs at the wallbox's maximum current.
+2. **Full current.** Charging runs at the **Charging current limit** you set,
+   or at the wallbox's maximum current without a limit. Step 1 plans with the
+   same current, so a lower limit starts earlier. Changing the limit replans
+   the trip.
 3. **Finish at 6 A.** Once the rest fits the remaining time at 6 A, the plan
    reduces to 6 A and lands on the target at departure instead of early.
 
@@ -235,7 +241,9 @@ service's plan; you set, change and clear the trip there as described above.
   comparison moves the value by a part only, so one late report cannot shift
   the start by much. While the plan charges at full current, it also meters
   the power the car really draws, as a ceiling per number of phases,
-  so it stays valid when the maximum current changes. A car that draws less than the wallbox offers therefore
+  so it stays valid when the maximum current changes. With a **Charging
+  current limit** below the wallbox maximum it meters nothing: what the car
+  draws then says nothing about the most it can take. A car that draws less than the wallbox offers therefore
   gets an earlier start, and the 30-minute reserve stays for the unexpected.
   Initially it uses the offered current and known phases. After at least two
   minutes of valid metered delivery at full offered current, a lower observed

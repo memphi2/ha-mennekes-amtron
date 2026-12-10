@@ -247,6 +247,9 @@
       "cancel_pending_change": {
         "name": "Annulla modifica in attesa"
       },
+      "clear_targets": {
+        "name": "Cancella obiettivi"
+      },
       "guest_start": {
         "name": "Avvia ricarica ospite"
       }

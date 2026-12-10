@@ -16,6 +16,9 @@
       "cancel_pending_change": {
         "default": "mdi:timer-cancel-outline"
       },
+      "clear_targets": {
+        "default": "mdi:target-variant"
+      },
       "guest_start": {
         "default": "mdi:account-arrow-right-outline"
       }

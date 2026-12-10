@@ -27,6 +27,12 @@ cards:
       entity: number.mennekes_amtron_vehicle_charge_target
   - type: conditional
     conditions:
+    - entity: button.mennekes_amtron_clear_targets
+      state_not: unavailable
+    row:
+      entity: button.mennekes_amtron_clear_targets
+  - type: conditional
+    conditions:
     - entity: binary_sensor.mennekes_amtron_guest_charging
       state: "off"
     row:

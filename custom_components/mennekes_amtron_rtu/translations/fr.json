@@ -247,6 +247,9 @@
       "cancel_pending_change": {
         "name": "Annuler la modification en attente"
       },
+      "clear_targets": {
+        "name": "Effacer les objectifs"
+      },
       "guest_start": {
         "name": "Démarrer la recharge invité"
       }

@@ -167,6 +167,23 @@ cards:
       - type: conditional
         conditions:
           - condition: state
+            entity: button.mennekes_amtron_cancella_obiettivi
+            state_not: unavailable
+        chip:
+          type: template
+          content: "Cancella obiettivi"
+          icon: mdi:target-variant
+          icon_color: amber
+          tap_action:
+            action: perform-action
+            perform_action: button.press
+            target:
+              entity_id: button.mennekes_amtron_cancella_obiettivi
+            confirmation:
+              text: "Cancellare tutti gli obiettivi? Orario obiettivo e obiettivi di energia, costo e veicolo vengono rimossi."
+      - type: conditional
+        conditions:
+          - condition: state
             entity: number.mennekes_amtron_obiettivo_di_carica_del_veicolo
             state_not: unavailable
         chip:

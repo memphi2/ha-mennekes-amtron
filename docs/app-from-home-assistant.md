@@ -59,7 +59,8 @@ One status tile and two rows of chips, so it fits next to other tiles:
    **Cost target**, **Target time**, and with a vehicle profile its **Vehicle
    charge target**. Editing the energy target ends a running cost target;
    a cost target of **0** clears both. Tap a chip to edit it: the time chip opens date and time
-   input; **hold** it to clear the time. **Start guest** appears only while no
+   input; **hold** it to clear the time. **Clear targets** appears while any
+   target is set and removes them all after a confirmation. **Start guest** appears only while no
    guest is charging; **Pause** stops a guest. **Calendar** and **Vehicle
    timer** appear with vehicle profiles; they run the `use_calendar_departure`
    and `use_vehicle_departure` actions, which report an error when that source

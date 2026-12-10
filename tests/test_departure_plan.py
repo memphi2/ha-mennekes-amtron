@@ -39,7 +39,7 @@ def sample(**changes) -> DepartureSample:
     return replace(DepartureSample(
         now=NOW, available=True, present=True, scope=SCOPE, session=MARK,
         total_kwh=100.0, meter_at=NOW.timestamp(), applied_a=8.0, max_current_a=16.0,
-        paused=False, pause_requested=False, pending=False, read_only=False,
+        offers_maximum=True, paused=False, pause_requested=False, pending=False, read_only=False,
         vehicle=CAR, target_percent=80.0, goal_status="active", target_is_limit=False,
         energy_reached=False, goal_stop=False, guest_mode=False, phases=3,
     ), **changes)
@@ -1060,6 +1060,21 @@ def test_the_power_at_full_current_is_metered_and_corrects_the_forecast(tmp_path
         await plan.tick()
         assert plan._power_window.start is None
     run(go())
+
+
+def test_a_current_the_user_limited_teaches_no_power_ceiling(tmp_path):
+    async def go():
+        # 10 A chosen on a 16 A wallbox: the car takes all of it, about 6.9 kW.
+        box = Box(tmp_path, applied_a=10.0, max_current_a=10.0, offers_maximum=False)
+        plan = await box.start(hours=3)
+        assert plan.status == "charging"
+        for minutes in (5, 10):
+            at = NOW + timedelta(minutes=minutes)
+            box.set(now=at, total_kwh=100.0 + 6.9 * minutes / 60, meter_at=at.timestamp())
+            await plan.tick()
+        assert plan.model.car(CAR).power_kw == (None, None, None)
+        assert plan.forecast["full_power_kw"] is None
+    asyncio.run(go())
 
 
 def test_a_change_of_phases_starts_the_power_measurement_again(tmp_path):

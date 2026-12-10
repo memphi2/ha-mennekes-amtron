@@ -167,6 +167,23 @@ cards:
       - type: conditional
         conditions:
           - condition: state
+            entity: button.mennekes_amtron_clear_targets
+            state_not: unavailable
+        chip:
+          type: template
+          content: "Clear targets"
+          icon: mdi:target-variant
+          icon_color: amber
+          tap_action:
+            action: perform-action
+            perform_action: button.press
+            target:
+              entity_id: button.mennekes_amtron_clear_targets
+            confirmation:
+              text: "Clear all targets? Target time, energy, cost and vehicle target are removed."
+      - type: conditional
+        conditions:
+          - condition: state
             entity: number.mennekes_amtron_vehicle_charge_target
             state_not: unavailable
         chip:
