@@ -77,7 +77,9 @@ class DeparturePlanner:
             now=connection.now, available=connection.available, present=connection.present,
             scope=connection.scope, session=connection.session,
             total_kwh=connection.total_kwh, meter_at=float(stamp) if stamp is not None else None,
-            applied_a=connection.current_a, max_current_a=connection.current_cap,
+            # The plan's full current is the one the user chose.
+            applied_a=connection.current_a,
+            max_current_a=control.chosen_charging_current if control is not None else connection.current_cap,
             paused=control.is_paused if control is not None else None,
             pause_requested=control.pause_requested if control is not None else None,
             pending=connection.pending,

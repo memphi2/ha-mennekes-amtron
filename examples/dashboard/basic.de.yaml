@@ -27,6 +27,12 @@ cards:
       entity: number.mennekes_amtron_fahrzeug_ladeziel
   - type: conditional
     conditions:
+    - entity: button.mennekes_amtron_ziele_aufheben
+      state_not: unavailable
+    row:
+      entity: button.mennekes_amtron_ziele_aufheben
+  - type: conditional
+    conditions:
     - entity: binary_sensor.mennekes_amtron_gastladen
       state: "off"
     row:

@@ -27,6 +27,12 @@ cards:
       entity: number.mennekes_amtron_laaddoel_van_voertuig
   - type: conditional
     conditions:
+    - entity: button.mennekes_amtron_doelen_wissen
+      state_not: unavailable
+    row:
+      entity: button.mennekes_amtron_doelen_wissen
+  - type: conditional
+    conditions:
     - entity: binary_sensor.mennekes_amtron_gastladen
       state: "off"
     row:

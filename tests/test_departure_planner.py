@@ -60,6 +60,8 @@ def test_the_service_charges_and_rests_a_handed_over_departure(departure_service
     async def run():
         async with departure_service() as (s, transport, clock):
             assert server.ModbusService is ModbusService
+            # No chosen limit: the plan charges at the wallbox maximum.
+            s.control.charging_setpoint = 0.0
             given, result = await hand_over(s)
             departure = result["control"]["departure"]
             assert departure["inputs"] == given.digest
@@ -171,6 +173,21 @@ def test_plan_writes_need_an_available_wallbox(departure_service):
             # Cancelling is queue bookkeeping and works without the bus.
             await s.planner._cancel_departure()
             assert s.control.pending_action is None
+    asyncio.run(run())
+
+
+def test_the_plan_charges_and_plans_with_the_chosen_current(departure_service):
+    async def run():
+        async with departure_service() as (s, transport, _clock):
+            # At 16 A this trip would still wait; at 10 A it must start now.
+            s.control.charging_setpoint = 10.0
+            await hand_over(s, hours=3)
+            assert s.planner._departure_sample().max_current_a == 10.0
+            await s.departure.tick()
+            assert s.departure.status == "charging"
+            assert runtime.current_writes(transport)[-1] == 10
+            # The plan's own current does not replace the chosen one.
+            assert s.control.charging_setpoint == 10.0
     asyncio.run(run())
 
 

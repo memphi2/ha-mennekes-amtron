@@ -93,8 +93,9 @@ def test_real_profile_select_rebinds_sources_clears_old_trip_and_preserves_pause
                 }, blocking=True)
                 await hass.async_block_till_done()
                 # The switch is applied in place: no reload, no entity flicker.
+                # Only Clear targets goes: the old car's trip is gone with it.
                 assert entry.runtime_data is runtime
-                assert unavailable == [], unavailable
+                assert unavailable == ["button.mennekes_amtron_clear_targets"], unavailable
                 assert entry.runtime_data.vehicle_profile_id == B
                 assert "departure_reset_pending" not in entry.options
                 assert entry.options["active_vehicle_profile"] == B
@@ -118,7 +119,7 @@ def test_real_profile_select_rebinds_sources_clears_old_trip_and_preserves_pause
                 # Vehicle entities stay, unavailable without a selected car.
                 # The departure time stays: without a car the service keeps it.
                 assert {entity.split(".")[1] for entity in unavailable} == {
-                    "mennekes_amtron_vehicle_charge_target",
+                    "mennekes_amtron_clear_targets", "mennekes_amtron_vehicle_charge_target",
                 }
                 assert hass.states.get(target).state == "unavailable"
                 unsubscribe()

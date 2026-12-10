@@ -212,6 +212,16 @@ def test_without_any_known_limit_the_minimum_is_used() -> None:
     assert harness.control.max_charging_current == 6.0
 
 
+@pytest.mark.parametrize(
+    ("setpoint", "chosen"),
+    [(None, 16.0), (0.0, 16.0), (float("nan"), 16.0), (10.0, 10.0), (20.0, 16.0)],
+)
+def test_a_planner_offers_the_chosen_current(setpoint, chosen) -> None:
+    harness = Harness()
+    harness.control.charging_setpoint = setpoint
+    assert harness.control.chosen_charging_current == chosen
+
+
 # --- pause and resume ------------------------------------------------------
 
 

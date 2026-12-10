@@ -12,6 +12,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import AmtronEntity, Projection
 from .entry_types import MennekesAmtronConfigEntry
+from .targets import async_set_target_time
 from .vehicle_profiles import profiles
 
 PARALLEL_UPDATES = 1
@@ -54,14 +55,8 @@ class AmtronTargetTime(AmtronEntity, DateTimeEntity):
         profile = profiles(self._entry.options).get(self.runtime.vehicle_profile_id or "")
         return {"guest": False, "vehicle": profile.name if profile is not None else None}
 
-    async def _async_set(self, value: datetime | None) -> None:
-        if (observer := self.runtime.departure_observer) is not None:
-            await observer.async_set_deadline(value)
-        else:
-            await self.runtime.control.async_set_target_time(value)
-
     async def async_set_value(self, value: datetime) -> None:
-        await self._async_set(value)
+        await async_set_target_time(self.runtime, value)
 
     async def async_clear_value(self) -> None:
-        await self._async_set(None)
+        await async_set_target_time(self.runtime, None)

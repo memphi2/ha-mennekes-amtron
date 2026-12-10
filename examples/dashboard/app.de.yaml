@@ -167,6 +167,23 @@ cards:
       - type: conditional
         conditions:
           - condition: state
+            entity: button.mennekes_amtron_ziele_aufheben
+            state_not: unavailable
+        chip:
+          type: template
+          content: "Ziele aufheben"
+          icon: mdi:target-variant
+          icon_color: amber
+          tap_action:
+            action: perform-action
+            perform_action: button.press
+            target:
+              entity_id: button.mennekes_amtron_ziele_aufheben
+            confirmation:
+              text: "Alle Ziele aufheben? Zielzeitpunkt, Lade-, Kosten- und Fahrzeugziel werden gelöscht."
+      - type: conditional
+        conditions:
+          - condition: state
             entity: number.mennekes_amtron_fahrzeug_ladeziel
             state_not: unavailable
         chip:

@@ -247,6 +247,9 @@
       "cancel_pending_change": {
         "name": "Wachtende wijziging annuleren"
       },
+      "clear_targets": {
+        "name": "Doelen wissen"
+      },
       "guest_start": {
         "name": "Gastladen starten"
       }

@@ -14,6 +14,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .device.registers import ERROR_CODE, SYSTEM_RESTART
 from .entity import AmtronEntity, Projection, Runtime, wanted
 from .entry_types import MennekesAmtronConfigEntry
+from .targets import async_clear_targets, has_targets
 
 if TYPE_CHECKING:
     from homeassistant.components.button.const import ButtonDeviceClass
@@ -46,6 +47,10 @@ BUTTONS: tuple[AmtronButtonDescription, ...] = (
         key="cancel_pending_change", offline=True,
         ready=lambda runtime: runtime.control.can_cancel_pending,
         press=lambda runtime: runtime.control.async_cancel_pending_change(),
+    ),
+    # Every target at once: target time, energy or cost target, vehicle target.
+    AmtronButtonDescription(
+        key="clear_targets", writes=True, ready=has_targets, press=async_clear_targets,
     ),
     AmtronButtonDescription(
         key="guest_start", writes=True,

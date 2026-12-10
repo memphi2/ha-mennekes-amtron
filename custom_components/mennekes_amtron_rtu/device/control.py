@@ -315,6 +315,21 @@ class AmtronControl:
         return min(limits)
 
     @property
+    def chosen_charging_current(self) -> float:
+        """Return the most a planner may offer: the user's current, else the maximum.
+
+        A planner's own current never becomes the remembered one, so this
+        stays the user's choice while a plan runs. No limit chosen means the
+        maximum.
+        """
+
+        maximum = self.max_charging_current
+        chosen = self.charging_setpoint
+        if chosen is None or not math.isfinite(chosen) or chosen < CHARGING_CURRENT_MINIMUM:
+            return maximum
+        return min(chosen, maximum)
+
+    @property
     def is_paused(self) -> bool | None:
         """Keep confirmed state across failed polls; unknown is not running."""
 
