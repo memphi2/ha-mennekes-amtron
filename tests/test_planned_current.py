@@ -239,3 +239,53 @@ def test_a_pause_by_hand_outlives_the_plan(tmp_path, order):
             assert not service.departure.plan_paused
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("order", ["new_time", "resumed_by_hand", "no_new_time"])
+def test_a_new_time_keeps_the_pause_whose_end_still_waits(tmp_path, order):
+    async def run():
+        async with runtime.guest_service(tmp_path) as (service, transport, clock):
+            serial = service.identity.serial_number
+
+            async def command(name, **values):
+                await service.command({
+                    "command": name, **values, "origin": "home_assistant", "expected_serial_number": serial,
+                })
+
+            async def later(seconds):
+                clock[0] += seconds
+                service.control._pending_changed.set()
+                for _ in range(5):
+                    await asyncio.sleep(0.01)
+                await service.refresh()
+                await service.departure.tick()
+
+            service.departure._monotonic = lambda: clock[0]
+            clock[0] = 10000.0
+            await hand_over(service, hours=10)
+            await service.departure.tick()
+            paused = len(runtime.current_writes(transport))
+            await later(60)
+            await command("departure_trip", deadline=None, source=None)
+            await later(5)
+            assert service.control.pending_action == "resume"
+            if order == "resumed_by_hand":
+                await command("resume")
+            if order != "no_new_time":
+                deadline = datetime.now(UTC) + timedelta(hours=11)
+                await command("departure_trip", deadline=deadline.isoformat(), source=None)
+                await later(5)
+            assert service.control.pending_action == (None if order == "new_time" else "resume")
+            for _ in range(5):
+                await later(60)
+            started = [value for value in runtime.current_writes(transport)[paused:] if value >= 6]
+            assert bool(started) is (order != "new_time")
+            if order == "new_time":
+                assert service.departure.status == "paused_until_start"
+                assert service.departure.plan_paused
+                # The pause is still the plan's to end.
+                await command("departure_trip", deadline=None, source=None)
+                await later(400)
+                assert runtime.current_writes(transport)[-1] >= 6
+
+    asyncio.run(run())

@@ -59,6 +59,8 @@ class PendingCommand:
     keeps_setpoint: bool = False
     phase_scope: str | None = None
     requested_phases: int | None = None
+    # The departure plan ends its own pause; a newer plan may take it back.
+    ends_plan_pause: bool = False
 
 
 # Commands that end a charge or close the wallbox; and those among them that

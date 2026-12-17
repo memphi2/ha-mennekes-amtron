@@ -740,7 +740,7 @@ class AmtronControl:
         """Cancel only this planner's queue, even when writes became disabled."""
         self._validate_departure_owner(owner)
         async with self._current_lock:
-            if self._pending is not None and self._pending.owner == owner:
+            if self._pending is not None and (self._pending.owner == owner or self._pending.ends_plan_pause):
                 self._clear_pending(outcome="cancelled", reason="user_cancelled")
 
     def _resume_current_maximum(self, current_cap: float | None) -> float:
@@ -757,6 +757,10 @@ class AmtronControl:
         """Resume charging with the setpoint that was active before the pause."""
         await self._async_resume(current_cap, grant_release=False)
 
+    async def async_end_plan_pause(self, *, current_cap: float | None = None) -> None:
+        """End the departure plan's own pause; while queued, the planner can cancel it."""
+        await self._async_resume(current_cap, grant_release=False, ends_plan_pause=True)
+
     async def async_start_guest_charging(self, *, current_cap: float | None = None) -> None:
         """Grant release and resume as one deferred, connection-bound request."""
         await self._async_resume(current_cap, grant_release=True)
@@ -767,6 +771,7 @@ class AmtronControl:
 
     async def _async_resume(
         self, current_cap: float | None, *, grant_release: bool, soc_stop_only: bool = False,
+        ends_plan_pause: bool = False,
     ) -> None:
         self._require_write_access()
         async with self._current_lock:
@@ -784,6 +789,7 @@ class AmtronControl:
             await self.queue.async_submit_locked(PendingCommand(
                 "resume", target, grant_release=grant_release,
                 source="guest" if grant_release else command_source.get(),
+                ends_plan_pause=ends_plan_pause,
             ))
 
     async def async_set_charging_release(self, released: bool) -> None:

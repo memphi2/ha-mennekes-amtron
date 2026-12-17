@@ -384,6 +384,7 @@ class DepartureController:
         self._reached_target: float | None = None
         self._last_write_at: float | None = None
         self._command_submitted = False
+        self._resume_submitted = False
         self._command_current: float | None = None
         # Whether the wallbox showed the plan's pause as applied.
         self._pause_seen = False
@@ -850,6 +851,7 @@ class DepartureController:
         )
         self.planned_start = step.planned_start
         if s.pending:
+            await self._keep_pause()
             await self._cancel_outdated(step.current_a)
             if self.sample().pending:
                 self._set_status("queued", s.now)
@@ -871,6 +873,7 @@ class DepartureController:
         """Hold at the projected target until the car reports or departs."""
         self.estimated_stop = True
         if s.pending:
+            await self._keep_pause()
             await self._cancel_outdated(None)
         self._set_status("estimated_reached", s.now)
         # At its own limit the car stops by itself; pausing on an estimate
@@ -962,6 +965,15 @@ class DepartureController:
             await self._cancel()
             self._command_submitted = False
 
+    async def _keep_pause(self) -> None:
+        """Take back the queued end of the plan's pause: a new trip plans on.
+
+        Cancelling checks whose command waits, so a resume by hand survives.
+        """
+        if self._resume_submitted:
+            await self._cancel()
+            self._resume_submitted = False
+
     async def _rest(self, s: DepartureSample) -> None:
         await self._cancel_command()
         if not self.plan_paused:
@@ -977,6 +989,7 @@ class DepartureController:
                 # until the wallbox shows it ended.
                 if s.pending:
                     return
+                self._resume_submitted = True
                 await self._resume()
                 _LOGGER.info("Departure plan: pause ended, the plan no longer applies to the car")
                 if self.sample().pause_requested is not False:

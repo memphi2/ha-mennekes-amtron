@@ -108,7 +108,7 @@ class DeparturePlanner:
     @attributed("departure_plan")
     async def _end_departure_pause(self) -> None:
         cap = self._service.config.current_cap
-        await self._departure_write(lambda control: control.async_resume_charging(current_cap=cap))
+        await self._departure_write(lambda control: control.async_end_plan_pause(current_cap=cap))
 
     async def _departure_write(self, write: Callable[[AmtronControl], Any]) -> None:
         async with self._service.command_lock:
