@@ -539,6 +539,11 @@ class AmtronControl:
                     self._write_state.confirmed_current = float(current)
                     if 0 < current < CHARGING_CURRENT_MINIMUM:
                         self.pause_requested = True
+                        if self._soc_stop_requested and self.pause_owner in ("departure_plan", "phase_switch"):
+                            # Held for the charge target from now on, so it
+                            # ends with it: neither the plan nor the switch
+                            # resumes a car that reached its target.
+                            self.pause_owner = "soc_stop"
                         self._goal_pause_confirmed = (
                             self._monotonic(), self._client.connection_generation,
                         )
