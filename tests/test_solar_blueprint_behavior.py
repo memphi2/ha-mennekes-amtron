@@ -274,6 +274,62 @@ def test_pause_blueprint_checks_once_after_a_start(
 
 
 @pytest.mark.parametrize(
+    ("timeline", "checks"),
+    [
+        # Past the resume threshold for the whole hold time: resumes then.
+        ([(0, "5000")], [(2.4, ["turn_off"])]),
+        # Only crosses during the hold: no early resume, the ordinary
+        # trigger resumes after its own full hold time.
+        ([(0, "1500"), (0.8, "5000")], [(2.4, []), (3.4, ["turn_off"])]),
+        # Dips during the hold: the check ends, the ordinary trigger holds anew.
+        ([(0, "5000"), (0.5, "1500"), (1.0, "5000")], [(2.4, []), (3.4, ["turn_off"])]),
+        ([(0, "5000"), (0.5, "unavailable")], [(2.4, [])]),
+    ],
+)
+def test_the_start_check_needs_the_surplus_for_the_whole_hold_time(
+    tmp_path: Path, timeline: list, checks: list
+) -> None:
+    async def run() -> None:
+        hass = await _boot(tmp_path / "config")
+        calls = []
+        try:
+
+            async def record(call):
+                calls.append(call.service)
+
+            for service in ("turn_on", "turn_off"):
+                hass.services.async_register("switch", service, record)
+            hass.states.async_set("sensor.surplus", timeline[0][1], {"unit_of_measurement": "W"})
+            hass.states.async_set("switch.paused", "on")
+            config = _expand(
+                "pause_and_resume_on_surplus.yaml",
+                {
+                    "surplus_power": "sensor.surplus",
+                    "charging_paused": "switch.paused",
+                    "hold_time": {"seconds": 2},
+                },
+            )
+            assert await async_setup_component(hass, "automation", {"automation": [config]})
+            await hass.async_block_till_done()
+            loop = asyncio.get_running_loop()
+            started = loop.time()
+            hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+            # Never wait until done: that would wait out the hold time.
+            events = [(at, "value", value) for at, value in timeline[1:]]
+            events += [(at, "check", expected) for at, expected in checks]
+            for at, kind, payload in sorted(events, key=lambda event: event[0]):
+                await asyncio.sleep(max(0.0, started + at - loop.time()))
+                if kind == "value":
+                    hass.states.async_set("sensor.surplus", payload, {"unit_of_measurement": "W"})
+                else:
+                    assert calls == payload, at
+        finally:
+            await hass.async_stop()
+
+    asyncio.run(asyncio.wait_for(run(), timeout=60))
+
+
+@pytest.mark.parametrize(
     (
         "event",
         "power",

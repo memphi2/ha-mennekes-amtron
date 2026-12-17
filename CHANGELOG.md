@@ -13,7 +13,7 @@ Integration and Modbus app are both 1.0.4. **With the Modbus app, update the app
 
 - **Reserve before the start**: a new departure setting per vehicle, from 0 to 120 minutes, 0 by default. Plans now start just in time; until now they started 30 minutes early. Set a reserve if your car charges more slowly in the cold or near full.
 - After a pause with a car plugged in, a resume within the state-change interval (about five minutes) now waits for it, as the wallbox requires.
-- **Pause and resume on PV surplus** checks the surplus once after a Home Assistant start, after the hold time. A surplus that was already past a threshold no longer leaves a charge paused at noon or charging from the grid in the evening.
+- **Pause and resume on PV surplus** also acts after a Home Assistant start when the surplus is already past a threshold and stays there for the hold time. Such a surplus no longer leaves a charge paused at noon or charging from the grid in the evening.
 
 ### Fixed
 

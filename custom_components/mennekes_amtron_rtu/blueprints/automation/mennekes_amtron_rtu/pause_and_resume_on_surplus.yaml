@@ -12,9 +12,9 @@ blueprint:
     It deliberately does not use the charging release, because that switches
     the wallbox relay and wears it out.
 
-    After a Home Assistant start it waits the hold time and then checks the
-    surplus once, because a value that is already past a threshold does not
-    cross it again.
+    After a Home Assistant start it also acts on a surplus that is already
+    past a threshold and stays there for the hold time, because such a value
+    does not cross the threshold again.
   domain: automation
   homeassistant:
     min_version: "2026.9.0"
@@ -107,23 +107,43 @@ conditions:
       {{ resume_threshold | float > pause_threshold | float >= 0 }}
 
 actions:
-  - if:
-      - condition: trigger
-        id: check
-    then:
-      - delay: !input hold_time
+  # What the trigger says or, after a start, which threshold the surplus is
+  # already past.
   - variables:
       unit: "{{ state_attr(surplus_entity, 'unit_of_measurement') }}"
       watts: >-
         {{ states(surplus_entity) | float(0) * (1000 if unit == 'kW' else 1)
            if is_number(states(surplus_entity)) and unit in ['W', 'kW'] else none }}
+      side: >-
+        {{ trigger.id if trigger.id != 'check'
+           else 'none' if watts is none
+           else 'pause' if watts < pause_threshold | float
+           else 'resume' if watts > resume_threshold | float
+           else 'none' }}
+  - if:
+      - condition: trigger
+        id: check
+      - condition: template
+        value_template: "{{ side != 'none' }}"
+    then:
+      # As for the triggers above, the surplus has to stay past the
+      # threshold for the whole hold time; leaving it ends the check.
+      - wait_for_trigger:
+          - trigger: template
+            value_template: >-
+              {% set unit = state_attr(surplus_entity, 'unit_of_measurement') %}
+              {% set w = states(surplus_entity) | float(0) * (1000 if unit == 'kW' else 1) %}
+              {{ not (is_number(states(surplus_entity)) and unit in ['W', 'kW'])
+                 or (w >= pause_threshold | float if side == 'pause'
+                     else w <= resume_threshold | float) }}
+        timeout: !input hold_time
+        continue_on_timeout: true
   - choose:
       - conditions:
           - condition: template
             value_template: >-
-              {{ trigger.id == 'pause'
-                 or (trigger.id == 'check' and watts is not none
-                     and watts < pause_threshold | float) }}
+              {{ side == 'pause'
+                 and (trigger.id != 'check' or wait.trigger is none) }}
           - condition: state
             entity_id: !input charging_paused
             state: "off"
@@ -134,9 +154,8 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ trigger.id == 'resume'
-                 or (trigger.id == 'check' and watts is not none
-                     and watts > resume_threshold | float) }}
+              {{ side == 'resume'
+                 and (trigger.id != 'check' or wait.trigger is none) }}
           - condition: state
             entity_id: !input charging_paused
             state: "on"
