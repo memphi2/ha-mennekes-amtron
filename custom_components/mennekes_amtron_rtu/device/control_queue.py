@@ -268,6 +268,7 @@ class CommandQueue:
                                     err.translation_key if isinstance(err, DeviceError)
                                     else type(err).__name__,
                                 )
+                                self._control.withdraw_queued_release()
                                 self._control._clear_pending()
                                 await self._async_publish_pending()
                                 return

@@ -107,6 +107,8 @@ class AmtronControl:
         self._pending: PendingCommand | None = None
         self._phase_change: PhaseChange | None = None
         self._release_writes = 0
+        # Whether a release by hand already applied before the queued one.
+        self._manual_before_queue = False
         # When, and on which connection, a goal pause was last read back.
         self._goal_pause_confirmed: tuple[float, int] | None = None
         # Whose pause is in place: "manual", "soc_stop" for the charge
@@ -366,6 +368,8 @@ class AmtronControl:
         if self._keep_pending and outcome is None:
             return False
         changed = self._pending is not None
+        if outcome == "cancelled":
+            self.withdraw_queued_release()
         if self._pending is not None:
             if outcome is not None and self._active_command is None:
                 self.events.record(outcome, self._pending.action, reason, source=self._pending.source, requested_value=self._pending.value)
@@ -376,6 +380,18 @@ class AmtronControl:
         self._pending_until = None
         self._pending_changed.set()
         return changed
+
+    def withdraw_queued_release(self) -> None:
+        """A release that never reached the wallbox leaves no permission behind.
+
+        Otherwise the next resume would open the release for any car. One by
+        hand that applied before the queued one stays.
+        """
+        if (
+            self._pending is not None and self._pending.action == "enable_charging"
+            and not self._manual_before_queue and self.write_state.plug_charge.manual
+        ):
+            self._plug_charge.set_manual(False)
 
     def _command_cancellation_reason(self, command: PendingCommand) -> str | None:
         if command.phase_scope is not None:
@@ -785,6 +801,8 @@ class AmtronControl:
                 # closes the gate only with its own write: a gate closed
                 # while that still waits would switch inside the interval.
                 if released:
+                    if self._pending is None or self._pending.action != "enable_charging":
+                        self._manual_before_queue = gate.manual
                     self._plug_charge.set_manual(True)
             written = self._release_writes
             try:
