@@ -129,8 +129,9 @@ charges again; any other setting of the wallbox stays as it is.
 ## Change or cancel a trip
 
 Disabling departure planning clears its selected trip and cancels commands queued
-by that plan. It keeps the ordinary percentage target and the current pause
-state.
+by that plan. It keeps the ordinary percentage target. A pause the plan set
+ends, so the car charges as it would without planning; a pause you set by hand
+stays.
 
 ## What the plan changes while charging
 
@@ -288,7 +289,8 @@ service's plan; you set, change and clear the trip there as described above.
 
 The plan's pause ends when the car is unplugged or another car is selected, so
 the next car is not left paused. It also ends when the departure is cleared or
-passes while the plan still paused. A pause you set by hand meanwhile stays until
+passes while the plan still paused, and when departure planning is switched
+off. A pause you set by hand meanwhile stays until
 you resume. Only a stop at the reached target is kept
 until the car is unplugged.
 
