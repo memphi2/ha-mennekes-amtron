@@ -58,6 +58,9 @@ _PYMODBUS_LOGGER = logging.getLogger("pymodbus.logging")
 # pymodbus has one logger for every user in the process. Only records written
 # while one of this client's transactions runs in the current task are ours.
 _OWN_TRANSACTION: ContextVar[bool] = ContextVar("amtron_modbus_transaction", default=False)
+# Set while this client opens its connection, so the socket's callbacks keep it:
+# a late reply is logged there, outside any transaction.
+_OWN_CONNECTION: ContextVar[bool] = ContextVar("amtron_modbus_connection", default=False)
 
 
 # pymodbus replaces a message equal to the one before by "Repeating....",
@@ -65,25 +68,32 @@ _OWN_TRANSACTION: ContextVar[bool] = ContextVar("amtron_modbus_transaction", def
 _REPEATED = "Repeating...."
 # How often a guarded write waits out an unsure line and checks again.
 _GUARD_ROUNDS = 2
-_last_was_lost_reply = False
+_LOST_REPLY = "No response received after"
+_LATE_REPLY = "ERROR: received pdu without a corresponding request"
+_last_reply_kind: str | None = None
 
 
 def _demote_lost_reply(record: logging.LogRecord) -> bool:
     """Keep one lost reply out of the error log; the callers retry and count it.
 
-    pymodbus logs every unanswered request as an error, with a frame dump.
-    Here that is routine: the heartbeat retries within its deadline, a poll
-    holds the last values, and link quality counts the failure. A command
-    that really failed is logged by its own caller.
+    pymodbus logs every unanswered request as an error, with a frame dump,
+    and a reply that comes after its timeout as a warning, which it then
+    ignores. Here both are routine: the heartbeat retries within its
+    deadline, a poll holds the last values, and link quality counts the
+    failure. A command that really failed is logged by its own caller.
     """
     # Mirrors pymodbus's own module-wide last-message state.
-    global _last_was_lost_reply
+    global _last_reply_kind
     message = record.getMessage()
     if message == _REPEATED:
-        lost_reply = _last_was_lost_reply
+        kind = _last_reply_kind
     else:
-        lost_reply = _last_was_lost_reply = message.startswith("No response received after")
-    if _OWN_TRANSACTION.get() and record.levelno >= logging.ERROR and lost_reply:
+        kind = _last_reply_kind = (
+            "lost" if message.startswith(_LOST_REPLY)
+            else "late" if message.startswith(_LATE_REPLY) else None
+        )
+    ours = _OWN_TRANSACTION.get() if kind == "lost" else kind == "late" and _OWN_CONNECTION.get()
+    if ours and record.levelno >= logging.WARNING:
         record.levelno, record.levelname = logging.DEBUG, "DEBUG"
         return _PYMODBUS_LOGGER.isEnabledFor(logging.DEBUG)
     return True
@@ -358,6 +368,7 @@ class MennekesModbusClient:
         if context is not None and isinstance(reopening, asyncio.Task):
             reopening.cancel()
             context.reconnect_task = None
+        mark = _OWN_CONNECTION.set(True)
         try:
             connected = await client.connect()
         except WaveshareAuthenticationRejectedError as err:
@@ -370,6 +381,8 @@ class MennekesModbusClient:
             raise AmtronConnectionError(
                 f"cannot open {self._config.port}: {err}"
             ) from err
+        finally:
+            _OWN_CONNECTION.reset(mark)
         if not connected:
             self.link_quality.observe(AmtronConnectionError("cannot open transport"))
             raise AmtronConnectionError(f"cannot open {self._config.port}")

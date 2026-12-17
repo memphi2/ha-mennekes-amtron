@@ -275,6 +275,10 @@ repeating an unconfirmed control command could apply it twice. Heartbeats have
 their own shorter retry interval. The empty `extra data:` field is not evidence
 of damaged packets.
 
+A reply that arrives after its request was given up follows in the debug log as
+“received pdu without a corresponding request”. It is ignored and changes
+nothing.
+
 In `write_transactions`, a high `queue_wait_ms` means the request waited inside
 the client. `tx_packets: 1` with `rx_callbacks: 0` means no receive callback was
 observed during that transaction. These counters and timings also include any
