@@ -353,7 +353,8 @@ class DepartureObserver:
         # Detection is zero while the car draws no current, i.e. all the time
         # before a late start. The car's last detected phases then decide, and
         # a car never seen charging is assumed three-phase. A one-phase car
-        # corrects that on its first charge, from the reserve the start keeps.
+        # corrects that on its first charge; without a reserve, that first
+        # trip can then arrive late.
         return observed_phases(data.fresh) or self._known_phases or 3
 
     def _remember_phases(self, phases: int) -> None:
