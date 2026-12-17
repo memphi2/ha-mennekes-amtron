@@ -206,13 +206,21 @@ class WritePath:
         paused = 0 < value < CHARGING_CURRENT_MINIMUM
         previous = self._control._write_state.confirmed_current
         judged = transition and not phase_preparation and not energy_goal_stop
-        # A start is admitted again on the bus; a stop keeps the plain write path.
+        # A start is admitted again on the bus; a stop only looks there.
         starts = judged and not paused
+        stops = transition and not starts and not phase_preparation
         switches = True
 
         async def admit(read: LockedRegisterReader) -> None:
             nonlocal switches
             switches = await self._async_admit_start(read, current_change=True)
+
+        async def judge_stop(read: LockedRegisterReader) -> None:
+            # Right before the write: with a car plugged in, the wallbox
+            # closes the release itself with the pause, so afterwards an
+            # off release no longer proves that no charge was switched.
+            nonlocal switches
+            switches = not (await self.async_vehicle_absent(read) or await self._async_release_off(read))
 
         if judged:
             await self.async_check_transition_interval(current_change=True)
@@ -222,7 +230,7 @@ class WritePath:
             await self.async_write(
                 CHARGING_CURRENT_EMS, value,
                 min_interval=MIN_CURRENT_WRITE_INTERVAL_SECONDS, refresh=False,
-                precondition=admit if starts else None,
+                precondition=admit if starts else judge_stop if stops else None,
             )
         except (DeviceError, asyncio.CancelledError) as err:
             if self._control._uncertain(err):
@@ -256,12 +264,10 @@ class WritePath:
             # the reads below must not let the next switch follow at once.
             state = self._control._write_state
             before, state.mode_change_at = state.mode_change_at, self._control._monotonic()
-            # Without a vehicle or with the release off no charge was switched, so
-            # e.g. Plug & Charge can end a pause before its grant without delay.
-            if not phase_preparation and (
-                not switches if starts
-                else await self.async_vehicle_absent() or await self._async_release_off()
-            ):
+            # Without a vehicle or with the release off before the write no
+            # charge was switched, so e.g. Plug & Charge can end a pause
+            # before its grant without delay.
+            if not phase_preparation and not switches:
                 state.mode_change_at = before
         if not recovery and not phase_preparation:
             # The command reached the device. A failed visibility/persistence

@@ -336,3 +336,43 @@ def test_switching_the_release_off_survives_a_link_that_drops_while_checking():
         await control.async_shutdown()
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("release", ["closes_with_the_pause", "off_before"])
+def test_a_pause_counts_by_the_release_before_its_write(release):
+    async def run():
+        harness = Harness(state_change_interval_seconds=300)
+        control = await harness.connect()
+        bank = harness.transport.bank
+        put(bank, R.EVSE_STATE, EvseState.CHARGING)
+        put(bank, R.CP_STATE, CpState.C2)
+        put(bank, R.CHARGING_CURRENT_EMS, 16.0)
+        put(bank, R.CHARGING_RELEASE, int(release == "closes_with_the_pause"))
+        armed = harness.clock[0] - 1000
+        control._write_state.mode_change_at = armed
+        write = harness.transport._write
+
+        def wallbox(address, values, function):
+            result = write(address, values, function)
+            if address == R.CHARGING_CURRENT_EMS.address:
+                # With a car plugged in, the wallbox closes the release itself.
+                put(bank, R.CHARGING_RELEASE, 0)
+            return result
+
+        harness.transport._write = wallbox
+        await control.async_pause_charging()
+        assert control.pause_requested is True
+        if release == "off_before":
+            # No charge could run: the pause switched none.
+            assert control._write_state.mode_change_at == armed
+        else:
+            assert control._write_state.mode_change_at == harness.clock[0]
+            harness.clock[0] += 10
+            writes = len(harness.transport.writes)
+            await control.async_resume_charging()
+            # The resume waits for the interval the pause started.
+            assert len(harness.transport.writes) == writes
+            assert control.pending_action == "resume"
+        await control.async_shutdown()
+
+    asyncio.run(run())
