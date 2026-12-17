@@ -12,14 +12,22 @@ from aiohttp import ServerDisconnectedError
 from aiohttp.test_utils import TestClient, TestServer
 
 from custom_components.mennekes_amtron_rtu.device import app_settings as ui
+from custom_components.mennekes_amtron_rtu.device.client import (
+    MennekesModbusClient,
+    SerialConfig,
+)
 from custom_components.mennekes_amtron_rtu.device.console_http import create_console_app
 from custom_components.mennekes_amtron_rtu.device.errors import (
     DeviceError,
     DeviceValidationError,
 )
 from custom_components.mennekes_amtron_rtu.device.service_api import ServiceApi
+from custom_components.mennekes_amtron_rtu.device.service_config import ServerConfig
+from custom_components.mennekes_amtron_rtu.device.service_runtime import ModbusService
 from custom_components.mennekes_amtron_rtu.service_client import ServiceClient
 from custom_components.mennekes_amtron_rtu.service_transport import EmbeddedTransport
+from tests.fakes import FakeModbusClient, device_bank
+from tests.service_guest_fixture import TOKEN
 from tests.test_app_settings import BASE, HEADERS
 from tests.test_console_registers import FixtureConsole, console_fixture
 
@@ -212,7 +220,7 @@ def test_lost_supervisor_reply_is_resolved_or_fenced_not_retried(tmp_path, monke
     asyncio.run(run())
 
 
-def test_runtime_update_preserves_cadence_and_refuses_an_unready_or_stopping_service(tmp_path):
+def test_runtime_update_preserves_cadence_and_refuses_a_stopping_service(tmp_path):
     async def run():
         service, _transport = await console_fixture(tmp_path)
         try:
@@ -230,12 +238,14 @@ def test_runtime_update_preserves_cadence_and_refuses_an_unready_or_stopping_ser
             await service.apply_runtime_settings(replace(service.config, scan_interval=7, measurement_interval=11))
             assert service.config.measurement_interval == 11
             service._poller = poller
-            # Before the first connection there is no control to update yet.
+            # Before the first connection there is no control to update yet:
+            # the first contact starts with what was saved.
             service.control = None
-            with pytest.raises(DeviceError):
-                await service.apply_runtime_settings(replace(service.config, current_cap=10))
+            with pytest.raises(ValueError, match="numeric value"):
+                await service.apply_runtime_settings(replace(service.config, current_cap=5))
+            await service.apply_runtime_settings(replace(service.config, current_cap=10))
             service.control = control
-            assert service.config.current_cap == 16
+            assert service.config.current_cap == 10
         finally:
             await service.stop()
         with pytest.raises(DeviceError):
@@ -346,3 +356,39 @@ def test_home_assistant_client_saves_through_the_app_and_reports_failures(tmp_pa
 class _Unavailable:
     async def call(self, method, path, payload):
         return 503, {"error": "service_unavailable"}
+
+
+@pytest.mark.parametrize("saved", ["before_the_first_contact", "while_the_start_runs"])
+def test_settings_saved_before_the_wallbox_was_reached_apply_at_the_first_contact(tmp_path, monkeypatch, saved):
+    async def run():
+        transport = FakeModbusClient(device_bank(charging_current=8))
+        client = MennekesModbusClient(SerialConfig("/dev/fake"), client_factory=lambda _: transport)
+        service = ModbusService(ServerConfig(client.config, TOKEN, current_cap=16), tmp_path / "intent.json", client=client)
+        settings = settings_for(service)
+        monkeypatch.setattr(ui, "SUPERVISOR_PEER", "127.0.0.1")
+        changes = {"current_cap": 8, "measurement_interval": 45}
+        try:
+            async with TestClient(TestServer(create_console_app(settings))) as http:
+                async def save():
+                    headers, revision = await edit_context(http)
+                    response = await http.post("/api/runtime", headers=headers, json={"revision": revision, "changes": changes})
+                    assert response.status == 200
+                if saved == "before_the_first_contact":
+                    await save()
+                else:
+                    start_current = service._startup_current
+
+                    async def save_meanwhile():
+                        # The control and the poller already took their settings.
+                        await save()
+                        return await start_current()
+
+                    monkeypatch.setattr(service, "_startup_current", save_meanwhile)
+                await service._initialize()
+                assert service.control.max_charging_current == 8
+                assert service._poller._measurement_interval == 45
+                page = await (await http.get("/api/runtime", headers=HEADERS)).json()
+                assert page["active"]["current_cap"] == page["saved"]["current_cap"] == 8
+        finally:
+            await service.stop()
+    asyncio.run(run())

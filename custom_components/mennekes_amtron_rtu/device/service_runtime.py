@@ -271,7 +271,7 @@ class ModbusService:
             )
         self.identity = identity
         self._store = store
-        self.config = self.resolved_config(self.config)
+        self.config = started = self.resolved_config(self.config)
         self._poller = DevicePoller(
             self.client,
             identity,
@@ -333,6 +333,10 @@ class ModbusService:
             # Guards load before goal recovery and heartbeat startup.
             await self.planner.initialize()
             await self.guest.initialize()
+            if self.config is not started:
+                # Saved while this start ran, after the control and the
+                # poller took their settings.
+                await self.apply_runtime_settings(self.config)
         except BaseException:
             # Half an initialization would poll without ever starting the
             # heartbeat. The next attempt starts over.
@@ -878,26 +882,28 @@ class ModbusService:
         A running poll or sleep is not interrupted; the next ordinary cycle
         uses the new intervals. New commands use the new limits at once, and
         the polling loop lowers a charging current above a lowered cap.
+        Before the wallbox was reached, the first contact starts with them.
         """
-        control = self.control
-        if self.stopping or control is None:
+        if self.stopping:
             raise DeviceError("service_unavailable")
+        control = self.control
         candidate = self.resolved_config(candidate)
         cap = number(candidate.current_cap, 6, 32)
         options = ControlOptions(
-            control.options.read_only, cap,
+            self.config.read_only if control is None else control.options.read_only, cap,
             state_change_interval_seconds=candidate.state_change_interval_seconds,
             pause_before_phase_switch=candidate.pause_before_phase_switch,
             phase_switch_grace_seconds=candidate.phase_switch_grace_seconds,
         )
         measurement = number(candidate.measurement_interval, 2, 300)
         scan = number(candidate.scan_interval, 2, 300)
-        # The only wait. A command takes the control lock before it refreshes,
-        # so this one never waits for the poll lock while holding it, and a
-        # timeout here leaves nothing half applied.
-        await control.async_set_limits(options)
-        if self._poller is not None:
-            self._poller.update_measurement_interval(measurement)
+        if control is not None:
+            # The only wait. A command takes the control lock before it
+            # refreshes, so this one never waits for the poll lock while
+            # holding it, and a timeout here leaves nothing half applied.
+            await control.async_set_limits(options)
+            if self._poller is not None:
+                self._poller.update_measurement_interval(measurement)
         self.config = replace(
             self.config, scan_interval=scan, measurement_interval=measurement,
             current_cap=cap, cap_from_wallbox=candidate.cap_from_wallbox,
