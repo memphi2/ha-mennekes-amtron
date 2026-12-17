@@ -11,6 +11,10 @@ blueprint:
     Pausing uses the charging-pause switch, which signals 0 A to the vehicle.
     It deliberately does not use the charging release, because that switches
     the wallbox relay and wears it out.
+
+    After a Home Assistant start or a reload of the automations it waits the
+    hold time and then checks the surplus once, because a value that is already
+    past a threshold does not cross it again.
   domain: automation
   homeassistant:
     min_version: "2026.9.0"
@@ -93,6 +97,12 @@ triggers:
              > resume_threshold | float }}
     for: !input hold_time
     id: resume
+  - trigger: homeassistant
+    event: start
+    id: check
+  - trigger: event
+    event_type: automation_reloaded
+    id: check
 
 conditions:
   - condition: template
@@ -100,10 +110,23 @@ conditions:
       {{ resume_threshold | float > pause_threshold | float >= 0 }}
 
 actions:
+  - if:
+      - condition: trigger
+        id: check
+    then:
+      - delay: !input hold_time
+  - variables:
+      unit: "{{ state_attr(surplus_entity, 'unit_of_measurement') }}"
+      watts: >-
+        {{ states(surplus_entity) | float(0) * (1000 if unit == 'kW' else 1)
+           if is_number(states(surplus_entity)) and unit in ['W', 'kW'] else none }}
   - choose:
       - conditions:
-          - condition: trigger
-            id: pause
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'pause'
+                 or (trigger.id == 'check' and watts is not none
+                     and watts < pause_threshold | float) }}
           - condition: state
             entity_id: !input charging_paused
             state: "off"
@@ -112,8 +135,11 @@ actions:
             target:
               entity_id: !input charging_paused
       - conditions:
-          - condition: trigger
-            id: resume
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'resume'
+                 or (trigger.id == 'check' and watts is not none
+                     and watts > resume_threshold | float) }}
           - condition: state
             entity_id: !input charging_paused
             state: "on"
