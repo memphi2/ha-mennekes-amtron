@@ -58,11 +58,38 @@ def test_control_mode_and_hardware_current():
     assert not control_mode_is_master({"control_mode": "read_only"})
     assert not control_mode_is_master({})
     entry = FakeConfigEntry()
-    assert _max_current(entry) == 16
+    # Not reached yet: unknown, not a made-up 16 A.
+    assert _max_current(entry) is None
     entry.runtime_data = SimpleNamespace(identity=SimpleNamespace(max_evse_current=32))
     assert _max_current(entry) == 32
     entry.runtime_data.identity.max_evse_current = 2
-    assert _max_current(entry) == 16
+    assert _max_current(entry) is None
+
+
+@pytest.mark.parametrize("stored", [None, 32.0])
+def test_a_wallbox_not_reached_keeps_its_cap_or_none(stored):
+    async def run():
+        options = {} if stored is None else {"current_limit": stored}
+        entry = FakeConfigEntry(options=options)
+        flow = Flow(entry)
+        await flow.async_step_wallbox()
+        form = await flow.async_step_wallbox_basic()
+        limit = next(
+            (marker, selector) for marker, selector in form["data_schema"].schema.items()
+            if marker.schema == "current_limit"
+        )
+        # Up to the register's maximum, so a saved 32 A still fits.
+        assert limit[1].config["max"] == 32
+        values = form["data_schema"]({"scan_interval_seconds": 20})
+        saved = (await flow.async_step_wallbox_basic(values))["data"]
+        if stored is None:
+            # Left empty: no cap of its own, the wallbox maximum applies.
+            assert "current_limit" not in saved
+        else:
+            assert saved["current_limit"] == 32
+        assert saved["scan_interval_seconds"] == 20
+
+    asyncio.run(run())
 
 
 def test_obsolete_review_and_save_routes_are_not_available():

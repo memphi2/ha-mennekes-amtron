@@ -99,6 +99,7 @@ from .departure_const import (
     DEPARTURE_WEEKDAYS,
 )
 from .device.const import (
+    CHARGING_SETPOINT_MAXIMUM,
     DEFAULT_BAUDRATE,
     DEFAULT_DEVICE_ID,
     DEFAULT_MEASUREMENT_INTERVAL_SECONDS,
@@ -231,9 +232,32 @@ class _IntegerSelector(NumberSelector):
 def options_schema(
     current: dict[str, Any],
     *,
-    max_current: float,
+    max_current: float | None,
 ) -> probatio.Schema:
-    """Basic wallbox settings; optional features have their own sections."""
+    """Basic wallbox settings; optional features have their own sections.
+
+    ``max_current`` is the wallbox maximum, None while it is unknown, e.g.
+    with the wallbox not reached. Then the cap goes up to the register's
+    maximum, and without one saved it stays empty: no cap of its own, so the
+    wallbox's maximum applies once it is known.
+    """
+    selector = NumberSelector(
+        NumberSelectorConfig(
+            min=6,
+            max=CHARGING_SETPOINT_MAXIMUM if max_current is None else max(max_current, 6),
+            step=0.1,
+            unit_of_measurement="A",
+            mode=NumberSelectorMode.BOX,
+        )
+    )
+    cap: probatio.Marker = (
+        probatio.Optional(CONF_CURRENT_LIMIT)
+        if max_current is None and CONF_CURRENT_LIMIT not in current
+        else probatio.Required(
+            CONF_CURRENT_LIMIT,
+            default=current.get(CONF_CURRENT_LIMIT, max_current),
+        )
+    )
     fields: dict[Any, Any] = {
         probatio.Required(
             CONF_SCAN_INTERVAL_SECONDS,
@@ -242,17 +266,7 @@ def options_schema(
                 DEFAULT_SCAN_INTERVAL_SECONDS,
             ),
         ): _seconds_selector(MIN_SCAN_INTERVAL_SECONDS, MAX_SCAN_INTERVAL_SECONDS),
-        probatio.Required(
-            CONF_CURRENT_LIMIT, default=current.get(CONF_CURRENT_LIMIT, max_current)
-        ): NumberSelector(
-            NumberSelectorConfig(
-                min=6,
-                max=max(max_current, 6),
-                step=0.1,
-                unit_of_measurement="A",
-                mode=NumberSelectorMode.BOX,
-            )
-        ),
+        cap: selector,
     }
     fields[
         probatio.Required(

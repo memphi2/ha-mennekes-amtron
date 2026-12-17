@@ -1309,7 +1309,7 @@
         },
         "data_description": {
           "control_mode": "Entrambe le modalità inviano richieste di lettura e richiedono l'accesso esclusivo al bus. Sola lettura non scrive registri. Master Modbus invia anche l'heartbeat e abilita le entità di controllo. Non condividere questo bus con un altro master.",
-          "current_limit": "Limite superiore del controllo della corrente, in ampere per fase. Non è un obiettivo di carica del veicolo né un comando di pausa. Si applica anche il limite della wallbox.",
+          "current_limit": "Limite superiore del controllo della corrente, in ampere per fase. Non è un obiettivo di carica del veicolo né un comando di pausa. Si applica anche il limite della wallbox. Vuoto: il massimo della wallbox, appena è raggiungibile.",
           "scan_interval_seconds": "Frequenza di lettura dello stato di ricarica, degli errori e dei controlli. L'heartbeat funziona indipendentemente.",
           "release_off_on_unplug": "Dopo uno scollegamento confermato l’abilitazione alla ricarica viene disattivata; il veicolo successivo richiede un’abilitazione esplicita. Ignorato con Virtual Plug & Charge attivo."
         },

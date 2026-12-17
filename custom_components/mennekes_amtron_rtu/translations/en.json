@@ -1309,7 +1309,7 @@
         },
         "data_description": {
           "control_mode": "Both modes send read requests and require exclusive bus access. Read only does not write registers. Modbus master additionally sends the heartbeat and enables control entities. Do not share this bus with another master.",
-          "current_limit": "Upper limit for the charging-current control, in amperes per phase. This is not a vehicle charge target or a pause command. The wallbox’s own limit also applies.",
+          "current_limit": "Upper limit for the charging-current control, in amperes per phase. This is not a vehicle charge target or a pause command. The wallbox’s own limit also applies. Empty: the wallbox’s maximum, as soon as it is reached.",
           "scan_interval_seconds": "How often charging status, errors and controls are read. The heartbeat runs independently.",
           "release_off_on_unplug": "After a confirmed unplug, Charging release is switched off, so the next car needs an explicit release. Ignored while Virtual Plug & Charge is on."
         },

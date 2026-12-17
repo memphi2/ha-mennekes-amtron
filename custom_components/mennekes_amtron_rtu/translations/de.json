@@ -1309,7 +1309,7 @@
         },
         "data_description": {
           "control_mode": "Beide Modi senden Leseanfragen und benötigen exklusiven Buszugriff. Nur lesen schreibt keine Register. Modbus-Master sendet zusätzlich den Heartbeat und aktiviert die Steuer-Entitäten. Nicht zusammen mit einem anderen Master auf diesem Bus verwenden.",
-          "current_limit": "Obergrenze für den Ladestrom-Regler, in Ampere pro Phase. Dies ist weder ein Fahrzeug-Ladeziel noch ein Pausenbefehl. Die Grenze der Wallbox gilt zusätzlich.",
+          "current_limit": "Obergrenze für den Ladestrom-Regler, in Ampere pro Phase. Dies ist weder ein Fahrzeug-Ladeziel noch ein Pausenbefehl. Die Grenze der Wallbox gilt zusätzlich. Leer: das Maximum der Wallbox, sobald sie erreichbar ist.",
           "scan_interval_seconds": "Intervall für Ladezustand, Fehler und Bedienung. Der Heartbeat läuft unabhängig davon.",
           "release_off_on_unplug": "Nach bestätigtem Abstecken wird die Ladefreigabe ausgeschaltet; das nächste Fahrzeug braucht eine ausdrückliche Freigabe. Wird bei eingeschaltetem Virtual Plug & Charge ignoriert."
         },

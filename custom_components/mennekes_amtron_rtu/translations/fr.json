@@ -1309,7 +1309,7 @@
         },
         "data_description": {
           "control_mode": "Les deux modes envoient des requêtes de lecture et nécessitent un accès exclusif au bus. Lecture seule n’écrit pas dans les registres. Maître Modbus envoie également le signal de présence et active les entités de commande. Ne partagez pas ce bus avec un autre maître.",
-          "current_limit": "Limite supérieure de la commande du courant de charge, en ampères par phase. Ce n’est ni un objectif de charge du véhicule ni une commande de pause. La limite de la borne s’applique aussi.",
+          "current_limit": "Limite supérieure de la commande du courant de charge, en ampères par phase. Ce n’est ni un objectif de charge du véhicule ni une commande de pause. La limite de la borne s’applique aussi. Vide : le maximum de la borne, dès qu’elle est joignable.",
           "scan_interval_seconds": "Fréquence de lecture de l’état de charge, des erreurs et des commandes. Le signal de présence fonctionne indépendamment.",
           "release_off_on_unplug": "Après un débranchement confirmé, l’autorisation de charge est désactivée ; le véhicule suivant doit être autorisé explicitement. Ignoré tant que Virtual Plug & Charge est actif."
         },

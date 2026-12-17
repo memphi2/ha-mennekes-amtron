@@ -1309,7 +1309,7 @@
         },
         "data_description": {
           "control_mode": "Beide modi versturen leesverzoeken en vereisen exclusieve toegang tot de bus. Alleen lezen schrijft niet naar registers. Modbus-master verstuurt daarnaast de heartbeat en schakelt bedieningselementen in. Deel deze bus niet met een andere master.",
-          "current_limit": "Bovengrens van de laadstroomregeling, in ampère per fase. Dit is geen laaddoel van het voertuig of pauzeopdracht. De limiet van de wallbox blijft ook gelden.",
+          "current_limit": "Bovengrens van de laadstroomregeling, in ampère per fase. Dit is geen laaddoel van het voertuig of pauzeopdracht. De limiet van de wallbox blijft ook gelden. Leeg: het maximum van de laadpaal, zodra die bereikbaar is.",
           "scan_interval_seconds": "Hoe vaak laadstatus, storingen en besturingsinstellingen worden uitgelezen. De heartbeat loopt onafhankelijk.",
           "release_off_on_unplug": "Na een bevestigde ontkoppeling wordt de laadvrijgave uitgeschakeld; de volgende auto heeft een expliciete vrijgave nodig. Genegeerd zolang Virtual Plug & Charge aan staat."
         },
