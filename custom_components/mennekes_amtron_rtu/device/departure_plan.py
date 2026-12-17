@@ -815,12 +815,13 @@ class DepartureController:
         if s.goal_status != "active" or s.target_percent <= 0:
             await self._wait("waiting_for_target", s)
             return
+        # A capacity, poll, meter or charge level that drops out for a moment
+        # keeps the plan's start: forgetting it would pause a charge that
+        # already runs.
         capacity = self.inputs.capacity_kwh if self.inputs is not None else None
         if capacity is None:
-            await self._wait("waiting_for_capacity", s)
+            await self._wait("waiting_for_capacity", s, keep_start=True)
             return
-        # A poll, meter or charge level that drops out for a moment keeps the
-        # plan's start: forgetting it would pause a charge that already runs.
         if not s.available or s.total_kwh is None:
             await self._wait("waiting_for_device", s, keep_start=True)
             return

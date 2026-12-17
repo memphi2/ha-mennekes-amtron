@@ -596,6 +596,27 @@ def test_a_started_charge_survives_a_short_gap_in_the_inputs(tmp_path):
     run(go())
 
 
+def test_a_charge_ahead_of_its_plan_survives_a_short_gap_in_the_capacity(tmp_path):
+    async def go():
+        box = Box(tmp_path)
+        plan = await box.start(hours=2)
+        started = plan.planned_start
+        assert box.writes == [16.0]
+        # The car is ahead: a start planned anew would lie in the future.
+        later = NOW + timedelta(minutes=45)
+        box.set(now=later, total_kwh=107.0, meter_at=later.timestamp())
+        await plan.set_inputs(inputs(capacity_kwh=None, soc_percent=70, soc_observed_at=later))
+        await plan.tick()
+        assert (plan.status, plan.planned_start) == ("waiting_for_capacity", started)
+        await plan.set_inputs(inputs(soc_percent=70, soc_observed_at=later))
+        await plan.tick()
+        box.clock[0] += 400
+        await plan.tick()
+        assert plan.planned_start == started
+        assert None not in box.writes
+    run(go())
+
+
 def test_a_reading_waits_for_a_newer_meter_reading(tmp_path):
     async def go():
         box = Box(tmp_path)
