@@ -469,10 +469,14 @@ class ModbusService:
                     )
                 else:
                     self._listener_notice.recovered("poll listener works again")
-            self._poll_wake.clear()
-            with suppress(TimeoutError):
-                async with asyncio.timeout(self.config.scan_interval):
-                    await self._poll_wake.wait()
+            await self._wait_for_next_poll()
+
+    async def _wait_for_next_poll(self) -> None:
+        """Wait one scan interval; a shorter interval ends the wait at once."""
+        self._poll_wake.clear()
+        with suppress(TimeoutError):
+            async with asyncio.timeout(self.config.scan_interval):
+                await self._poll_wake.wait()
 
     async def save_intent(self) -> None:
         """A disk that fails is not a lost wallbox: the state stays live."""
