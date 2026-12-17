@@ -1196,7 +1196,8 @@ def test_the_power_at_full_current_is_metered_and_corrects_the_forecast(tmp_path
             "efficiency": 0.9, "full_power_kw": None,
         }
         # The car draws 7 kW although 16 A on three phases would be 11 kW.
-        for minutes in (5, 10):
+        # The first reading that shows it drawing starts the window.
+        for minutes in (5, 10, 15):
             at = NOW + timedelta(minutes=minutes)
             box.set(now=at, total_kwh=100.0 + 7.0 * minutes / 60, meter_at=at.timestamp())
             await plan.tick()
@@ -1367,9 +1368,11 @@ def test_lower_car_limit_replans_after_two_minutes_of_measured_delivery(tmp_path
         await plan.tick()  # Readback confirms the initial 16 A offer.
         assert box.state.applied_a == 16
         assert plan.forecast["full_power_kw"] is None
-        at = NOW + timedelta(seconds=120)
-        box.set(now=at, total_kwh=100 + 5.5 * 120 / 3600, meter_at=at.timestamp())
-        await plan.tick()
+        # Drawing since the first reading; two minutes later it teaches.
+        for seconds in (60, 180):
+            at = NOW + timedelta(seconds=seconds)
+            box.set(now=at, total_kwh=100 + 5.5 * seconds / 3600, meter_at=at.timestamp())
+            await plan.tick()
         await plan.tick()
         assert plan.forecast["full_power_kw"] == 5.5
         assert plan.status == "unreachable"

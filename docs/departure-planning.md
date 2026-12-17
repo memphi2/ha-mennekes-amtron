@@ -263,7 +263,9 @@ service's plan; you set, change and clear the trip there as described above.
   gets an earlier start, and a reserve you set stays for the unexpected.
   Initially it uses the offered current and known phases. After at least two
   minutes of valid metered delivery at full offered current, a lower observed
-  power updates the estimate immediately; increases are smoothed. For example,
+  power updates the estimate immediately; increases are smoothed. The two
+  minutes start once the meter shows the car drawing, so a car that is still
+  waking up after the start does not count as a slow one. For example,
   offering 11 kW to a car that actually takes 5.5 kW no longer produces an 11 kW
   forecast after measurement. It replans from the observed rate and reports an
   unreachable target when necessary; it cannot recover time already lost.
