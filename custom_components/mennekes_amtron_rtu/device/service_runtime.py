@@ -170,6 +170,8 @@ class ModbusService:
         self.stopping = False
         # Set by the first attempt to reach the wallbox, whatever its outcome.
         self._attempted = asyncio.Event()
+        # Ends the wait between two polls early, for a shorter scan interval.
+        self._poll_wake = asyncio.Event()
         self._startup_error: BaseException | None = None
         self._phase = f"opening {self._connection_name} connection"
         # Called after every poll, failed or not: whoever shows the state
@@ -465,7 +467,10 @@ class ModbusService:
                     )
                 else:
                     self._listener_notice.recovered("poll listener works again")
-            await asyncio.sleep(self.config.scan_interval)
+            self._poll_wake.clear()
+            with suppress(TimeoutError):
+                async with asyncio.timeout(self.config.scan_interval):
+                    await self._poll_wake.wait()
 
     async def save_intent(self) -> None:
         """A disk that fails is not a lost wallbox: the state stays live."""
@@ -879,9 +884,10 @@ class ModbusService:
     async def apply_runtime_settings(self, candidate: ServerConfig) -> None:
         """Keep the bus owner, heartbeat, hold/backoff state and pending commands.
 
-        A running poll or sleep is not interrupted; the next ordinary cycle
-        uses the new intervals. New commands use the new limits at once, and
-        the polling loop lowers a charging current above a lowered cap.
+        A running poll is not interrupted; the next ordinary cycle uses the
+        new intervals, and starts at once for a shorter scan interval. New
+        commands use the new limits at once, and the polling loop lowers a
+        charging current above a lowered cap.
         Before the wallbox was reached, the first contact starts with them.
         """
         if self.stopping:
@@ -904,6 +910,7 @@ class ModbusService:
             await control.async_set_limits(options)
             if self._poller is not None:
                 self._poller.update_measurement_interval(measurement)
+        shorter = scan < self.config.scan_interval
         self.config = replace(
             self.config, scan_interval=scan, measurement_interval=measurement,
             current_cap=cap, cap_from_wallbox=candidate.cap_from_wallbox,
@@ -911,6 +918,10 @@ class ModbusService:
             pause_before_phase_switch=options.pause_before_phase_switch,
             phase_switch_grace_seconds=options.phase_switch_grace_seconds,
         )
+        if shorter:
+            # The data must be as fresh as the new interval promises: a wait
+            # for the old, longer one would leave the wallbox unavailable.
+            self._poll_wake.set()
 
     async def save_settings(self, changes: object) -> None:
         """Save and apply runtime settings for Home Assistant, as the app page does."""

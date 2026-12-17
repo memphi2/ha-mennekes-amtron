@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from copy import deepcopy
 from dataclasses import replace
 from unittest.mock import AsyncMock
@@ -30,6 +31,7 @@ from tests.fakes import FakeModbusClient, device_bank
 from tests.service_guest_fixture import TOKEN
 from tests.test_app_settings import BASE, HEADERS
 from tests.test_console_registers import FixtureConsole, console_fixture
+from tests.test_modbus_service import service_fixture
 
 
 def settings_for(service):
@@ -389,6 +391,29 @@ def test_settings_saved_before_the_wallbox_was_reached_apply_at_the_first_contac
                 assert service._poller._measurement_interval == 45
                 page = await (await http.get("/api/runtime", headers=HEADERS)).json()
                 assert page["active"]["current_cap"] == page["saved"]["current_cap"] == 8
+        finally:
+            await service.stop()
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("scan", [5, 300])
+def test_a_shorter_scan_interval_polls_at_once(tmp_path, scan):
+    async def run():
+        service, _transport, _clock = await service_fixture(tmp_path)
+        service.config = replace(service.config, scan_interval=250)
+        service.start()
+        try:
+            await asyncio.sleep(0.05)
+            # The last poll was a while ago; the loop waits for the old interval.
+            service._updated_at = time.monotonic() - 100
+            await service.apply_runtime_settings(replace(service.config, scan_interval=scan))
+            await asyncio.sleep(0.05)
+            # A shorter interval polls at once and the wallbox stays available;
+            # a longer one waits for its next round, still within its window.
+            assert service.is_available()
+            assert (time.monotonic() - service._updated_at < 10) is (scan == 5)
+            await service.command({"command": "pause", "expected_serial_number": service.identity.serial_number})
+            assert service.control.pause_requested is True
         finally:
             await service.stop()
     asyncio.run(run())
