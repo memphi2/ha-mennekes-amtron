@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 
@@ -356,6 +357,30 @@ def test_a_release_queued_for_the_car_that_left_never_opens_later(tmp_path):
         assert control.charging_release_requested is False
         assert transport.bank[R.CHARGING_RELEASE.address] == 0
         assert _release_writes(transport)[-1] == 0
+        await service.stop()
+
+    asyncio.run(run())
+
+
+def test_a_release_dropped_for_the_car_that_left_says_so(tmp_path):
+    async def run():
+        service, _transport, _clock = await _rule(tmp_path)
+        control = service.control
+        await control.async_set_charging_release(False)
+        # Still within the state-change interval of the off: the on waits.
+        await control.async_set_charging_release(True)
+        assert control.pending_action == "enable_charging"
+        # The rule switches off before that on ran: the car left meanwhile.
+        async with control.energy_goal_guard:
+            with contextlib.suppress(AmtronRateLimitedError):
+                await control.async_close_release("unplug")
+        assert control.pending_action is None
+        # The activity names why it was dropped: the car left.
+        dropped = [
+            event for event in control.events.snapshot()["events"]
+            if event["action"] == "enable_charging" and event["outcome"] == "cancelled"
+        ]
+        assert [event["reason"] for event in dropped] == ["vehicle_left"]
         await service.stop()
 
     asyncio.run(run())

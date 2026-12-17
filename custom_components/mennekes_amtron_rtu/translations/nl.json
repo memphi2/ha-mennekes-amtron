@@ -900,7 +900,8 @@
               "time_limit": "Doeltijd bereikt",
               "guest_confirmation": "Bevestig het starten voor de gast",
               "vehicle_authorized": "Herkend voertuig vrijgegeven voor deze aansluiting",
-              "vehicle_waiting": "Wachten op een toegestaan voertuig"
+              "vehicle_waiting": "Wachten op een toegestaan voertuig",
+              "vehicle_left": "Voertuig losgekoppeld"
             }
           },
           "trigger": {

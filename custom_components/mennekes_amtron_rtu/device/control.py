@@ -1031,7 +1031,7 @@ class AmtronControl:
         """
         if self._pending is not None and self._pending.action == "enable_charging":
             # A release queued for the car that left must not open it later.
-            self._clear_pending(outcome="cancelled")
+            self._clear_pending(outcome="cancelled", reason="vehicle_left")
         written = self._release_writes
         await self.writes.async_apply_release(False)
         if self._release_writes != written:

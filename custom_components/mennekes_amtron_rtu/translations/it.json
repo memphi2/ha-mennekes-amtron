@@ -900,7 +900,8 @@
               "time_limit": "Orario obiettivo raggiunto",
               "guest_confirmation": "Conferma avvio ospite",
               "vehicle_authorized": "Veicolo riconosciuto autorizzato per questo collegamento",
-              "vehicle_waiting": "In attesa di un veicolo autorizzato"
+              "vehicle_waiting": "In attesa di un veicolo autorizzato",
+              "vehicle_left": "Veicolo scollegato"
             }
           },
           "trigger": {

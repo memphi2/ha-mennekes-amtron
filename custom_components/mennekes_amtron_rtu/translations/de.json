@@ -900,7 +900,8 @@
               "time_limit": "Zielzeitpunkt erreicht",
               "guest_confirmation": "Gaststart muss bestätigt werden",
               "vehicle_authorized": "Erkanntes Fahrzeug für diesen Steckvorgang freigegeben",
-              "vehicle_waiting": "Warten auf ein freigegebenes Fahrzeug"
+              "vehicle_waiting": "Warten auf ein freigegebenes Fahrzeug",
+              "vehicle_left": "Fahrzeug abgesteckt"
             }
           },
           "trigger": {

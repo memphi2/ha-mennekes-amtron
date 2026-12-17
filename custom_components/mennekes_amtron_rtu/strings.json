@@ -900,7 +900,8 @@
               "time_limit": "Target time reached",
               "guest_confirmation": "Guest start requires confirmation",
               "vehicle_authorized": "Recognized vehicle released for this connection",
-              "vehicle_waiting": "Waiting for an authorized vehicle"
+              "vehicle_waiting": "Waiting for an authorized vehicle",
+              "vehicle_left": "Vehicle unplugged"
             }
           },
           "trigger": {

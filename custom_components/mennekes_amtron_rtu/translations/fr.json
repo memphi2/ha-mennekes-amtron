@@ -900,7 +900,8 @@
               "time_limit": "Heure cible atteinte",
               "guest_confirmation": "Confirmez le démarrage invité",
               "vehicle_authorized": "Véhicule reconnu autorisé pour ce branchement",
-              "vehicle_waiting": "En attente d’un véhicule autorisé"
+              "vehicle_waiting": "En attente d’un véhicule autorisé",
+              "vehicle_left": "Véhicule débranché"
             }
           },
           "trigger": {
