@@ -12,9 +12,9 @@ blueprint:
     It deliberately does not use the charging release, because that switches
     the wallbox relay and wears it out.
 
-    After a Home Assistant start or a reload of the automations it waits the
-    hold time and then checks the surplus once, because a value that is already
-    past a threshold does not cross it again.
+    After a Home Assistant start it waits the hold time and then checks the
+    surplus once, because a value that is already past a threshold does not
+    cross it again.
   domain: automation
   homeassistant:
     min_version: "2026.9.0"
@@ -99,9 +99,6 @@ triggers:
     id: resume
   - trigger: homeassistant
     event: start
-    id: check
-  - trigger: event
-    event_type: automation_reloaded
     id: check
 
 conditions:

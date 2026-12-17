@@ -233,7 +233,7 @@ def test_pause_blueprint_converts_power_and_checks_switch(
         ("150", "VA", "off", None),
     ],
 )
-def test_pause_blueprint_checks_once_after_a_start_or_reload(
+def test_pause_blueprint_checks_once_after_a_start(
     tmp_path: Path, occasion: str, power: str, unit: str, paused: str, expected: str | None
 ) -> None:
     async def run() -> None:
@@ -264,7 +264,9 @@ def test_pause_blueprint_checks_once_after_a_start_or_reload(
                 EVENT_HOMEASSISTANT_STARTED if occasion == "start" else "automation_reloaded"
             )
             await hass.async_block_till_done()
-            assert calls == ([] if expected is None else [expected])
+            # Saving any automation reloads them: a charge resumed by hand
+            # must not be paused for it.
+            assert calls == ([] if expected is None or occasion == "reload" else [expected])
         finally:
             await hass.async_stop()
 
