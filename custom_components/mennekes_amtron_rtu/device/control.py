@@ -107,6 +107,8 @@ class AmtronControl:
         self._pending: PendingCommand | None = None
         self._phase_change: PhaseChange | None = None
         self._release_writes = 0
+        # Whether a release by hand already applied before the queued one.
+        self._manual_before_queue = False
         # When, and on which connection, a goal pause was last read back.
         self._goal_pause_confirmed: tuple[float, int] | None = None
         # Whose pause is in place: "manual", "soc_stop" for the charge
@@ -366,6 +368,8 @@ class AmtronControl:
         if self._keep_pending and outcome is None:
             return False
         changed = self._pending is not None
+        if outcome == "cancelled":
+            self.withdraw_queued_release()
         if self._pending is not None:
             if outcome is not None and self._active_command is None:
                 self.events.record(outcome, self._pending.action, reason, source=self._pending.source, requested_value=self._pending.value)
@@ -377,11 +381,25 @@ class AmtronControl:
         self._pending_changed.set()
         return changed
 
+    def withdraw_queued_release(self) -> None:
+        """A release that never reached the wallbox leaves no permission behind.
+
+        Otherwise the next resume would open the release for any car. One by
+        hand that applied before the queued one stays.
+        """
+        if (
+            self._pending is not None and self._pending.action == "enable_charging"
+            and not self._manual_before_queue and self.write_state.plug_charge.manual
+        ):
+            self._plug_charge.set_manual(False)
+
     def _command_cancellation_reason(self, command: PendingCommand) -> str | None:
         if command.phase_scope is not None:
             cycle = self.write_state.plug_cycle
+            # Unknown for a moment, the car keeps its scope until the grace ends;
+            # the write itself still needs a car that is seen.
             if (
-                cycle.present is not True or cycle.scope != command.phase_scope
+                cycle.present is False or cycle.scope != command.phase_scope
                 or self.charging_release_requested is False or self.pause_owner != "phase_switch"
             ):
                 return "unknown"
@@ -421,6 +439,21 @@ class AmtronControl:
         """Tell the rules that depend on the connection what the plug cycle took in."""
         self._plug_charge.follow(change, data)
         self.unplug_release.follow()
+        if data is not None:
+            self._follow_paused_release(data)
+
+    def _follow_paused_release(self, data: WallboxData) -> None:
+        """Remember a release that went off with a pause, until it is on again."""
+        state = self.write_state
+        release, current = data.get(CHARGING_RELEASE.key), data.get(CHARGING_CURRENT_EMS.key)
+        if release == 1 or state.plug_charge.enabled or state.charging_release_requested is False:
+            # Open again, or closed by the gate or by hand: not the pause's.
+            state.release_closed_by_pause = False
+        elif (
+            release == 0 and state.pause_requested is True and state.plug_cycle.present is True
+            and isinstance(current, (int, float)) and 0 < current < CHARGING_CURRENT_MINIMUM
+        ):
+            state.release_closed_by_pause = True
 
     async def async_sync_plug_charge(self) -> None:
         await self._plug_charge.async_sync()
@@ -508,6 +541,11 @@ class AmtronControl:
                     self._write_state.confirmed_current = float(current)
                     if 0 < current < CHARGING_CURRENT_MINIMUM:
                         self.pause_requested = True
+                        if self._soc_stop_requested and self.pause_owner in ("departure_plan", "phase_switch"):
+                            # Held for the charge target from now on, so it
+                            # ends with it: neither the plan nor the switch
+                            # resumes a car that reached its target.
+                            self.pause_owner = "soc_stop"
                         self._goal_pause_confirmed = (
                             self._monotonic(), self._client.connection_generation,
                         )
@@ -724,7 +762,7 @@ class AmtronControl:
         """Cancel only this planner's queue, even when writes became disabled."""
         self._validate_departure_owner(owner)
         async with self._current_lock:
-            if self._pending is not None and self._pending.owner == owner:
+            if self._pending is not None and (self._pending.owner == owner or self._pending.ends_plan_pause):
                 self._clear_pending(outcome="cancelled", reason="user_cancelled")
 
     def _resume_current_maximum(self, current_cap: float | None) -> float:
@@ -741,6 +779,29 @@ class AmtronControl:
         """Resume charging with the setpoint that was active before the pause."""
         await self._async_resume(current_cap, grant_release=False)
 
+    async def async_end_plan_pause(self, *, current_cap: float | None = None) -> None:
+        """End the departure plan's own pause; while queued, the planner can cancel it."""
+        await self._async_resume(current_cap, grant_release=False, ends_plan_pause=True)
+
+    async def async_end_plan_current(self, *, current_cap: float | None = None) -> None:
+        """Give the line back to the chosen current once the departure plan's own ends.
+
+        Only while the plan's current is on the line and nothing pauses or
+        waits: a current set since, or a pause, leaves the line as it is, and
+        the resume of a pause returns to the chosen current by itself.
+        """
+        self._require_write_access()
+        async with self._current_lock:
+            if not self.writes.line_planned or self.pause_requested is not False or self._pending is not None:
+                return
+            maximum = self._resume_current_maximum(current_cap)
+            target = self.charging_setpoint
+            if target is None:
+                target = maximum
+            elif target != CHARGING_CURRENT_UNLIMITED:
+                target = max(CHARGING_CURRENT_MINIMUM, min(target, maximum))
+            await self.queue.async_submit_locked(PendingCommand("set_current", target))
+
     async def async_start_guest_charging(self, *, current_cap: float | None = None) -> None:
         """Grant release and resume as one deferred, connection-bound request."""
         await self._async_resume(current_cap, grant_release=True)
@@ -751,6 +812,7 @@ class AmtronControl:
 
     async def _async_resume(
         self, current_cap: float | None, *, grant_release: bool, soc_stop_only: bool = False,
+        ends_plan_pause: bool = False,
     ) -> None:
         self._require_write_access()
         async with self._current_lock:
@@ -768,6 +830,7 @@ class AmtronControl:
             await self.queue.async_submit_locked(PendingCommand(
                 "resume", target, grant_release=grant_release,
                 source="guest" if grant_release else command_source.get(),
+                ends_plan_pause=ends_plan_pause,
             ))
 
     async def async_set_charging_release(self, released: bool) -> None:
@@ -785,6 +848,8 @@ class AmtronControl:
                 # closes the gate only with its own write: a gate closed
                 # while that still waits would switch inside the interval.
                 if released:
+                    if self._pending is None or self._pending.action != "enable_charging":
+                        self._manual_before_queue = gate.manual
                     self._plug_charge.set_manual(True)
             written = self._release_writes
             try:
@@ -966,7 +1031,7 @@ class AmtronControl:
         """
         if self._pending is not None and self._pending.action == "enable_charging":
             # A release queued for the car that left must not open it later.
-            self._clear_pending(outcome="cancelled")
+            self._clear_pending(outcome="cancelled", reason="vehicle_left")
         written = self._release_writes
         await self.writes.async_apply_release(False)
         if self._release_writes != written:

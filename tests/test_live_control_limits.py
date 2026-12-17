@@ -244,10 +244,10 @@ def test_the_polling_loop_checks_the_cap_after_recovery(tmp_path, monkeypatch):
             for name in ("refresh", "_recover", "_enforce_current_cap", "persist"):
                 monkeypatch.setattr(service, name, AsyncMock(side_effect=lambda *_a, name=name, **_k: calls.append(name)))
 
-            async def stop(_delay):
+            async def stop():
                 raise StopLoopError
 
-            monkeypatch.setattr(runtime.asyncio, "sleep", stop)
+            monkeypatch.setattr(service, "_wait_for_next_poll", stop)
             with pytest.raises(StopLoopError):
                 await service._polling_loop()
         finally:
@@ -280,10 +280,10 @@ def test_a_round_that_failed_after_its_poll_keeps_what_the_poll_saw(tmp_path, mo
                 # Nothing was read: the car is unknown.
                 monkeypatch.setattr(service, "refresh", AsyncMock(side_effect=OSError("before the poll")))
 
-            async def stop(_delay):
+            async def stop():
                 raise StopLoopError
 
-            monkeypatch.setattr(runtime.asyncio, "sleep", stop)
+            monkeypatch.setattr(service, "_wait_for_next_poll", stop)
             with pytest.raises(StopLoopError):
                 await service._polling_loop()
         finally:

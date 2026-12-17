@@ -5,6 +5,38 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## 1.0.4 — 2026-12-17
+
+Integration and Modbus app are both 1.0.4. **With the Modbus app, update the app and right after it the integration.** Version 1.0.4 does not work reliably with an older app or an older integration.
+
+### Changed
+
+- **Reserve before the start**: a new departure setting per vehicle, from 0 to 120 minutes, 0 by default. Plans now start just in time; until now they started 30 minutes early. Set a reserve if your car charges more slowly in the cold or near full.
+- After a pause with a car plugged in, a resume within the state-change interval (about five minutes) now waits for it, as the wallbox requires.
+- **Pause and resume on PV surplus** also acts after a Home Assistant start when the surplus is already past a threshold and stays there for the hold time. Such a surplus no longer leaves a charge paused at noon or charging from the grid in the evening.
+
+### Fixed
+
+- A departure plan that ends without a pause returns to your chosen current instead of keeping its own, such as 6 A.
+- A pause by hand stays when the departure plan ends, and a new target time right after clearing the old one keeps the plan's pause.
+- A charge target reached at an earlier plug-in no longer counts for the next one; a new plan is made when the car reports a lower level.
+- A charge target reached during the plan's or a phase switch's pause now ends that pause itself.
+- A charge ahead of its plan is no longer paused when the battery capacity is missing for a moment.
+- The learned charging power is measured only once the car draws, so plans no longer start too early.
+- After a restart, a plan's lower current no longer becomes your chosen current, also without a limit or with a missing first reading.
+- A reselected car keeps its remembered charge target when restoring it fails for a moment.
+- One failed meter reading no longer pauses an energy or cost target for five minutes.
+- With Virtual Plug & Charge, a charging release switched off by hand stays off across Home Assistant restarts, and a cancelled release no longer leaves its permission behind.
+- When the car leaves during a pause, ending the pause opens the charging release again, so the next car charges.
+- A current changed twice within five seconds and then paused resumes at the latest choice.
+- A phase switch resumes its charge after a second switch or a short read gap.
+- Runtime settings saved before the wallbox was reached apply at once, and a shorter scan interval polls at once instead of showing the wallbox as unavailable.
+- A command refused because of a write interval no longer makes the app show as unavailable in Home Assistant.
+- The wallbox options no longer cap a 22 or 32 A wallbox at 16 A when opened while the wallbox is not reached.
+- The app's charging page says what to do when it refuses a change, for example after the page went out of date.
+- Attribute values such as the EVSE and CP state or the phase settings are translated, and the activity names an unplug as the reason a waiting release was dropped.
+- A late reply from a LAN adapter no longer appears as a warning in the log.
+
 ## 1.0.3 — 2026-12-17
 
 Integration and Modbus app are both 1.0.3.

@@ -25,12 +25,14 @@ from .departure_const import (
     CONF_DEPARTURE_CAPACITY_KWH,
     CONF_DEPARTURE_ENTITY,
     CONF_DEPARTURE_MINIMUM_SOC,
+    CONF_DEPARTURE_RESERVE_MINUTES,
 )
 from .device.charging_plan import usable_capacity
 from .device.client_errors import AmtronBusError
 from .device.departure_plan import DepartureForecast, DepartureInputs
 from .device.departure_step import (
     minimum_level,
+    reserve_minutes,
 )
 from .device.departure_trip import DepartureTrip, matches_departure_source
 from .device.enums import EvseState
@@ -333,6 +335,10 @@ class DepartureObserver:
         """The level below which the car charges at once; zero is off."""
         return minimum_level(self._options.get(CONF_DEPARTURE_MINIMUM_SOC))
 
+    def _reserve(self) -> float:
+        """Minutes the plan starts earlier, for a charge slower than estimated."""
+        return reserve_minutes(self._options.get(CONF_DEPARTURE_RESERVE_MINUTES))
+
     def _phases(self) -> int:
         data = self._runtime.coordinator.current_data()
         car = car_phases(data.fresh)
@@ -347,7 +353,8 @@ class DepartureObserver:
         # Detection is zero while the car draws no current, i.e. all the time
         # before a late start. The car's last detected phases then decide, and
         # a car never seen charging is assumed three-phase. A one-phase car
-        # corrects that on its first charge, from the reserve the start keeps.
+        # corrects that on its first charge; without a reserve, that first
+        # trip can then arrive late.
         return observed_phases(data.fresh) or self._known_phases or 3
 
     def _remember_phases(self, phases: int) -> None:
@@ -431,7 +438,7 @@ class DepartureObserver:
             self._capacity(), self._known_phases,
             reading[0] if reading is not None else None,
             reading[1] if reading is not None else None,
-            self._minimum(),
+            self._minimum(), self._reserve(),
         )
 
     def _set_status(self, status: str) -> None:

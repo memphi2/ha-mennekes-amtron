@@ -526,3 +526,31 @@ def test_the_web_server_offers_exactly_the_operations_the_service_has(tmp_path):
             await service.stop()
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("command", [{"command": "pause"}, {"command": "release", "value": False}, {"command": "phases", "value": 0}])
+def test_a_command_refused_for_a_write_interval_keeps_the_connection(tmp_path, command):
+    async def run():
+        service, _transport, clock = await service_fixture(tmp_path)
+        try:
+            async with (
+                TestServer(create_app(service)) as server,
+                ClientSession() as session,
+            ):
+                remote = ServiceClient(session, str(server.make_url("/")), TOKEN)
+                await remote.async_connect()
+                serial = service.identity.serial_number
+                # A lock waits for the interval since the last mode change.
+                service.client.write_state.mode_change_at = clock[0] - 10
+                await remote.request("POST", "/v1/command", {"command": "lock", "value": True, "expected_serial_number": serial})
+                assert service.control.pending_action == "lock"
+                with pytest.raises(DeviceValidationError) as refused:
+                    await remote.request("POST", "/v1/command", {**command, "expected_serial_number": serial})
+                assert refused.value.translation_key == "write_rate_limited"
+                assert refused.value.translation_placeholders == {"seconds": "290"}
+                assert remote.connected
+                assert service.control.pending_action == "lock"
+        finally:
+            await service.stop()
+
+    asyncio.run(run())

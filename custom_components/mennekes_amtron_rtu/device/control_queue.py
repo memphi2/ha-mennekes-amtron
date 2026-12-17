@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
@@ -17,6 +18,7 @@ from .const import (
 from .control_types import (
     STOPS,
     DepartureCommandCancelledError,
+    InterruptedCharge,
     PendingCommand,
     PhaseWaitError,
 )
@@ -97,6 +99,22 @@ class CommandQueue:
             or (command.action == "resume" and command.grant_release)
         )
 
+    def _take_over_switch(self, command: PendingCommand) -> PendingCommand:
+        """Hand the charge an unfinished phase switch paused to the switch replacing it."""
+        pending, change = self._control._pending, self._control._phase_change
+        if pending is None or command.action not in ("single_phase", "all_phases"):
+            return command
+        owed = pending.interrupted
+        if replace(command, interrupted=owed) == pending:
+            return pending
+        if change is not None:
+            owed = None if change.unplug_confirmed or change.resume_current is None or change.plug_scope is None else (
+                InterruptedCharge(change.resume_current, change.plug_scope, release_owed=True)
+            )
+        elif pending.action == "resume" and pending.phase_scope is not None:
+            owed = InterruptedCharge(pending.value, pending.phase_scope, release_owed=pending.reopens_release)
+        return replace(command, interrupted=owed)
+
     def _starts(self, command: PendingCommand) -> bool:
         return command.action == "set_current" and self._control.writes._current_transition(command.value)
 
@@ -106,6 +124,7 @@ class CommandQueue:
             self._control._write_state.command_intent_generation += 1
             if self._control.goal_controller is not None:
                 await self._control.goal_controller.async_cancel_recovery_locked()
+        command = self._take_over_switch(command)
         if self._control._phase_change is not None and command != self._control._pending:
             self._control._record_replaced(command)
             await self.async_cancel_pending()
@@ -141,11 +160,13 @@ class CommandQueue:
                     # remembered current. Behind a lock or a withdrawn
                     # release nothing would ever write it.
                     self._control.charging_setpoint = command.value
+                    self._control.writes.choice_waiting = True
                     return
                 # It must not take the stop's place, nor pretend to be queued.
                 raise
             if remembered:
                 self._control.charging_setpoint = command.value
+                self._control.writes.choice_waiting = True
             await self._async_queue(command, err.retry_after)
             return
         except (DeviceError, asyncio.CancelledError) as err:
@@ -215,6 +236,19 @@ class CommandQueue:
             return False
         return True
 
+    def _switch_in_gap(self, command: PendingCommand) -> bool:
+        """Whether a phase switch that paused a charge meets a short gap in the polls."""
+        change = self._control._phase_change
+        scope = (
+            command.phase_scope or (command.interrupted.scope if command.interrupted is not None else None)
+            or (change.plug_scope if change is not None else None)
+        )
+        cycle = self._control.write_state.plug_cycle
+        return (
+            scope is not None and cycle.present is not False and cycle.scope == scope
+            and (cycle.present is None or not self._usable())
+        )
+
     async def async_flush_pending(self) -> None:
         try:
             while True:
@@ -234,9 +268,13 @@ class CommandQueue:
                     )
                     if delay > 0 and check_disconnect and await self._control.writes.async_vehicle_absent():
                         delay = 0
-                    if delay <= 0 and command.action in STOPS and not self._usable():
+                    if delay <= 0 and (
+                        (command.action in STOPS and not self._usable()) or self._switch_in_gap(command)
+                    ):
                         # A stop that came due during a lost poll waits for the
                         # wallbox instead of being dropped; a start would not.
+                        # A phase switch waits as well while its car is surely
+                        # the same: dropped, it would leave the car paused.
                         delay = MIN_CURRENT_WRITE_INTERVAL_SECONDS
                     if delay <= 0:
                         try:
@@ -268,6 +306,7 @@ class CommandQueue:
                                     err.translation_key if isinstance(err, DeviceError)
                                     else type(err).__name__,
                                 )
+                                self._control.withdraw_queued_release()
                                 self._control._clear_pending()
                                 await self._async_publish_pending()
                                 return

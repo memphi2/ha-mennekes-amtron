@@ -9,6 +9,7 @@ import pytest
 from homeassistant.components.blueprint.errors import MissingInput
 from homeassistant.components.blueprint.models import Blueprint, BlueprintInputs
 from homeassistant.components.blueprint.schemas import BLUEPRINT_SCHEMA
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.setup import async_setup_component
 from homeassistant.util.yaml import load_yaml_dict
 
@@ -211,6 +212,117 @@ def test_pause_blueprint_converts_power_and_checks_switch(
             )
             await hass.async_block_till_done()
             assert calls == ([] if expected is None else [expected])
+        finally:
+            await hass.async_stop()
+
+    asyncio.run(asyncio.wait_for(run(), timeout=60))
+
+
+@pytest.mark.parametrize("occasion", ["start", "reload"])
+@pytest.mark.parametrize(
+    ("power", "unit", "paused", "expected"),
+    [
+        # Already past a threshold: a value that does not cross it again.
+        ("5000", "W", "on", "turn_off"),
+        ("0.15", "kW", "off", "turn_on"),
+        ("150", "W", "on", None),
+        ("5000", "W", "off", None),
+        ("1500", "W", "on", None),
+        ("1500", "W", "off", None),
+        ("unavailable", "W", "on", None),
+        ("150", "VA", "off", None),
+    ],
+)
+def test_pause_blueprint_checks_once_after_a_start(
+    tmp_path: Path, occasion: str, power: str, unit: str, paused: str, expected: str | None
+) -> None:
+    async def run() -> None:
+        hass = await _boot(tmp_path / "config")
+        calls = []
+        try:
+
+            async def record(call):
+                calls.append(call.service)
+
+            for service in ("turn_on", "turn_off"):
+                hass.services.async_register("switch", service, record)
+            hass.states.async_set("sensor.surplus", power, {"unit_of_measurement": unit})
+            hass.states.async_set("switch.paused", paused)
+            config = _expand(
+                "pause_and_resume_on_surplus.yaml",
+                {
+                    "surplus_power": "sensor.surplus",
+                    "charging_paused": "switch.paused",
+                    "hold_time": {"seconds": 0},
+                },
+            )
+            assert await async_setup_component(hass, "automation", {"automation": [config]})
+            await hass.async_block_till_done()
+            # Setting up past a threshold fires nothing by itself.
+            assert calls == []
+            hass.bus.async_fire(
+                EVENT_HOMEASSISTANT_STARTED if occasion == "start" else "automation_reloaded"
+            )
+            await hass.async_block_till_done()
+            # Saving any automation reloads them: a charge resumed by hand
+            # must not be paused for it.
+            assert calls == ([] if expected is None or occasion == "reload" else [expected])
+        finally:
+            await hass.async_stop()
+
+    asyncio.run(asyncio.wait_for(run(), timeout=60))
+
+
+@pytest.mark.parametrize(
+    ("timeline", "checks"),
+    [
+        # Past the resume threshold for the whole hold time: resumes then.
+        ([(0, "5000")], [(2.4, ["turn_off"])]),
+        # Only crosses during the hold: no early resume, the ordinary
+        # trigger resumes after its own full hold time.
+        ([(0, "1500"), (0.8, "5000")], [(2.4, []), (3.4, ["turn_off"])]),
+        # Dips during the hold: the check ends, the ordinary trigger holds anew.
+        ([(0, "5000"), (0.5, "1500"), (1.0, "5000")], [(2.4, []), (3.4, ["turn_off"])]),
+        ([(0, "5000"), (0.5, "unavailable")], [(2.4, [])]),
+    ],
+)
+def test_the_start_check_needs_the_surplus_for_the_whole_hold_time(
+    tmp_path: Path, timeline: list, checks: list
+) -> None:
+    async def run() -> None:
+        hass = await _boot(tmp_path / "config")
+        calls = []
+        try:
+
+            async def record(call):
+                calls.append(call.service)
+
+            for service in ("turn_on", "turn_off"):
+                hass.services.async_register("switch", service, record)
+            hass.states.async_set("sensor.surplus", timeline[0][1], {"unit_of_measurement": "W"})
+            hass.states.async_set("switch.paused", "on")
+            config = _expand(
+                "pause_and_resume_on_surplus.yaml",
+                {
+                    "surplus_power": "sensor.surplus",
+                    "charging_paused": "switch.paused",
+                    "hold_time": {"seconds": 2},
+                },
+            )
+            assert await async_setup_component(hass, "automation", {"automation": [config]})
+            await hass.async_block_till_done()
+            loop = asyncio.get_running_loop()
+            started = loop.time()
+            hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+            # Never wait until done: that would wait out the hold time.
+            events = [(at, "value", value) for at, value in timeline[1:]]
+            events += [(at, "check", expected) for at, expected in checks]
+            for at, kind, payload in sorted(events, key=lambda event: event[0]):
+                await asyncio.sleep(max(0.0, started + at - loop.time()))
+                if kind == "value":
+                    hass.states.async_set("sensor.surplus", payload, {"unit_of_measurement": "W"})
+                else:
+                    assert calls == payload, at
         finally:
             await hass.async_stop()
 

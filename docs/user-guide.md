@@ -153,6 +153,8 @@ planning in HA. [Settings map and restart requirements](installation.md#change-s
 A positive value limits additional energy measured at the wallbox; it is not
 battery energy. The goal and baseline survive a restart. A missing or reset
 meter causes a protective pause rather than a claim that the target was reached.
+A meter reading or poll that fails for less than a minute is no outage and
+pauses nothing.
 
 A temporary meter outage can resume only a pause caused by that outage, with the
 same goal and no intervening manual command. A reset counter needs a new goal;

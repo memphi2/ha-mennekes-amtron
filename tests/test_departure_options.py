@@ -104,10 +104,12 @@ def test_departure_manual_target_needs_only_capacity_and_saves_scoped(dynamic):
             "use_departure_entity",
             "use_vehicle_timer",
             "departure_minimum_soc",
+            "departure_reserve_minutes",
         }
-        result = await flow.async_step_departure_configure(
-            {"capacity_source": "entity" if dynamic else "fixed", "departure_minimum_soc": 30}
-        )
+        result = await flow.async_step_departure_configure({
+            "capacity_source": "entity" if dynamic else "fixed", "departure_minimum_soc": 30,
+            "departure_reserve_minutes": 45,
+        })
         key = "departure_capacity_entity" if dynamic else "departure_capacity_kwh"
         assert set(fields(result)) == {key}
         method = (
@@ -122,6 +124,7 @@ def test_departure_manual_target_needs_only_capacity_and_saves_scoped(dynamic):
         assert saved["departure_reset_pending"] is True
         assert saved["departure_vehicle_provider"] == "none"
         assert saved["departure_minimum_soc"] == 30
+        assert saved["departure_reserve_minutes"] == 45
         assert saved["charging_price"] == 0.3
         assert (
             not {
@@ -134,13 +137,15 @@ def test_departure_manual_target_needs_only_capacity_and_saves_scoped(dynamic):
             & saved.keys()
         )
         entry.options = saved
-        # Zero switches the minimum level off again.
+        # Zero switches the minimum level and the reserve off again.
         again = Flow(entry)
         await again.async_step_departure()
-        await again.async_step_departure_configure(
-            {"capacity_source": "entity" if dynamic else "fixed", "departure_minimum_soc": 0}
-        )
-        assert "departure_minimum_soc" not in (await getattr(again, method.__name__)({key: saved[key]}))["data"]
+        await again.async_step_departure_configure({
+            "capacity_source": "entity" if dynamic else "fixed", "departure_minimum_soc": 0,
+            "departure_reserve_minutes": 0,
+        })
+        cleared = (await getattr(again, method.__name__)({key: saved[key]}))["data"]
+        assert not {"departure_minimum_soc", "departure_reserve_minutes"} & cleared.keys()
         await flow.async_step_departure()
         disabled = (await flow.async_step_departure_disable())["data"]
         assert disabled["departure_enabled"] is False

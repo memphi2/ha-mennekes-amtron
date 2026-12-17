@@ -11,14 +11,21 @@ from .enums import GridPhasesConnected, SwitchedPhases
 
 @dataclass(slots=True)
 class PowerWindow:
-    """One continuous full-current window; duplicate meter reads teach nothing."""
+    """One continuous full-current window; duplicate meter reads teach nothing.
+
+    The window starts at the first reading that shows the car drawing: a car
+    that still wakes up after a start or resume draws nothing at first, and
+    that time would teach a power far below what it takes.
+    """
 
     start: tuple[float, float, int, float] | None = None
     vehicle: str | None = None
+    drawing: bool = False
 
     def reset(self) -> None:
         self.start = None
         self.vehicle = None
+        self.drawing = False
 
     def sample(self, *, at: float, total: float, phases: int, current: float, vehicle: str) -> float | None:
         if not all(math.isfinite(value) for value in (at, total, current)) or total < 0:
@@ -28,7 +35,12 @@ class PowerWindow:
         sample = (at, total, phases, current)
         if (previous is None or self.vehicle != vehicle or previous[2:] != sample[2:]
                 or at < previous[0] or total < previous[1]):
-            self.start, self.vehicle = sample, vehicle
+            self.start, self.vehicle, self.drawing = sample, vehicle, False
+            return None
+        if not self.drawing:
+            if at > previous[0]:
+                # Not drawing yet, or only since some time in between.
+                self.start, self.drawing = sample, total > previous[1]
             return None
         seconds = at - previous[0]
         if seconds < POWER_WINDOW_SECONDS:

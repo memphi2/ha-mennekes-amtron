@@ -39,6 +39,7 @@ PROFILE_OPTION_KEYS: Final = frozenset(
         "departure_capacity_entity",
         "departure_capacity_kwh",
         "departure_minimum_soc",
+        "departure_reserve_minutes",
         CONF_DEPARTURE_USE_VEHICLE_CAPACITY,
         "departure_calendar_entity",
         "departure_calendar_title",

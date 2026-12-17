@@ -10,7 +10,7 @@ import asyncio
 import logging
 from typing import Any
 
-from .client_errors import AmtronBusError
+from .client_errors import AmtronBusError, AmtronRateLimitedError
 from .errors import DeviceError, DeviceValidationError
 from .meter_log import moment
 from .notice import FailureNotice
@@ -54,6 +54,14 @@ class ServiceApi:
             }
         except (ValueError, TypeError, RecursionError):
             return 400, {"error": "invalid_request"}
+        except AmtronRateLimitedError as err:
+            # Refused before anything was written, to keep a write interval:
+            # a refusal like any other, not a lost wallbox or service.
+            return 409, {
+                "error": "write_rate_limited",
+                "placeholders": {"seconds": f"{err.retry_after:.0f}"},
+                "validation": True,
+            }
         except (AmtronBusError, OSError, ServiceBusyError):
             return _UNAVAILABLE
         except Exception as err:  # noqa: BLE001 - keep internal errors out of both transports

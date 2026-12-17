@@ -42,6 +42,7 @@ from .departure_const import (
     CONF_DEPARTURE_ENABLED,
     CONF_DEPARTURE_ENTITY,
     CONF_DEPARTURE_MINIMUM_SOC,
+    CONF_DEPARTURE_RESERVE_MINUTES,
     CONF_DEPARTURE_RESET_PENDING,
     CONF_DEPARTURE_TIMER1_DAYS,
     CONF_DEPARTURE_TIMER2_DAYS,
@@ -104,6 +105,7 @@ DEPARTURE_KEYS = {
     CONF_DEPARTURE_CALENDAR_TITLE,
     CONF_DEPARTURE_ENTITY,
     CONF_DEPARTURE_MINIMUM_SOC,
+    CONF_DEPARTURE_RESERVE_MINUTES,
     CONF_DEPARTURE_VEHICLE_PROVIDER,
     CONF_DEPARTURE_VEHICLE_DEVICE,
     CONF_DEPARTURE_VEHICLE_TIME_ZONE,
@@ -463,11 +465,12 @@ class MennekesAmtronOptionsFlow(ProfileOptionsFlow):
                     )
                     if user_input.get(key) is True
                 ]
-                minimum = self._details.pop(CONF_DEPARTURE_MINIMUM_SOC, 0)
-                if minimum:
-                    draft.values[CONF_DEPARTURE_MINIMUM_SOC] = minimum
-                else:
-                    draft.clear({CONF_DEPARTURE_MINIMUM_SOC})
+                for key in (CONF_DEPARTURE_MINIMUM_SOC, CONF_DEPARTURE_RESERVE_MINUTES):
+                    value = self._details.pop(key, 0)
+                    if value:
+                        draft.values[key] = value
+                    else:
+                        draft.clear({key})
                 if user_input.get("use_calendar") is not True:
                     draft.clear({CONF_DEPARTURE_CALENDAR_ENTITY, CONF_DEPARTURE_CALENDAR_TITLE})
                 if user_input.get("use_departure_entity") is not True:
@@ -702,12 +705,15 @@ class MennekesAmtronOptionsFlow(ProfileOptionsFlow):
 
 
 def _normalized(user_input: dict[str, Any]) -> dict[str, Any]:
-    return {
+    values = {
         CONF_SCAN_INTERVAL_SECONDS: int(user_input[CONF_SCAN_INTERVAL_SECONDS]),
-        CONF_CURRENT_LIMIT: float(user_input[CONF_CURRENT_LIMIT]),
         CONF_CONTROL_MODE: str(user_input[CONF_CONTROL_MODE]),
         CONF_RELEASE_OFF_ON_UNPLUG: user_input.get(CONF_RELEASE_OFF_ON_UNPLUG) is True,
     }
+    # Left empty while the wallbox maximum is unknown: no cap of its own.
+    if CONF_CURRENT_LIMIT in user_input:
+        values[CONF_CURRENT_LIMIT] = float(user_input[CONF_CURRENT_LIMIT])
+    return values
 
 
 def _service_control(entry: Any) -> dict[str, Any]:
@@ -813,12 +819,11 @@ def _departure_errors(values: dict[str, Any]) -> dict[str, str]:
     return errors
 
 
-def _max_current(entry: Any) -> float:
+def _max_current(entry: Any) -> float | None:
+    """The wallbox maximum; None while the entry has not reached the wallbox."""
     identity = getattr(getattr(entry, "runtime_data", None), "identity", None)
     maximum = getattr(identity, "max_evse_current", None)
-    return (
-        float(maximum) if isinstance(maximum, (int, float)) and maximum >= 6 else 16.0
-    )
+    return float(maximum) if isinstance(maximum, (int, float)) and maximum >= 6 else None
 
 
 def control_mode_is_master(options: dict[str, Any]) -> bool:

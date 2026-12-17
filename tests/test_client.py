@@ -534,6 +534,33 @@ def test_a_lost_reply_is_demoted_but_other_pymodbus_errors_stay(caplog, monkeypa
         _OWN_TRANSACTION.reset(token)
 
 
+def test_a_late_reply_is_demoted_only_on_our_connection(caplog, monkeypatch) -> None:
+    from pymodbus.logging import Log
+
+    from custom_components.mennekes_amtron_rtu.device.client import _OWN_CONNECTION
+
+    late = "ERROR: received pdu without a corresponding request, IGNORING"
+    monkeypatch.setattr(Log, "last_log_text", "")
+    monkeypatch.setattr(Log, "repeat_log", False)
+    # Another pymodbus user in the same process keeps its warnings.
+    with caplog.at_level(logging.INFO, logger="pymodbus.logging"):
+        Log.warning(late)
+    assert [record.levelname for record in caplog.records] == ["WARNING"]
+    caplog.clear()
+    monkeypatch.setattr(Log, "last_log_text", "")
+    token = _OWN_CONNECTION.set(True)
+    try:
+        with caplog.at_level(logging.INFO, logger="pymodbus.logging"):
+            # Ours, the second one collapsed by pymodbus.
+            Log.warning(late)
+            Log.warning(late)
+            # A lost reply outside a transaction is not ours to hide.
+            Log.error("No response received after 0 retries, continue with next request")
+        assert [record.levelname for record in caplog.records] == ["ERROR"]
+    finally:
+        _OWN_CONNECTION.reset(token)
+
+
 def test_the_lost_reply_mark_ends_with_its_transaction(monkeypatch) -> None:
     from custom_components.mennekes_amtron_rtu.device import _client_read
     from custom_components.mennekes_amtron_rtu.device import client as client_module

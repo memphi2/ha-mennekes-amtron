@@ -220,10 +220,23 @@
             "name": "Codice di errore"
           },
           "category": {
-            "name": "Categoria"
+            "name": "Categoria",
+            "state": {
+              "connected_phases_mismatch": "Fasi collegate non corrispondenti",
+              "energy_manager_unavailable": "Gestore energetico non disponibile",
+              "ev_overcurrent": "Sovracorrente del veicolo",
+              "no_error": "Nessun errore",
+              "other": "Altro errore",
+              "voltage_out_of_range": "Tensione fuori intervallo"
+            }
           },
           "fallback": {
-            "name": "Comportamento di fallback"
+            "name": "Comportamento di fallback",
+            "state": {
+              "disabled": "Disattivato, la ricarica continua",
+              "fallback_current": "Corrente di fallback",
+              "pause_on_timeout": "Pausa alla perdita dell’heartbeat"
+            }
           },
           "fallback_current": {
             "name": "Corrente di fallback"
@@ -277,7 +290,11 @@
         },
         "state_attributes": {
           "switched": {
-            "name": "Fasi che la wallbox userà"
+            "name": "Fasi che la wallbox userà",
+            "state": {
+              "all_available": "Tutte le fasi disponibili",
+              "single_phase": "Solo una fase"
+            }
           }
         }
       },
@@ -405,16 +422,35 @@
             "name": "Corrente massima della wallbox"
           },
           "phase_rotation": {
-            "name": "Rotazione delle fasi"
+            "name": "Rotazione delle fasi",
+            "state": {
+              "l1_l2_l3": "L1-L2-L3",
+              "l2_l3_l1": "L2-L3-L1",
+              "l3_l1_l2": "L3-L1-L2"
+            }
           },
           "grid_phases_connected": {
-            "name": "Fasi di rete collegate"
+            "name": "Fasi di rete collegate",
+            "state": {
+              "l1": "Solo L1",
+              "l1_l2_l3": "L1, L2 e L3"
+            }
           },
           "phase_options": {
-            "name": "Opzioni di fase"
+            "name": "Opzioni di fase",
+            "state": {
+              "one_or_three_phases": "Una o tre fasi",
+              "one_phase_only": "Solo una fase",
+              "three_phases_only": "Solo tre fasi"
+            }
           },
           "phase_switching_mode": {
-            "name": "Commutazione di fase"
+            "name": "Commutazione di fase",
+            "state": {
+              "solar_dynamic": "Solare: dinamico",
+              "solar_one_phase": "Solare: una fase",
+              "solar_three_phases": "Solare: tre fasi"
+            }
           },
           "phase_switching_pause_seconds": {
             "name": "Pausa di commutazione di fase (secondi)"
@@ -454,10 +490,33 @@
             "name": "Limitazione di rete attiva"
           },
           "evse_state": {
-            "name": "Stato della wallbox"
+            "name": "Stato della wallbox",
+            "state": {
+              "charging": "In ricarica",
+              "error": "Errore",
+              "ev_connected": "Veicolo collegato",
+              "idle": "Pronto, nessun veicolo",
+              "not_initialized": "Non inizializzato",
+              "preconditions_valid": "Condizioni soddisfatte",
+              "ready_to_charge": "Pronto per la ricarica",
+              "service_mode": "Modalità di manutenzione"
+            }
           },
           "cp_state": {
-            "name": "Segnale del veicolo (CP)"
+            "name": "Segnale del veicolo (CP)",
+            "state": {
+              "a1": "A1: nessun veicolo",
+              "a2": "A2: nessun veicolo, corrente offerta",
+              "b1": "B1: veicolo collegato",
+              "b2": "B2: veicolo collegato, corrente offerta",
+              "c1": "C1: veicolo pronto per la ricarica",
+              "c2": "C2: in ricarica",
+              "d1": "D1: veicolo pronto, richiede ventilazione",
+              "d2": "D2: in ricarica con ventilazione",
+              "e": "E: errore",
+              "f": "F: errore",
+              "init": "Inizializzazione"
+            }
           }
         }
       },
@@ -841,7 +900,8 @@
               "time_limit": "Orario obiettivo raggiunto",
               "guest_confirmation": "Conferma avvio ospite",
               "vehicle_authorized": "Veicolo riconosciuto autorizzato per questo collegamento",
-              "vehicle_waiting": "In attesa di un veicolo autorizzato"
+              "vehicle_waiting": "In attesa di un veicolo autorizzato",
+              "vehicle_left": "Veicolo scollegato"
             }
           },
           "trigger": {
@@ -869,10 +929,33 @@
             "name": "Ora evento"
           },
           "cp_state": {
-            "name": "Stato del control pilot"
+            "name": "Stato del control pilot",
+            "state": {
+              "a1": "A1: nessun veicolo",
+              "a2": "A2: nessun veicolo, corrente offerta",
+              "b1": "B1: veicolo collegato",
+              "b2": "B2: veicolo collegato, corrente offerta",
+              "c1": "C1: veicolo pronto per la ricarica",
+              "c2": "C2: in ricarica",
+              "d1": "D1: veicolo pronto, richiede ventilazione",
+              "d2": "D2: in ricarica con ventilazione",
+              "e": "E: errore",
+              "f": "F: errore",
+              "init": "Inizializzazione"
+            }
           },
           "evse_state": {
-            "name": "Stato della wallbox"
+            "name": "Stato della wallbox",
+            "state": {
+              "charging": "In ricarica",
+              "error": "Errore",
+              "ev_connected": "Veicolo collegato",
+              "idle": "Pronto, nessun veicolo",
+              "not_initialized": "Non inizializzato",
+              "preconditions_valid": "Condizioni soddisfatte",
+              "ready_to_charge": "Pronto per la ricarica",
+              "service_mode": "Modalità di manutenzione"
+            }
           },
           "session_energy": {
             "name": "Energia della sessione"
@@ -884,19 +967,42 @@
             "name": "Codice di errore"
           },
           "error_category": {
-            "name": "Categoria di errore"
+            "name": "Categoria di errore",
+            "state": {
+              "connected_phases_mismatch": "Fasi collegate non corrispondenti",
+              "energy_manager_unavailable": "Gestore energetico non disponibile",
+              "ev_overcurrent": "Sovracorrente del veicolo",
+              "no_error": "Nessun errore",
+              "other": "Altro errore",
+              "voltage_out_of_range": "Tensione fuori intervallo"
+            }
           },
           "authorization": {
-            "name": "Autorizzazione"
+            "name": "Autorizzazione",
+            "state": {
+              "authorized": "Autorizzato",
+              "not_authorized": "Non autorizzato",
+              "not_used": "Non utilizzata"
+            }
           },
           "downgrade_current": {
             "name": "Corrente ridotta"
           },
           "cable_lock": {
-            "name": "Blocco del cavo"
+            "name": "Blocco del cavo",
+            "state": {
+              "fixed_cable": "Cavo fisso",
+              "locked": "Bloccato",
+              "undetermined": "Non determinato",
+              "unlocked": "Sbloccato"
+            }
           },
           "phases": {
-            "name": "Fasi"
+            "name": "Fasi",
+            "state": {
+              "all_available": "Tutte le fasi disponibili",
+              "single_phase": "Solo una fase"
+            }
           }
         }
       }
@@ -1203,7 +1309,7 @@
         },
         "data_description": {
           "control_mode": "Entrambe le modalità inviano richieste di lettura e richiedono l'accesso esclusivo al bus. Sola lettura non scrive registri. Master Modbus invia anche l'heartbeat e abilita le entità di controllo. Non condividere questo bus con un altro master.",
-          "current_limit": "Limite superiore del controllo della corrente, in ampere per fase. Non è un obiettivo di carica del veicolo né un comando di pausa. Si applica anche il limite della wallbox.",
+          "current_limit": "Limite superiore del controllo della corrente, in ampere per fase. Non è un obiettivo di carica del veicolo né un comando di pausa. Si applica anche il limite della wallbox. Vuoto: il massimo della wallbox, appena è raggiungibile.",
           "scan_interval_seconds": "Frequenza di lettura dello stato di ricarica, degli errori e dei controlli. L'heartbeat funziona indipendentemente.",
           "release_off_on_unplug": "Dopo uno scollegamento confermato l’abilitazione alla ricarica viene disattivata; il veicolo successivo richiede un’abilitazione esplicita. Ignorato con Virtual Plug & Charge attivo."
         },
@@ -1288,6 +1394,7 @@
           "use_calendar": "Usa un calendario",
           "use_departure_entity": "Usa un’entità per l’orario di partenza",
           "departure_minimum_soc": "Livello di carica minimo (%)",
+          "departure_reserve_minutes": "Riserva prima dell’avvio (min)",
           "use_vehicle_timer": "Usa gli orari di partenza del veicolo"
         },
         "description": "Profilo: **{vehicle}**.\n\nData e ora restano sempre inseribili manualmente. Attiva solo le fonti aggiuntive desiderate; seguiranno le relative impostazioni. Un piano attivo può annullare una pausa manuale per raggiungere l’obiettivo di partenza.",
@@ -1296,6 +1403,7 @@
           "use_calendar": "Aggiunge un pulsante per copiare il prossimo evento corrispondente. Ogni pressione sceglie un viaggio; usa il blueprint fornito per importazioni pianificate.",
           "use_departure_entity": "Adotta automaticamente una nuova data e ora future dall’entità scelta. La selezione manuale resta possibile; un nuovo orario futuro di questa fonte può sostituirla.",
           "departure_minimum_soc": "Sotto questo livello l’auto si ricarica subito a piena corrente, poi attende l’avvio pianificato. 0 disattiva la funzione.",
+          "departure_reserve_minutes": "Il piano parte con questo anticipo rispetto al calcolo, nel caso la ricarica sia più lenta del previsto. L’auto è poi pronta fino a questo anticipo. 0 parte esattamente in tempo.",
           "use_vehicle_timer": "Aggiunge un pulsante per copiare un timer attivo di partenza/climatizzazione dall’integrazione del veicolo. Legge il timer riportato; non accende il climatizzatore."
         }
       },

@@ -399,8 +399,10 @@ below the car's own limit. Charging pauses when the vehicle reports at least
 the car ends that charge itself, like at any other charger, and nothing is
 paused or switched off until you unplug. Setting a target never
 starts charging or lifts a pause; **0%** switches this target off without
-resuming. A reached target stays reached even if the reported charge level later
-falls. Setting a new positive target establishes a new limit. With
+resuming. A reached target stays reached while the car stays plugged in, even if
+the reported charge level later falls. Once the car was unplugged, a current
+level below the target ends that reach and its pause, so the car charges again
+at the next plug-in. Setting a new positive target establishes a new limit. With
 [Virtual Plug & Charge](#optional-virtual-plug--charge), each recognized
 connection starts with the car's current limit as its target, which also ends a
 target reached during the previous connection. The independent

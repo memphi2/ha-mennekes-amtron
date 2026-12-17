@@ -171,8 +171,12 @@ pause replaces the pending resume and also waits for its due time. See
   current adjustment. An unknown initial current setpoint can still be set
   from a valid power budget when the current control is available.
 - Home Assistant resets pending hold timers when it restarts or reloads
-  automations. The thresholds must become true again to trigger a new timer;
-  this is not a persistent charging schedule. See the
+  automations. **Pause and resume on PV surplus** therefore also acts after a
+  Home Assistant start on a value that is already past a threshold: one that
+  stays below the pause threshold for the hold time pauses, one that stays
+  above the resume threshold resumes. Saving or reloading automations does not
+  trigger this check, so a charge you resumed by hand keeps running. This is not a
+  persistent charging schedule. See the
   [Home Assistant trigger documentation](https://www.home-assistant.io/docs/automation/trigger/#template-trigger).
 - Avoid competing automations that write the current or pause switch. A
   tariff schedule, manual command or phase change can conflict with PV control.

@@ -39,7 +39,7 @@ def sample(**changes) -> DepartureSample:
     return replace(DepartureSample(
         now=NOW, available=True, present=True, scope=SCOPE, session=MARK,
         total_kwh=100.0, meter_at=NOW.timestamp(), applied_a=8.0, max_current_a=16.0,
-        offers_maximum=True, paused=False, pause_requested=False, pending=False, read_only=False,
+        offers_maximum=True, paused=False, pause_requested=False, paused_by_hand=False, pending=False, read_only=False,
         vehicle=CAR, target_percent=80.0, goal_status="active", target_is_limit=False,
         energy_reached=False, goal_stop=False, guest_mode=False, phases=3,
     ), **changes)
@@ -49,6 +49,8 @@ def inputs(**changes) -> DepartureInputs:
     values = {
         "vehicle": CAR, "scope": SCOPE, "capacity_kwh": 60.0, "phases": None,
         "soc_percent": 50.0, "soc_observed_at": NOW - timedelta(minutes=10),
+        # Lets a two-hour trip start at once.
+        "reserve_minutes": 30.0,
     }
     return DepartureInputs(**{**values, **changes})
 
@@ -62,6 +64,7 @@ class Box:
         self.writes: list[float | None] = []
         self.cancels = 0
         self.resumes = 0
+        self.ends = 0
         self.clock = [1000.0]
         self.fail: Exception | None = None
         self.plan = self.controller()
@@ -70,6 +73,7 @@ class Box:
         return DepartureController(
             DepartureStore(self.path, "fixture"), lambda: self.state,
             self.apply, self.cancel, self.resume, monotonic=lambda: self.clock[0],
+            end_current=self.end_current,
         )
 
     async def apply(self, value, _deadline):
@@ -77,7 +81,8 @@ class Box:
             raise self.fail
         self.writes.append(value)
         self.set(paused=value is None, pause_requested=value is None,
-                 applied_a=self.state.applied_a if value is None else value)
+                 applied_a=self.state.applied_a if value is None else value,
+                 line_planned=self.state.line_planned or value is not None)
 
     async def cancel(self):
         self.cancels += 1
@@ -86,7 +91,13 @@ class Box:
         if self.fail is not None:
             raise self.fail
         self.resumes += 1
-        self.set(paused=False, pause_requested=False)
+        self.set(paused=False, pause_requested=False, line_planned=False)
+
+    async def end_current(self):
+        if self.fail is not None:
+            raise self.fail
+        self.ends += 1
+        self.set(line_planned=False)
 
     def set(self, **changes):
         self.state = replace(self.state, **changes)
@@ -110,9 +121,16 @@ def test_inputs_round_trip_and_digest_changes_with_any_field():
     assert restored.digest == given.digest
     assert restored.soc_observed_at.tzinfo is UTC
     assert inputs(capacity_kwh=61).digest != given.digest
+    assert inputs(reserve_minutes=31).digest != given.digest
+    # A plan saved by 1.0.3 or earlier has no reserve: it plans with none.
+    older = {key: value for key, value in given.snapshot().items() if key != "reserve_minutes"}
+    assert DepartureInputs.restore(older).reserve_minutes == 0.0
+    with pytest.raises(ValueError, match="fields"):
+        DepartureInputs.restore({**given.snapshot(), "unknown": 1})
     assert DepartureInputs(CAR).snapshot() == {
         "vehicle": CAR, "scope": None, "capacity_kwh": None, "phases": None,
         "soc_percent": None, "soc_observed_at": None, "minimum_percent": 0.0,
+        "reserve_minutes": 0.0,
     }
 
 
@@ -126,6 +144,8 @@ def test_inputs_round_trip_and_digest_changes_with_any_field():
     ({"soc_observed_at": NOW.replace(tzinfo=None)}, "timezone"),
     ({"soc_observed_at": "2026-11-13T22:00:00+00:00"}, "timezone"),
     ({"minimum_percent": 101}, "percentage"), ({"minimum_percent": None}, "percentage"),
+    ({"reserve_minutes": -1}, "reserve"), ({"reserve_minutes": 121}, "reserve"),
+    ({"reserve_minutes": True}, "reserve"), ({"reserve_minutes": "30"}, "reserve"),
 ])
 def test_inputs_reject_anything_out_of_bounds(change, message):
     with pytest.raises(ValueError, match=message):
@@ -473,7 +493,7 @@ def test_a_time_that_passes_without_a_car_leaves_no_message(tmp_path):
     run(go())
 
 
-def test_a_reported_target_finishes_and_only_a_higher_target_plans_again(tmp_path):
+def test_a_reported_target_finishes_and_a_raised_target_plans_again(tmp_path):
     async def go():
         box = Box(tmp_path)
         plan = await box.start()
@@ -481,12 +501,7 @@ def test_a_reported_target_finishes_and_only_a_higher_target_plans_again(tmp_pat
         await plan.tick()
         assert plan.trip.finished == "reached"
         assert plan.status == "reached"
-        cancels = box.cancels
-        box.set(goal_status="active")
-        await plan.tick()
-        assert plan.status == "reached"
-        assert box.cancels == cancels
-        box.set(target_percent=90.0)
+        box.set(target_percent=90.0, goal_status="active")
         box.clock[0] += 300
         await plan.tick()
         assert plan.trip.finished is None
@@ -501,6 +516,41 @@ def test_a_reported_target_finishes_and_only_a_higher_target_plans_again(tmp_pat
         await plan.tick()
         # Without a known charge level a raised target cannot be judged.
         assert plan.trip.finished == "reached"
+    run(go())
+
+
+@pytest.mark.parametrize(("case", "plans"), [
+    ("level_falls", False), ("set_again", True), ("lowered", True), ("energy_cleared", True),
+    ("at_the_target", False), ("level_unknown", False), ("switched_off", False), ("energy_holds", False),
+])
+def test_a_reached_trip_plans_again_once_its_target_no_longer_holds(tmp_path, case, plans):
+    async def go():
+        box = Box(tmp_path)
+        plan = await box.start()
+        box.set(**({"energy_reached": True} if case.startswith("energy") else {"goal_status": "reached"}))
+        await plan.tick()
+        assert plan.trip.finished == "reached"
+        level = {"at_the_target": 79.5, "level_unknown": None}.get(case, 40.0)
+        await plan.set_inputs(inputs(
+            soc_percent=level, soc_observed_at=None if level is None else NOW - timedelta(minutes=1),
+        ))
+        if level is None:
+            plan.anchor = None
+        box.set(**{
+            # Before departure, e.g. from preconditioning: still reached.
+            "level_falls": {},
+            "set_again": {"goal_status": "active"},
+            "lowered": {"goal_status": "active", "target_percent": 70.0},
+            "energy_cleared": {"energy_reached": False},
+            "at_the_target": {"goal_status": "active"},
+            "level_unknown": {"goal_status": "active"},
+            "switched_off": {"goal_status": "disabled", "target_percent": 0.0},
+            "energy_holds": {"goal_status": "active"},
+        }[case])
+        box.clock[0] += 300
+        await plan.tick()
+        assert (plan.trip.finished is None) is plans
+        assert (plan.status == "reached") is not plans
     run(go())
 
 
@@ -552,6 +602,67 @@ def test_a_started_charge_survives_a_short_gap_in_the_inputs(tmp_path):
         box.set(available=False, now=NOW + timedelta(minutes=5))
         await plan.tick()
         assert (plan.status, plan.planned_start) == ("waiting_for_device", started)
+    run(go())
+
+
+def test_a_charge_ahead_of_its_plan_survives_a_short_gap_in_the_capacity(tmp_path):
+    async def go():
+        box = Box(tmp_path)
+        plan = await box.start(hours=2)
+        started = plan.planned_start
+        assert box.writes == [16.0]
+        # The car is ahead: a start planned anew would lie in the future.
+        later = NOW + timedelta(minutes=45)
+        box.set(now=later, total_kwh=107.0, meter_at=later.timestamp())
+        await plan.set_inputs(inputs(capacity_kwh=None, soc_percent=70, soc_observed_at=later))
+        await plan.tick()
+        assert (plan.status, plan.planned_start) == ("waiting_for_capacity", started)
+        await plan.set_inputs(inputs(soc_percent=70, soc_observed_at=later))
+        await plan.tick()
+        box.clock[0] += 400
+        await plan.tick()
+        assert plan.planned_start == started
+        assert None not in box.writes
+    run(go())
+
+
+@pytest.mark.parametrize("held", [
+    None, {"pause_requested": True}, {"pause_requested": None}, {"pending": True},
+    {"read_only": True}, {"available": False},
+])
+def test_a_plan_that_no_longer_applies_gives_back_its_current(tmp_path, caplog, held):
+    caplog.set_level(logging.INFO)
+    async def go():
+        box = Box(tmp_path)
+        plan = await box.start(hours=2)
+        assert box.writes == [16.0]
+        assert box.state.line_planned
+        if held is not None:
+            box.set(**held)
+        await plan.set_trip(None, None)
+        await plan.tick()
+        assert box.ends == (1 if held is None else 0)
+        await plan.tick()
+        assert box.ends == (1 if held is None else 0)
+        if held is None:
+            assert "chosen current restored" in caplog.text
+    run(go())
+
+
+def test_a_current_that_cannot_be_given_back_is_tried_again(tmp_path, caplog):
+    caplog.set_level(logging.INFO)
+    async def go():
+        box = Box(tmp_path)
+        plan = await box.start(hours=2)
+        await plan.set_trip(None, None)
+        box.fail = AmtronBusError("bus")
+        await plan.tick()
+        await plan.tick()
+        assert caplog.text.count("chosen current not restored") == 1
+        box.fail = None
+        await plan.tick()
+        assert box.ends == 1
+        assert "Departure plan: chosen current restored" in caplog.text
     run(go())
 
 
@@ -877,12 +988,11 @@ def test_a_trip_reached_before_a_restart_plans_again_for_a_higher_target(tmp_pat
         plan = await box.start()
         box.set(goal_status="reached")
         await plan.tick()
-        restarted = Box(tmp_path, target_percent=90.0)
+        restarted = Box(tmp_path, goal_status="reached")
         await restarted.plan.initialize()
         await restarted.plan.tick()
-        # The target in force at the restart counts as the one reached.
         assert restarted.plan.trip.finished == "reached"
-        restarted.set(target_percent=95.0)
+        restarted.set(target_percent=95.0, goal_status="active")
         await restarted.plan.tick()
         assert restarted.plan.trip.finished is None
     run(go())
@@ -1086,7 +1196,8 @@ def test_the_power_at_full_current_is_metered_and_corrects_the_forecast(tmp_path
             "efficiency": 0.9, "full_power_kw": None,
         }
         # The car draws 7 kW although 16 A on three phases would be 11 kW.
-        for minutes in (5, 10):
+        # The first reading that shows it drawing starts the window.
+        for minutes in (5, 10, 15):
             at = NOW + timedelta(minutes=minutes)
             box.set(now=at, total_kwh=100.0 + 7.0 * minutes / 60, meter_at=at.timestamp())
             await plan.tick()
@@ -1257,9 +1368,11 @@ def test_lower_car_limit_replans_after_two_minutes_of_measured_delivery(tmp_path
         await plan.tick()  # Readback confirms the initial 16 A offer.
         assert box.state.applied_a == 16
         assert plan.forecast["full_power_kw"] is None
-        at = NOW + timedelta(seconds=120)
-        box.set(now=at, total_kwh=100 + 5.5 * 120 / 3600, meter_at=at.timestamp())
-        await plan.tick()
+        # Drawing since the first reading; two minutes later it teaches.
+        for seconds in (60, 180):
+            at = NOW + timedelta(seconds=seconds)
+            box.set(now=at, total_kwh=100 + 5.5 * seconds / 3600, meter_at=at.timestamp())
+            await plan.tick()
         await plan.tick()
         assert plan.forecast["full_power_kw"] == 5.5
         assert plan.status == "unreachable"

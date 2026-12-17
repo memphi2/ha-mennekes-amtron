@@ -32,17 +32,34 @@ def test_capacity_requires_real_energy_units_and_a_bounded_usable_value() -> Non
     assert usable_capacity(10**1000) is None
 
 
-def test_plan_starts_late_at_full_current_and_keeps_a_reserve() -> None:
-    # 48 kWh need 4.8 h at 16 A on three phases; the start keeps 30 minutes.
-    result = plan(8)
+@pytest.mark.parametrize("minutes", [0, 30, 120])
+def test_plan_starts_late_at_full_current_and_keeps_the_reserve_asked_for(minutes) -> None:
+    # 48 kWh need 4.8 h at 16 A on three phases; the start keeps the reserve.
+    result = plan(8, reserve=timedelta(minutes=minutes))
     assert result.status == "charging"
     assert result.current_a == 16
     assert result.start_at == pytest.approx(
-        NOW + timedelta(hours=8) - timedelta(hours=48 / (16 * 0.621)) - timedelta(minutes=30),
+        NOW + timedelta(hours=8) - timedelta(hours=48 / (16 * 0.621)) - timedelta(minutes=minutes),
         abs=timedelta(seconds=1),
     )
     assert plan(1).status == "unreachable"
     assert plan(1).current_a == 16
+
+
+@pytest.mark.parametrize("reserve", [timedelta(minutes=-1), timedelta(minutes=121)])
+def test_a_reserve_out_of_bounds_is_refused(reserve) -> None:
+    with pytest.raises(ValueError, match="invalid charge-plan input"):
+        plan(8, reserve=reserve)
+
+
+@pytest.mark.parametrize("cap", [6.0, 16.0])
+def test_the_reserve_stays_where_the_current_cannot_go_lower(cap) -> None:
+    # At 6 A nothing is left to lower at the end: the car is ready earlier.
+    result = plan(30, max_current_a=cap, reserve=timedelta(minutes=30))
+    assert result.start_at == pytest.approx(
+        NOW + timedelta(hours=30) - timedelta(hours=result.full_hours) - timedelta(minutes=30),
+        abs=timedelta(seconds=1),
+    )
 
 
 def test_plan_finishes_at_the_minimum_current_once_it_fits() -> None:
@@ -52,11 +69,14 @@ def test_plan_finishes_at_the_minimum_current_once_it_fits() -> None:
     assert plan(12.8).status == "charging"
 
 
-def test_a_small_charge_starts_when_the_minimum_current_just_fits() -> None:
-    result = plan(8, soc_percent=78)
+@pytest.mark.parametrize("minutes", [0, 30])
+def test_a_small_charge_finishes_at_the_minimum_current(minutes) -> None:
+    # 1.6 kWh take ten minutes at 16 A: the time left runs at 6 A.
+    result = plan(8, soc_percent=78, reserve=timedelta(minutes=minutes))
     assert result.status == "finishing"
+    assert result.current_a == 6
     assert result.start_at == pytest.approx(
-        NOW + timedelta(hours=8) - timedelta(hours=1.6 / (6 * 0.621)),
+        NOW + timedelta(hours=8) - timedelta(hours=1.6 / (16 * 0.621)) - timedelta(minutes=minutes),
         abs=timedelta(seconds=1),
     )
 

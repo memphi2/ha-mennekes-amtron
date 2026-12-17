@@ -92,12 +92,14 @@ from .departure_const import (
     CONF_DEPARTURE_CAPACITY_KWH,
     CONF_DEPARTURE_ENTITY,
     CONF_DEPARTURE_MINIMUM_SOC,
+    CONF_DEPARTURE_RESERVE_MINUTES,
     CONF_DEPARTURE_TIMER1_DAYS,
     CONF_DEPARTURE_TIMER2_DAYS,
     CONF_DEPARTURE_VEHICLE_TIME_ZONE,
     DEPARTURE_WEEKDAYS,
 )
 from .device.const import (
+    CHARGING_SETPOINT_MAXIMUM,
     DEFAULT_BAUDRATE,
     DEFAULT_DEVICE_ID,
     DEFAULT_MEASUREMENT_INTERVAL_SECONDS,
@@ -108,6 +110,7 @@ from .device.const import (
     SUPPORTED_BAUDRATES,
     SUPPORTED_FRAMES,
 )
+from .device.departure_step import MAX_RESERVE_MINUTES
 from .vehicle_soc_const import (
     CONF_VEHICLE_CHARGE_LIMIT_ENTITY,
     CONF_VEHICLE_SOC_ENTITY,
@@ -229,9 +232,32 @@ class _IntegerSelector(NumberSelector):
 def options_schema(
     current: dict[str, Any],
     *,
-    max_current: float,
+    max_current: float | None,
 ) -> probatio.Schema:
-    """Basic wallbox settings; optional features have their own sections."""
+    """Basic wallbox settings; optional features have their own sections.
+
+    ``max_current`` is the wallbox maximum, None while it is unknown, e.g.
+    with the wallbox not reached. Then the cap goes up to the register's
+    maximum, and without one saved it stays empty: no cap of its own, so the
+    wallbox's maximum applies once it is known.
+    """
+    selector = NumberSelector(
+        NumberSelectorConfig(
+            min=6,
+            max=CHARGING_SETPOINT_MAXIMUM if max_current is None else max(max_current, 6),
+            step=0.1,
+            unit_of_measurement="A",
+            mode=NumberSelectorMode.BOX,
+        )
+    )
+    cap: probatio.Marker = (
+        probatio.Optional(CONF_CURRENT_LIMIT)
+        if max_current is None and CONF_CURRENT_LIMIT not in current
+        else probatio.Required(
+            CONF_CURRENT_LIMIT,
+            default=current.get(CONF_CURRENT_LIMIT, max_current),
+        )
+    )
     fields: dict[Any, Any] = {
         probatio.Required(
             CONF_SCAN_INTERVAL_SECONDS,
@@ -240,17 +266,7 @@ def options_schema(
                 DEFAULT_SCAN_INTERVAL_SECONDS,
             ),
         ): _seconds_selector(MIN_SCAN_INTERVAL_SECONDS, MAX_SCAN_INTERVAL_SECONDS),
-        probatio.Required(
-            CONF_CURRENT_LIMIT, default=current.get(CONF_CURRENT_LIMIT, max_current)
-        ): NumberSelector(
-            NumberSelectorConfig(
-                min=6,
-                max=max(max_current, 6),
-                step=0.1,
-                unit_of_measurement="A",
-                mode=NumberSelectorMode.BOX,
-            )
-        ),
+        cap: selector,
     }
     fields[
         probatio.Required(
@@ -410,6 +426,15 @@ def departure_configure_schema(
             ): NumberSelector(
                 NumberSelectorConfig(
                     min=0, max=100, step=1, unit_of_measurement="%",
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
+            probatio.Required(
+                CONF_DEPARTURE_RESERVE_MINUTES,
+                default=current.get(CONF_DEPARTURE_RESERVE_MINUTES, 0),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=0, max=MAX_RESERVE_MINUTES, step=5, unit_of_measurement="min",
                     mode=NumberSelectorMode.BOX,
                 )
             ),

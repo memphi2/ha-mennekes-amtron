@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 import pytest
@@ -65,7 +66,7 @@ def register_reply(payload, bank):
 
 
 @asynccontextmanager
-async def network_peer(protocol, reply, *, fragment=False):
+async def network_peer(protocol, reply, *, fragment=False, delay=None):
     """Serve one gateway endpoint, track all requests and clean up every socket."""
     requests = []
     tasks = []
@@ -93,6 +94,8 @@ async def network_peer(protocol, reply, *, fragment=False):
                 response = reply(payload, len(requests))
                 if response is None:
                     continue
+                if delay is not None:
+                    await asyncio.sleep(delay(len(requests)))
                 wire = (
                     header[:4] + len(response).to_bytes(2, "big") + response
                     if protocol == "modbus_tcp" else frame(response)
@@ -185,6 +188,40 @@ def test_network_lost_write_ack_preserves_floor_without_repeating_applied_write(
                 assert await client.async_read_register(R.CHARGING_CURRENT_EMS) == 8
                 await client.async_write_register(R.HEARTBEAT, HEARTBEAT_VALUE, priority=True)
                 assert [payload[1] for payload in requests] == [16, 3, 6]
+            finally:
+                await client.async_close()
+
+    asyncio.run(asyncio.wait_for(run(), 10))
+
+
+@pytest.mark.parametrize("protocol", PROTOCOLS)
+def test_network_a_late_reply_is_no_warning(protocol, caplog):
+    async def run():
+        bank = device_bank()
+        async with network_peer(
+            protocol, lambda payload, _number: register_reply(payload, bank),
+            delay=lambda number: 0.15 if number == 1 else 0,
+        ) as (port, requests, _writers):
+            client = MennekesModbusClient(NetworkConfig(
+                "127.0.0.1", tcp_port=port, connection_type=protocol, timeout=0.05, retries=0,
+            ))
+            try:
+                await connect_quickly(client)
+                with caplog.at_level(logging.DEBUG, logger="pymodbus.logging"):
+                    with pytest.raises(AmtronProtocolError):
+                        await client.async_read_register(R.EVSE_STATE)
+                    # The reply arrives after its request was given up.
+                    for _ in range(50):
+                        if any("corresponding request" in r.getMessage() for r in caplog.records):
+                            break
+                        await asyncio.sleep(0.02)
+                late = [r for r in caplog.records if "corresponding request" in r.getMessage()]
+                assert [record.levelname for record in late] == ["DEBUG"]
+                assert not [
+                    record for record in caplog.records
+                    if record.name == "pymodbus.logging" and record.levelno >= logging.WARNING
+                ]
+                assert len(requests) == 1
             finally:
                 await client.async_close()
 

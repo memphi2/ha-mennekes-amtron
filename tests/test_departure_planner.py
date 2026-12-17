@@ -35,8 +35,11 @@ def departure_service(tmp_path, monkeypatch):
     return lambda: runtime.guest_service(tmp_path)
 
 
-async def hand_over(service, *, hours=2.0, soc=50.0):
-    """Do what Home Assistant does: select the car, set the trip, confirm it."""
+async def hand_over(service, *, hours=2.0, soc=50.0, reserve=30.0):
+    """Do what Home Assistant does: select the car, set the trip, confirm it.
+
+    The reserve lets a two-hour trip start at once.
+    """
     service.control.soc_goal.configure_source(CAR)
     service.control.soc_goal.set_target(80)
     await service.refresh()
@@ -48,7 +51,7 @@ async def hand_over(service, *, hours=2.0, soc=50.0):
         "expected_serial_number": serial,
     })
     given = DepartureInputs(
-        CAR, scope, 60.0, None, soc, datetime.now(UTC) - timedelta(minutes=1),
+        CAR, scope, 60.0, None, soc, datetime.now(UTC) - timedelta(minutes=1), reserve_minutes=reserve,
     )
     result = await service.command({
         "command": "departure_inputs", "value": given.snapshot(), "expected_serial_number": serial,
@@ -338,4 +341,46 @@ def test_departure_resume_cannot_override_manual_guest_pause(departure_service):
             assert service.control.pause_requested is True
             assert service.control.pending_action is None
             assert transport.writes == before
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("case", ["target_set_again", "energy_target_cleared"])
+def test_a_departure_that_ended_at_its_target_plans_again_once_it_no_longer_holds(departure_service, case):
+    async def run():
+        async with departure_service() as (s, transport, clock):
+            control = s.control
+
+            async def command(name, **values):
+                await s.command({
+                    "command": name, **values, "origin": "home_assistant",
+                    "expected_serial_number": s.identity.serial_number,
+                })
+                for task in (s.soc_goal._task, control.goal_controller._task):
+                    if task is not None:
+                        await task
+
+            await hand_over(s, hours=4)
+            if case == "target_set_again":
+                # Reached at the previous plug-in: the time ends as reached at once.
+                await command("soc_observation", source=CAR, soc=81.0, soc_age=0.0, maximum=None)
+            else:
+                await command("energy_goal", value=1)
+                runtime.put(transport.bank, runtime.R.ENERGY_TOTAL, control.energy_goal.baseline_kwh + 2)
+                clock[0] += 1000
+                s._poller._slow_read_at = None
+                await s.refresh()
+                if control.goal_controller._task is not None:
+                    await control.goal_controller._task
+                assert control.energy_goal.status == "reached"
+            await s.departure.tick()
+            assert s.departure.status == "reached"
+            if case == "target_set_again":
+                # What Home Assistant sends when the car reports less.
+                await command("soc_goal", value=80, source=CAR, soc=40.0, soc_age=0.0, maximum=None)
+            else:
+                await command("energy_goal", value=0)
+            await s.departure.tick()
+            assert s.departure.trip.finished is None
+            assert s.departure.status != "reached"
+
     asyncio.run(run())

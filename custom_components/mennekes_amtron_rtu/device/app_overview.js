@@ -157,7 +157,8 @@
     energy_goal: ["Stop requested by a target", "Ladestopp durch ein Ziel", "Arrêt demandé par un objectif", "Laadstop door een doel", "Arresto richiesto da un obiettivo"],
     guest_confirmation: ["Guest start requires confirmation", "Gaststart muss bestätigt werden", "Confirmez le démarrage invité", "Bevestig het starten voor de gast", "Conferma avvio ospite"],
     time_limit: ["Target time reached", "Zielzeitpunkt erreicht", "Heure cible atteinte", "Doeltijd bereikt", "Orario obiettivo raggiunto"],
-    deadline_expired: ["Departure time expired", "Abfahrtszeit abgelaufen", "Heure de départ dépassée", "Vertrektijd verstreken", "Ora di partenza trascorsa"]
+    deadline_expired: ["Departure time expired", "Abfahrtszeit abgelaufen", "Heure de départ dépassée", "Vertrektijd verstreken", "Ora di partenza trascorsa"],
+    vehicle_left: ["Vehicle unplugged", "Fahrzeug abgesteckt", "Véhicule débranché", "Voertuig losgekoppeld", "Veicolo scollegato"]
   };
   const text = key => words[key]?.[column] ?? words.unknown[column];
   document.querySelectorAll("[data-overview]").forEach(node => { node.textContent = text(node.dataset.overview); });

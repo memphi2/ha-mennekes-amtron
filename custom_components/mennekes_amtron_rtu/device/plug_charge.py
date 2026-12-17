@@ -257,8 +257,12 @@ class PlugChargeController:
         if enabled:
             self._control._require_write_access()
         async with self._control.energy_goal_guard:
+            switched_on = enabled and not self.state.enabled
             self.state.configure(enabled, policy)
-            self._end_manual_stop()
+            if switched_on:
+                # Home Assistant sends the same configuration at every start:
+                # only switching the gate on ends a stop set before it.
+                self._end_manual_stop()
             await self.async_sync_locked()
 
     @property

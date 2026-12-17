@@ -129,8 +129,9 @@ charges again; any other setting of the wallbox stays as it is.
 ## Change or cancel a trip
 
 Disabling departure planning clears its selected trip and cancels commands queued
-by that plan. It keeps the ordinary percentage target and the current pause
-state.
+by that plan. It keeps the ordinary percentage target. A pause the plan set
+ends, so the car charges as it would without planning; a pause you set by hand
+stays.
 
 ## What the plan changes while charging
 
@@ -138,9 +139,9 @@ The planner uses the current vehicle SoC, remaining time, usable capacity,
 known wallbox limits and phase information. It works in three steps:
 
 1. **Wait.** Charging stays paused until the energy still needed takes the
-   remaining time at full current, plus a **30-minute reserve** for a charge
-   slower than estimated. The `planned_start` attribute of **Charging wait
-   reason** shows that time.
+   remaining time at full current, plus the
+   [reserve](#reserve-before-the-start) you set, none by default. The
+   `planned_start` attribute of **Charging wait reason** shows that time.
 2. **Full current.** Charging runs at the **Charging current limit** you set,
    or at the wallbox's maximum current without a limit. Step 1 plans with the
    same current, so a lower limit starts earlier. Changing the limit replans
@@ -171,6 +172,16 @@ The current still changes at most every five minutes, so charging can run a
 little past the level. A car whose charge level drops below it again while it
 waits charges back up to it.
 
+### Reserve before the start
+
+Without a reserve the plan starts just in time for the estimated charging
+power. A car that charges slower than estimated, e.g. in the cold, then
+reaches the target late. Set **Reserve before the start (min)** in the
+departure planning options, from 0 to 120 minutes, to start that much
+earlier. The plan uses the extra time up at 6 A at the end where it can; with
+6 A as the limit the car is ready up to that much earlier and stops at the
+target. It applies per [vehicle profile](vehicle-setup.md).
+
 Each SoC report recalculates this. A charge that is faster than estimated never
 pauses again once it has started; it reaches the 6 A step sooner. A slower one
 returns to full current. **An active departure plan can lift even a
@@ -194,10 +205,12 @@ The optional [calendar and preconditioning blueprints](blueprints.md) select
 one trip and run your chosen vehicle action before departure. The vehicle
 determines whether preconditioning draws grid or battery power; completed
 charging targets still apply. Once the target is reached, the charging plan
-cannot resume another charge. Raising **Vehicle charge
-target** above the car's charge level plans the same trip again. Every target
-change recalculates the plan. **Target time** remains visible until that
-time so the climate blueprint can still run, then clears automatically.
+cannot resume another charge. The same trip is planned again when the target
+no longer counts as reached and the car is below it: after you raise or set
+the target again, clear a reached energy target, or plug in again after the
+car reported less. Every target change recalculates the plan. **Target time**
+remains visible until that time so the climate blueprint can still run, then
+clears automatically.
 **Target time passed** or **Target reached** then stays visible until the car is
 unplugged.
 
@@ -207,8 +220,8 @@ The planner assumes 230 V per phase and initially 90% transfer efficiency.
 The wallbox reports the car's phases only while it draws current. The plan
 therefore remembers each vehicle profile's phases from its
 last charge. A car never seen charging is planned with three phases. A one-phase
-car then starts later than it should; its first charge corrects that from the
-reserve, and every later trip plans with one phase.
+car then starts later than it should and, without a reserve, reaches the
+target late on that first trip; every later trip plans with one phase.
 Car limits, missing or delayed SoC reports, unknown vehicle power, the 6 A
 minimum, the wallbox's configured transition delay and HA outages can make
 the exact target time impossible. Missing SoC or capacity data leaves the
@@ -247,10 +260,12 @@ service's plan; you set, change and clear the trip there as described above.
   so it stays valid when the maximum current changes. With a **Charging
   current limit** below the wallbox maximum it meters nothing: what the car
   draws then says nothing about the most it can take. A car that draws less than the wallbox offers therefore
-  gets an earlier start, and the 30-minute reserve stays for the unexpected.
+  gets an earlier start, and a reserve you set stays for the unexpected.
   Initially it uses the offered current and known phases. After at least two
   minutes of valid metered delivery at full offered current, a lower observed
-  power updates the estimate immediately; increases are smoothed. For example,
+  power updates the estimate immediately; increases are smoothed. The two
+  minutes start once the meter shows the car drawing, so a car that is still
+  waking up after the start does not count as a slow one. For example,
   offering 11 kW to a car that actually takes 5.5 kW no longer produces an 11 kW
   forecast after measurement. It replans from the observed rate and reports an
   unreachable target when necessary; it cannot recover time already lost.
@@ -276,8 +291,15 @@ service's plan; you set, change and clear the trip there as described above.
 
 The plan's pause ends when the car is unplugged or another car is selected, so
 the next car is not left paused. It also ends when the departure is cleared or
-passes while the plan still paused. Only a stop at the reached target is kept
+passes while the plan still paused, and when departure planning is switched
+off. A pause you set by hand meanwhile stays until
+you resume. Only a stop at the reached target is kept
 until the car is unplugged.
+
+The same goes for the plan's own current, such as 6 A at the finish: once the
+plan no longer applies, the wallbox returns to the current you chose, so the
+next charge without a trip does not run at the plan's current. A current or
+pause you set meanwhile stays.
 
 The bus owner also checks for a disconnected vehicle before
 applying a planned command. Confirmed unplugging cancels that command, including

@@ -51,7 +51,13 @@ from .plug_cycle import PlugChange
 from .poller import DevicePoller
 from .register_blocks import REGISTER_BLOCKS
 from .register_monitor import RegisterMonitor
-from .registers import ENERGY_TOTAL, ERROR_CODE, EVSE_STATE, REGISTERS_BY_KEY
+from .registers import (
+    CHARGING_CURRENT_EMS,
+    ENERGY_TOTAL,
+    ERROR_CODE,
+    EVSE_STATE,
+    REGISTERS_BY_KEY,
+)
 from .service_config import ServerConfig, number
 from .service_store import IntentStore
 from .service_version import SERVICE_VERSION
@@ -159,11 +165,15 @@ class ModbusService:
         self.energy_sample_at: float | None = None
         # Since when every poll failed; a goal pauses only after a while.
         self._meter_failing_since: float | None = None
+        # The same for a meter read that failed within a poll that worked.
+        self._meter_read_failing_since: float | None = None
         self._cap_notice = FailureNotice(_LOGGER, "Control")
         self._intent_rejected = False
         self.stopping = False
         # Set by the first attempt to reach the wallbox, whatever its outcome.
         self._attempted = asyncio.Event()
+        # Ends the wait between two polls early, for a shorter scan interval.
+        self._poll_wake = asyncio.Event()
         self._startup_error: BaseException | None = None
         self._phase = f"opening {self._connection_name} connection"
         # Called after every poll, failed or not: whoever shows the state
@@ -215,6 +225,18 @@ class ModbusService:
                 self._connection_name,
             )
 
+    async def _startup_current(self) -> float | None:
+        """The current on the wallbox at the start: the poll's, else read once more."""
+        current = self.data.get(CHARGING_CURRENT_EMS.key)
+        if current is None:
+            try:
+                current = await self.client.async_read_register(CHARGING_CURRENT_EMS)
+            except AmtronBusError:
+                return None
+        if isinstance(current, bool) or not isinstance(current, (int, float)) or not math.isfinite(current):
+            return None
+        return float(current)
+
     async def _initialize(self) -> None:
         self.register_monitor.clear()
         self._phase = f"opening {self._connection_name} connection"
@@ -253,7 +275,7 @@ class ModbusService:
             )
         self.identity = identity
         self._store = store
-        self.config = self.resolved_config(self.config)
+        self.config = started = self.resolved_config(self.config)
         self._poller = DevicePoller(
             self.client,
             identity,
@@ -289,23 +311,23 @@ class ModbusService:
             await control.async_shutdown()
             raise
         control.startup_hold = self._intent_rejected
+        current = await self._startup_current()
         # With no saved resume limit, a restored pause must not default to the
         # maximum available current. Only an explicit command may resume it.
         if control.charging_setpoint is None:
-            current = self.data.get("charging_current_ems")
-            if isinstance(current, (int, float)):
-                # A pause found on the wallbox resumes at the least current.
-                found = charging_setpoint_from(float(current))
-                control.charging_setpoint = CHARGING_CURRENT_MINIMUM if found is None else found
-        elif control.charging_setpoint >= CHARGING_CURRENT_MINIMUM:
+            # A pause found on the wallbox, or none found at all, resumes at
+            # the least current.
+            found = None if current is None else charging_setpoint_from(current)
+            control.charging_setpoint = CHARGING_CURRENT_MINIMUM if found is None else found
+        else:
             # Whose current is on the line is not saved. One that differs from
-            # the saved choice was a planner's before the restart: a pause
-            # must not make it the chosen current, which caps every later plan.
-            current = self.data.get("charging_current_ems")
-            control.writes.line_planned = (
-                isinstance(current, (int, float)) and not isinstance(current, bool)
-                and current >= CHARGING_CURRENT_MINIMUM
-                and abs(current - control.charging_setpoint) >= 0.05
+            # the saved choice, the maximum if no limit is chosen, was a
+            # planner's before the restart: a pause must not make it the
+            # chosen current, which caps every later plan. Nor may one that
+            # could not be read.
+            chosen = control.charging_setpoint or control.max_charging_current
+            control.writes.line_planned = current is None or (
+                current >= CHARGING_CURRENT_MINIMUM and abs(current - chosen) >= 0.05
             )
         await self.save_intent()
         self.control = control
@@ -315,6 +337,10 @@ class ModbusService:
             # Guards load before goal recovery and heartbeat startup.
             await self.planner.initialize()
             await self.guest.initialize()
+            if self.config is not started:
+                # Saved while this start ran, after the control and the
+                # poller took their settings.
+                await self.apply_runtime_settings(self.config)
         except BaseException:
             # Half an initialization would poll without ever starting the
             # heartbeat. The next attempt starts over.
@@ -443,7 +469,14 @@ class ModbusService:
                     )
                 else:
                     self._listener_notice.recovered("poll listener works again")
-            await asyncio.sleep(self.config.scan_interval)
+            await self._wait_for_next_poll()
+
+    async def _wait_for_next_poll(self) -> None:
+        """Wait one scan interval; a shorter interval ends the wait at once."""
+        self._poll_wake.clear()
+        with suppress(TimeoutError):
+            async with asyncio.timeout(self.config.scan_interval):
+                await self._poll_wake.wait()
 
     async def save_intent(self) -> None:
         """A disk that fails is not a lost wallbox: the state stays live."""
@@ -624,9 +657,29 @@ class ModbusService:
                     self.data.fresh("error_code"), self.data.current_write_generation,
                 )
             if self.goal is not None:
-                self.goal.observe(self.data)
+                self.goal.observe(self._meter_judged(sample))
             if self.soc_goal is not None:
                 self.soc_goal.retry_stop()
+
+    def _meter_judged(self, sample: dict[str, float | None] | None) -> WallboxData:
+        """The poll as the energy target judges it.
+
+        A meter read that failed for less than a minute is no outage, as for
+        a lost poll: the target sees no reading instead of a missing one, so
+        it does not pause for it and resume five minutes later.
+        """
+        now = time.monotonic()
+        if sample is None:
+            # Not read this time: whatever failed before is still unknown.
+            return self.data
+        if sample["value"] is not None:
+            self._meter_read_failing_since = None
+            return self.data
+        if self._meter_read_failing_since is None:
+            self._meter_read_failing_since = now
+        if now - self._meter_read_failing_since < METER_GRACE_SECONDS:
+            return replace(self.data, energy_read=False)
+        return self.data
 
     @attributed("recovery")
     async def _recover(self) -> None:
@@ -704,6 +757,7 @@ class ModbusService:
                     guest_permission=original.guest_permission,
                     charging_setpoint=original.charging_setpoint,
                     pause_requested=original.pause_requested,
+                    release_closed_by_pause=original.release_closed_by_pause,
                     charging_release_requested=original.charging_release_requested,
                     energy_goal=EnergyGoal.restore(goal.snapshot()),
                     soc_goal=SocGoal.restore(original.soc_goal.snapshot()),
@@ -856,29 +910,33 @@ class ModbusService:
     async def apply_runtime_settings(self, candidate: ServerConfig) -> None:
         """Keep the bus owner, heartbeat, hold/backoff state and pending commands.
 
-        A running poll or sleep is not interrupted; the next ordinary cycle
-        uses the new intervals. New commands use the new limits at once, and
-        the polling loop lowers a charging current above a lowered cap.
+        A running poll is not interrupted; the next ordinary cycle uses the
+        new intervals, and starts at once for a shorter scan interval. New
+        commands use the new limits at once, and the polling loop lowers a
+        charging current above a lowered cap.
+        Before the wallbox was reached, the first contact starts with them.
         """
-        control = self.control
-        if self.stopping or control is None:
+        if self.stopping:
             raise DeviceError("service_unavailable")
+        control = self.control
         candidate = self.resolved_config(candidate)
         cap = number(candidate.current_cap, 6, 32)
         options = ControlOptions(
-            control.options.read_only, cap,
+            self.config.read_only if control is None else control.options.read_only, cap,
             state_change_interval_seconds=candidate.state_change_interval_seconds,
             pause_before_phase_switch=candidate.pause_before_phase_switch,
             phase_switch_grace_seconds=candidate.phase_switch_grace_seconds,
         )
         measurement = number(candidate.measurement_interval, 2, 300)
         scan = number(candidate.scan_interval, 2, 300)
-        # The only wait. A command takes the control lock before it refreshes,
-        # so this one never waits for the poll lock while holding it, and a
-        # timeout here leaves nothing half applied.
-        await control.async_set_limits(options)
-        if self._poller is not None:
-            self._poller.update_measurement_interval(measurement)
+        if control is not None:
+            # The only wait. A command takes the control lock before it
+            # refreshes, so this one never waits for the poll lock while
+            # holding it, and a timeout here leaves nothing half applied.
+            await control.async_set_limits(options)
+            if self._poller is not None:
+                self._poller.update_measurement_interval(measurement)
+        shorter = scan < self.config.scan_interval
         self.config = replace(
             self.config, scan_interval=scan, measurement_interval=measurement,
             current_cap=cap, cap_from_wallbox=candidate.cap_from_wallbox,
@@ -886,6 +944,10 @@ class ModbusService:
             pause_before_phase_switch=options.pause_before_phase_switch,
             phase_switch_grace_seconds=options.phase_switch_grace_seconds,
         )
+        if shorter:
+            # The data must be as fresh as the new interval promises: a wait
+            # for the old, longer one would leave the wallbox unavailable.
+            self._poll_wake.set()
 
     async def save_settings(self, changes: object) -> None:
         """Save and apply runtime settings for Home Assistant, as the app page does."""

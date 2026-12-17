@@ -446,6 +446,44 @@ def test_one_lost_poll_does_not_pause_a_kwh_goal(tmp_path, monkeypatch):
     asyncio.run(run())
 
 
+def test_one_failed_meter_read_does_not_pause_a_kwh_goal(tmp_path, monkeypatch):
+    async def run():
+        service, transport, _clock = await service_fixture(tmp_path)
+        try:
+            serial = service.identity.serial_number
+            await service.command({"command": "energy_goal", "value": 5.0, "expected_serial_number": serial})
+            assert service.control.energy_goal.status == "active"
+            # Only the meter block fails; the rest of the poll works.
+            transport.read_exceptions[0x1000] = 4
+            failing = [1000.0]
+            monkeypatch.setattr(service_runtime.time, "monotonic", lambda: failing[0])
+            monkeypatch.setattr(service._poller, "_monotonic", lambda: failing[0])
+            service._poller._slow_read_at = None
+            await service.refresh()
+            for _ in range(20):
+                await asyncio.sleep(0)
+            assert service.data.energy_read
+            assert service.energy_sample["value"] is None
+            assert service.control.energy_goal.status == "active"
+            # A meter that stays unreadable for a minute is an outage.
+            failing[0] += 61
+            service._poller._slow_read_at = None
+            service._poller._block_retries.clear()
+            await service.refresh()
+            for _ in range(20):
+                await asyncio.sleep(0)
+            assert service.control.energy_goal.status == "meter_unavailable"
+            transport.read_exceptions.clear()
+            failing[0] += 61
+            service._poller._slow_read_at = None
+            service._poller._block_retries.clear()
+            await service.refresh()
+            assert service._meter_read_failing_since is None
+        finally:
+            await service.stop()
+    asyncio.run(run())
+
+
 def test_a_failing_intent_save_keeps_the_wallbox_available(tmp_path, monkeypatch, caplog):
     async def run():
         service, _transport, _clock = await service_fixture(tmp_path)

@@ -50,7 +50,7 @@ class IntentStore:
     def _apply(self, payload: Any, state: WriteState) -> None:
         if (
             not isinstance(payload, dict)
-            or payload.keys() != {"version", "identity", "pause_requested", "unplug_release",
+            or payload.keys() - {"release_closed_by_pause"} != {"version", "identity", "pause_requested", "unplug_release",
                                   "charging_release_requested", "charging_setpoint",
                                   "energy_goal", "soc_goal", "plug_charge", "guest_permission"}
             or payload.get("version") != 1
@@ -61,6 +61,8 @@ class IntentStore:
             value = payload.get(key)
             if value is not None and not isinstance(value, bool):
                 raise ValueError("invalid saved control intent")
+        if type(payload.get("release_closed_by_pause", False)) is not bool:
+            raise ValueError("invalid saved control intent")
         current = payload.get("charging_setpoint")
         if current is not None:
             current = number(current, 0, 32)
@@ -74,6 +76,7 @@ class IntentStore:
         state.pause_requested = payload.get("pause_requested")
         state.charging_release_requested = payload.get("charging_release_requested")
         state.charging_setpoint = current
+        state.release_closed_by_pause = payload.get("release_closed_by_pause", False)
         state.guest_permission = guest
         state.energy_goal = goal
         state.soc_goal = soc_goal
@@ -94,6 +97,8 @@ class IntentStore:
             "plug_charge": state.plug_charge.durable(),
             "unplug_release": state.unplug_release.snapshot(),
         }
+        if state.release_closed_by_pause:
+            payload["release_closed_by_pause"] = True
         if payload == self._last:
             return
         try:

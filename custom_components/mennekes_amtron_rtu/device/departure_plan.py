@@ -31,6 +31,7 @@ from .departure_model import (
     DepartureModel,
 )
 from .departure_step import (
+    MAX_RESERVE_MINUTES,
     MIN_WRITE_INTERVAL,
     keeps_start,
     needs_current,
@@ -59,7 +60,7 @@ _TRAIL_LIMIT = 2048
 _SCOPE = re.compile(r"[0-9a-f]{64}")
 _INPUT_KEYS = frozenset({
     "vehicle", "scope", "capacity_kwh", "phases", "soc_percent", "soc_observed_at",
-    "minimum_percent",
+    "minimum_percent", "reserve_minutes",
 })
 _PLAN_KEYS = frozenset({
     "trip", "inputs", "anchor", "session", "planned_start", "plan_paused", "estimated_stop",
@@ -102,7 +103,8 @@ class DepartureInputs:
     ``scope`` names the plug-in Home Assistant confirmed the car for, as the
     service reported it; None means it confirms no car now. Below
     ``minimum_percent`` the car charges at once instead of waiting for the
-    plan's start; zero switches that off.
+    plan's start; zero switches that off. ``reserve_minutes`` starts the
+    plan that much earlier, for a charge slower than estimated.
     """
 
     vehicle: str
@@ -112,9 +114,17 @@ class DepartureInputs:
     soc_percent: float | None = None
     soc_observed_at: datetime | None = None
     minimum_percent: float = 0.0
+    reserve_minutes: float = 0.0
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "minimum_percent", percentage(self.minimum_percent))
+        reserve = self.reserve_minutes
+        if (
+            isinstance(reserve, bool) or not isinstance(reserve, (int, float))
+            or not 0 <= reserve <= MAX_RESERVE_MINUTES
+        ):
+            raise ValueError("invalid departure reserve")
+        object.__setattr__(self, "reserve_minutes", float(reserve))
         if not isinstance(self.vehicle, str) or not 1 <= len(self.vehicle) <= 512:
             raise ValueError("invalid departure vehicle")
         if self.scope is not None and (not isinstance(self.scope, str) or _SCOPE.fullmatch(self.scope) is None):
@@ -138,13 +148,14 @@ class DepartureInputs:
 
     @classmethod
     def restore(cls, raw: object) -> DepartureInputs:
-        if not isinstance(raw, dict) or raw.keys() != _INPUT_KEYS:
+        # A plan saved by 1.0.3 or earlier has no reserve: it plans with none.
+        if not isinstance(raw, dict) or raw.keys() - {"reserve_minutes"} != _INPUT_KEYS - {"reserve_minutes"}:
             raise ValueError("invalid departure input fields")
         observed = raw["soc_observed_at"]
         return cls(
             raw["vehicle"], raw["scope"], raw["capacity_kwh"], raw["phases"],
             raw["soc_percent"], None if observed is None else instant(observed),
-            raw["minimum_percent"],
+            raw["minimum_percent"], raw.get("reserve_minutes", 0.0),
         )
 
     def snapshot(self) -> dict[str, Any]:
@@ -154,6 +165,7 @@ class DepartureInputs:
             "soc_percent": self.soc_percent,
             "soc_observed_at": None if self.soc_observed_at is None else self.soc_observed_at.isoformat(),
             "minimum_percent": self.minimum_percent,
+            "reserve_minutes": self.reserve_minutes,
         }
 
     @property
@@ -296,6 +308,8 @@ class DepartureSample:
     offers_maximum: bool
     paused: bool | None
     pause_requested: bool | None
+    # Somebody paused by hand, on top of the plan's pause or instead of it.
+    paused_by_hand: bool
     pending: bool
     read_only: bool
     vehicle: str | None
@@ -310,6 +324,8 @@ class DepartureSample:
     phases: int | None
     # A command of another owner is queued, e.g. one by hand.
     pending_foreign: bool = False
+    # The departure plan's current is on the line, not the chosen one.
+    line_planned: bool = False
 
 
 class DepartureController:
@@ -326,12 +342,14 @@ class DepartureController:
         cancel: Callable[[], Awaitable[None]],
         resume: Callable[[], Awaitable[None]],
         *, monotonic: Callable[[], float] = time.monotonic,
+        end_current: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         self.store = store
         self.sample = sample
         self._apply = apply
         self._cancel = cancel
         self._resume = resume
+        self._end_current = end_current
         self._monotonic = monotonic
         self.wake = asyncio.Event()
         self.ready = False
@@ -346,6 +364,7 @@ class DepartureController:
         self._trail_scope: str | None = None
         self._estimate: float | None = None
         self._command_notice = FailureNotice(_LOGGER, "Departure plan")
+        self._current_notice = FailureNotice(_LOGGER, "Departure plan")
         self._storage_notice = FailureNotice(_LOGGER, "Departure plan")
         # The time of the latest tick's sample.
         self._now: datetime | None = None
@@ -379,9 +398,9 @@ class DepartureController:
         # after a restart or a lasting bus gap.
         self._session: SessionMark | None = None
         self._bound_scope: str | None = None
-        self._reached_target: float | None = None
         self._last_write_at: float | None = None
         self._command_submitted = False
+        self._resume_submitted = False
         self._command_current: float | None = None
         # Whether the wallbox showed the plan's pause as applied.
         self._pause_seen = False
@@ -542,7 +561,7 @@ class DepartureController:
                             or expected_revision != self.choice_revision):
                         raise DeviceError("soc_goal_source_changed")
                 self.trip = candidate
-                self._reached_target = self.planned_start = None
+                self.planned_start = None
                 self.estimated_stop = False
             self.editor = editor
             self.edit_revision = secrets.token_hex(16)
@@ -639,7 +658,7 @@ class DepartureController:
                 # The guest is gone, and nobody set a time since the car this
                 # one belonged to was withdrawn: no other car inherits it.
                 self.trip = DepartureTrip()
-                self._reached_target = self.planned_start = None
+                self.planned_start = None
                 self.estimated_stop = self.withdrawn = False
                 self.edit_revision = secrets.token_hex(16)
                 await self._save()
@@ -736,6 +755,10 @@ class DepartureController:
         self.anchor = self._learn_from = None
 
     async def _evaluate(self, s: DepartureSample) -> None:
+        if s.paused_by_hand:
+            # Whoever paused by hand ends that pause, not the plan's end. A
+            # plan that reaches its start may still lift it.
+            self.plan_paused = self._pause_seen = False
         if self.plan_paused and s.paused is True:
             self._pause_seen = True
         if self.plan_paused and s.paused is False and (self._command_current is not None or self._pause_seen):
@@ -766,7 +789,6 @@ class DepartureController:
             if s.present is False and trip.finished is not None:
                 # The car has left: how its trip ended is no longer news.
                 trip.dismiss()
-                self._reached_target = None
             if trip.finished != "reached":
                 # Without a trip the plan's pause has nothing left to wait
                 # for. At a reached target it holds until the car leaves.
@@ -782,17 +804,12 @@ class DepartureController:
             return
         self._resolve_anchor(s)
         self._estimate = self._project(s)
-        if trip.finished == "reached":
-            if self._reached_target is None:
-                self._reached_target = s.target_percent
-            if self._target_raised(s):
-                # A higher target plans the trip again. A charge level that
-                # falls before departure, e.g. from preconditioning, does not.
-                self.trip = DepartureTrip()
-                self.trip.set(deadline, trip.source)
-                self._reached_target = self.planned_start = None
-                await self._evaluate(s)
-                return
+        if trip.finished == "reached" and self._target_open(s):
+            self.trip = DepartureTrip()
+            self.trip.set(deadline, trip.source)
+            self.planned_start = None
+            await self._evaluate(s)
+            return
         if trip.finished is not None:
             self._set_status(trip.finished, s.now)
             return
@@ -803,12 +820,13 @@ class DepartureController:
         if s.goal_status != "active" or s.target_percent <= 0:
             await self._wait("waiting_for_target", s)
             return
+        # A capacity, poll, meter or charge level that drops out for a moment
+        # keeps the plan's start: forgetting it would pause a charge that
+        # already runs.
         capacity = self.inputs.capacity_kwh if self.inputs is not None else None
         if capacity is None:
-            await self._wait("waiting_for_capacity", s)
+            await self._wait("waiting_for_capacity", s, keep_start=True)
             return
-        # A poll, meter or charge level that drops out for a moment keeps the
-        # plan's start: forgetting it would pause a charge that already runs.
         if not s.available or s.total_kwh is None:
             await self._wait("waiting_for_device", s, keep_start=True)
             return
@@ -835,6 +853,7 @@ class DepartureController:
             now=s.now, deadline=deadline, soc_percent=soc, target_percent=s.target_percent,
             capacity_kwh=capacity, phases=phases, max_current_a=s.max_current_a,
             efficiency=efficiency, full_power_kw=power,
+            reserve=timedelta(minutes=self.inputs.reserve_minutes if self.inputs is not None else 0.0),
         )
         self.forecast = self._forecast_for(plan, s, deadline, soc, efficiency, power)
         minimum = self.inputs.minimum_percent if self.inputs is not None else 0.0
@@ -844,6 +863,7 @@ class DepartureController:
         )
         self.planned_start = step.planned_start
         if s.pending:
+            await self._keep_pause()
             await self._cancel_outdated(step.current_a)
             if self.sample().pending:
                 self._set_status("queued", s.now)
@@ -865,6 +885,7 @@ class DepartureController:
         """Hold at the projected target until the car reports or departs."""
         self.estimated_stop = True
         if s.pending:
+            await self._keep_pause()
             await self._cancel_outdated(None)
         self._set_status("estimated_reached", s.now)
         # At its own limit the car stops by itself; pausing on an estimate
@@ -911,14 +932,19 @@ class DepartureController:
         gained = max(0.0, s.total_kwh - anchor.meter_kwh) * self.model.efficiency(inputs.vehicle)
         return min(100.0, anchor.percent + gained / inputs.capacity_kwh * 100)
 
-    def _target_raised(self, s: DepartureSample) -> bool:
-        if (
-            s.goal_status != "active" or self._reached_target is None
-            or s.target_percent <= self._reached_target or s.energy_reached
-        ):
+    def _target_open(self, s: DepartureSample) -> bool:
+        """Whether a trip that ended as reached has a target to charge for again.
+
+        Only a target that no longer counts as reached does, while the car is
+        more than a point below it: a raised one, one set anew, one reached at
+        an earlier plug-in, or a reached energy target that was cleared. A
+        charge level that falls before departure, e.g. from preconditioning,
+        keeps a reached target reached and plans nothing.
+        """
+        if s.goal_status != "active" or s.energy_reached:
             return False
         level = self._estimate if self._estimate is not None else (self.anchor.percent if self.anchor else None)
-        return level is not None and level < s.target_percent
+        return level is not None and level < s.target_percent - SOC_HYSTERESIS
 
     async def _finish(self, reason: str, s: DepartureSample, *, clear_deadline: bool = False) -> None:
         candidate = DepartureTrip.restore(self.trip.snapshot())
@@ -927,7 +953,6 @@ class DepartureController:
         self.trip = candidate
         self.planned_start = None
         self.estimated_stop = False
-        self._reached_target = s.target_percent if reason == "reached" else None
         self._set_status(reason, s.now)
 
     async def _cancel_outdated(self, current: float | None) -> None:
@@ -956,10 +981,24 @@ class DepartureController:
             await self._cancel()
             self._command_submitted = False
 
+    async def _keep_pause(self) -> None:
+        """Take back the queued end of the plan's pause: a new trip plans on.
+
+        Cancelling checks whose command waits, so a resume by hand survives.
+        """
+        if self._resume_submitted:
+            await self._cancel()
+            self._resume_submitted = False
+
     async def _rest(self, s: DepartureSample) -> None:
+        """The plan no longer applies: end its pause, else give back its current."""
         await self._cancel_command()
-        if not self.plan_paused:
-            return
+        if self.plan_paused:
+            await self._end_own_pause(s)
+        else:
+            await self._end_own_current(s)
+
+    async def _end_own_pause(self, s: DepartureSample) -> None:
         # A goal stop or guest connection owns the pause; leave it in place.
         if not (s.read_only or s.goal_stop or s.guest_mode):
             if s.pause_requested is None:
@@ -971,15 +1010,39 @@ class DepartureController:
                 # until the wallbox shows it ended.
                 if s.pending:
                     return
+                self._resume_submitted = True
                 await self._resume()
                 _LOGGER.info("Departure plan: pause ended, the plan no longer applies to the car")
                 if self.sample().pause_requested is not False:
                     return
-        elif s.guest_mode and self.plan_paused:
+        elif s.guest_mode:
             # The guest's start may still wait: see _hand_pause_to_guest.
             self._hand_pause_to_guest(s)
             return
         self.plan_paused = self._pause_seen = False
+
+    async def _end_own_current(self, s: DepartureSample) -> None:
+        """Give the line back to the chosen current.
+
+        The plan's current, such as 6 A at the finish, would otherwise stay
+        for the next charge without a trip. A current set by hand since, a
+        pause or a waiting command leaves the line as it is.
+        """
+        if (
+            self._end_current is None or not s.line_planned or not s.available
+            or s.read_only or s.guest_mode or s.pause_requested is not False or s.pending
+        ):
+            return
+        try:
+            await self._end_current()
+        except (AmtronBusError, DeviceError) as err:
+            # Tried again with the next tick.
+            self._current_notice.failed(
+                "chosen current not restored", getattr(err, "translation_key", None) or type(err).__name__,
+            )
+            return
+        if not self._current_notice.recovered("chosen current restored"):
+            _LOGGER.info("Departure plan: chosen current restored, the plan no longer applies")
 
     async def _wait(self, status: str, s: DepartureSample, *, keep_start: bool = False) -> None:
         # Keep an applied charge unchanged, but do not let an older queued
