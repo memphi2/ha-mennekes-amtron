@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.3
+
+- **Target time passed** and **Target reached** no longer stay after the trip: the message goes when the car is unplugged, and a time that passes without a car plugged in leaves none. The same old departure time is not taken again.
+
 ## 1.0.2
 
 - A departure plan plans and charges with the charging current you set instead of always using the wallbox maximum; without a limit the maximum applies.

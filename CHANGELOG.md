@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## 1.0.3 — 2026-12-17
+
+Integration and Modbus app are both 1.0.3.
+
+- **Target time passed** and **Target reached** no longer stay after the trip: the message goes when the car is unplugged, and a time that passes without a car plugged in leaves none. The same old departure time is not taken again. With the Modbus app, this fix is part of app 1.0.3.
+
 ## 1.0.2 — 2026-12-10
 
 Integration and Modbus app are both 1.0.2.

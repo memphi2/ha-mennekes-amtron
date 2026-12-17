@@ -424,6 +424,55 @@ def test_the_deadline_finishes_an_estimated_stop_as_reached_and_others_as_late(t
     run(go())
 
 
+@pytest.mark.parametrize("result", ["late", "reached"])
+def test_the_result_of_an_ended_trip_stays_until_the_car_is_unplugged(tmp_path, result):
+    async def go():
+        box = Box(tmp_path)
+        plan = await box.start()
+        if result == "reached":
+            box.set(goal_status="reached")
+            await plan.tick()
+        box.set(now=NOW + timedelta(hours=3), goal_status="active")
+        await plan.tick()
+        await plan.tick()
+        assert plan.status == result
+        # An unreadable plug state is no unplug.
+        box.set(present=None, scope=None, session=None)
+        await plan.tick()
+        assert plan.status == result
+        box.set(present=False)
+        await plan.tick()
+        assert plan.status == "disabled"
+        # The source stays, so the same old time is not taken again.
+        assert plan.trip.snapshot() == {"deadline": None, "source": "manual", "finished": None}
+        # Neither the next plug-in nor a restart brings the message back.
+        box.set(present=True, scope=OTHER, session=MARK)
+        await plan.tick()
+        assert plan.status == "disabled"
+        restarted = box.controller()
+        await restarted.initialize()
+        await restarted.tick()
+        assert restarted.status == "disabled"
+        await plan.set_trip(NOW + timedelta(hours=5), "manual")
+        await plan.tick()
+        assert plan.status != "disabled"
+    run(go())
+
+
+def test_a_time_that_passes_without_a_car_leaves_no_message(tmp_path):
+    async def go():
+        box = Box(tmp_path)
+        plan = await box.start()
+        box.set(present=False, scope=None, session=None)
+        await plan.tick()
+        assert plan.status == "vehicle_unconfirmed"
+        box.set(now=NOW + timedelta(hours=3))
+        await plan.tick()
+        assert plan.status == "disabled"
+        assert plan.trip.snapshot() == {"deadline": None, "source": "manual", "finished": None}
+    run(go())
+
+
 def test_a_reported_target_finishes_and_only_a_higher_target_plans_again(tmp_path):
     async def go():
         box = Box(tmp_path)

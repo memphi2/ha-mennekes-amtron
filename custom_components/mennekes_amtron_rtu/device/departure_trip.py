@@ -55,6 +55,11 @@ class DepartureTrip:
             self.deadline = None
         self.finished = reason
 
+    def dismiss(self) -> None:
+        """Drop the result of an ended trip; its source still must not rearm it."""
+        if self.deadline is None:
+            self.finished = None
+
     def snapshot(self) -> dict[str, str | None]:
         return {
             "deadline": self.deadline.isoformat() if self.deadline else None,
