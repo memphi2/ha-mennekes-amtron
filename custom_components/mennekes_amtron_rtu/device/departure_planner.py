@@ -83,6 +83,7 @@ class DeparturePlanner:
             offers_maximum=control is None or control.chosen_charging_current >= control.max_charging_current,
             paused=control.is_paused if control is not None else None,
             pause_requested=control.pause_requested if control is not None else None,
+            paused_by_hand=control is not None and control.pause_requested is True and control.pause_owner == "manual",
             pending=connection.pending,
             read_only=control.read_only if control is not None else self._service.config.read_only,
             vehicle=goal.source if goal is not None else None,

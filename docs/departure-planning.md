@@ -276,7 +276,8 @@ service's plan; you set, change and clear the trip there as described above.
 
 The plan's pause ends when the car is unplugged or another car is selected, so
 the next car is not left paused. It also ends when the departure is cleared or
-passes while the plan still paused. Only a stop at the reached target is kept
+passes while the plan still paused. A pause you set by hand meanwhile stays until
+you resume. Only a stop at the reached target is kept
 until the car is unplugged.
 
 The bus owner also checks for a disconnected vehicle before

@@ -39,7 +39,7 @@ def sample(**changes) -> DepartureSample:
     return replace(DepartureSample(
         now=NOW, available=True, present=True, scope=SCOPE, session=MARK,
         total_kwh=100.0, meter_at=NOW.timestamp(), applied_a=8.0, max_current_a=16.0,
-        offers_maximum=True, paused=False, pause_requested=False, pending=False, read_only=False,
+        offers_maximum=True, paused=False, pause_requested=False, paused_by_hand=False, pending=False, read_only=False,
         vehicle=CAR, target_percent=80.0, goal_status="active", target_is_limit=False,
         energy_reached=False, goal_stop=False, guest_mode=False, phases=3,
     ), **changes)

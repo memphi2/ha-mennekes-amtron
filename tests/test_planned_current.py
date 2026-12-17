@@ -196,3 +196,46 @@ def test_a_restart_keeps_the_chosen_current_apart_from_the_plans(tmp_path):
             assert service.control.charging_setpoint == 16
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("order", ["pause_first", "clear_first", "untouched"])
+def test_a_pause_by_hand_outlives_the_plan(tmp_path, order):
+    async def run():
+        async with runtime.guest_service(tmp_path) as (service, transport, clock):
+            serial = service.identity.serial_number
+
+            async def command(name, **values):
+                await service.command({
+                    "command": name, **values, "origin": "home_assistant", "expected_serial_number": serial,
+                })
+
+            async def later(seconds):
+                clock[0] += seconds
+                service.control._pending_changed.set()
+                for _ in range(5):
+                    await asyncio.sleep(0.01)
+                await service.refresh()
+                await service.departure.tick()
+
+            service.departure._monotonic = lambda: clock[0]
+            clock[0] = 10000.0
+            await hand_over(service, hours=10)
+            await service.departure.tick()
+            assert service.departure.plan_paused
+            # Within the waiting interval: the plan's resume is only queued.
+            await later(60)
+            if order == "pause_first":
+                await command("pause")
+                await later(5)
+            await command("departure_trip", deadline=None, source=None)
+            await later(5)
+            if order == "clear_first":
+                await command("pause")
+            for _ in range(4):
+                await later(400)
+            paused = order != "untouched"
+            assert service.control.pause_requested is paused
+            assert (runtime.current_writes(transport)[-1] < 6) is paused
+            assert not service.departure.plan_paused
+
+    asyncio.run(run())

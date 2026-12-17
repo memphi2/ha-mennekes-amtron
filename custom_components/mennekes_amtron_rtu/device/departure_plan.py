@@ -296,6 +296,8 @@ class DepartureSample:
     offers_maximum: bool
     paused: bool | None
     pause_requested: bool | None
+    # Somebody paused by hand, on top of the plan's pause or instead of it.
+    paused_by_hand: bool
     pending: bool
     read_only: bool
     vehicle: str | None
@@ -736,6 +738,10 @@ class DepartureController:
         self.anchor = self._learn_from = None
 
     async def _evaluate(self, s: DepartureSample) -> None:
+        if s.paused_by_hand:
+            # Whoever paused by hand ends that pause, not the plan's end. A
+            # plan that reaches its start may still lift it.
+            self.plan_paused = self._pause_seen = False
         if self.plan_paused and s.paused is True:
             self._pause_seen = True
         if self.plan_paused and s.paused is False and (self._command_current is not None or self._pause_seen):
