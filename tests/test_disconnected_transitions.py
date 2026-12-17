@@ -5,8 +5,10 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from pymodbus.exceptions import ModbusIOException
 
 from custom_components.mennekes_amtron_rtu.device import registers as R
+from custom_components.mennekes_amtron_rtu.device.bus_quiet import BusQuiet
 from custom_components.mennekes_amtron_rtu.device.enums import CpState, EvseState
 from custom_components.mennekes_amtron_rtu.device.errors import (
     DeviceValidationError,
@@ -376,3 +378,40 @@ def test_a_pause_counts_by_the_release_before_its_write(release):
         await control.async_shutdown()
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("loss", ["every_read", "first_frame_each_time"])
+def test_a_pause_on_a_lossy_rtu_line_is_written(loss):
+    async def run():
+        harness = Harness(state_change_interval_seconds=300)
+        control = await harness.connect()
+        # As on RS485: the client waits for a quiet line around guarded writes.
+        harness.client._quiet = BusQuiet(quiet=0.01, enabled=True)
+        bank = harness.transport.bank
+        put(bank, R.EVSE_STATE, EvseState.CHARGING)
+        put(bank, R.CP_STATE, CpState.C2)
+        put(bank, R.CHARGING_CURRENT_EMS, 16.0)
+        put(bank, R.CHARGING_RELEASE, 1)
+        armed = harness.clock[0] - 1000
+        control._write_state.mode_change_at = armed
+        read = harness.transport.read_holding_registers
+        attempts = [0]
+
+        async def lossy(address, *, count=1, device_id=1):
+            if address == R.CHARGING_RELEASE.address:
+                attempts[0] += 1
+                if loss == "every_read" or attempts[0] % 2:
+                    raise ModbusIOException("no response")
+            return await read(address, count=count, device_id=device_id)
+
+        harness.transport.read_holding_registers = lossy
+        await control.async_pause_charging()
+        # The check before the stop may lose its replies; the stop goes out.
+        assert R.CHARGING_CURRENT_EMS.address in [address for address, _ in harness.transport.writes]
+        assert control.pause_requested is True
+        # A release that could not be read counts as a switched charge.
+        assert control._write_state.mode_change_at == harness.clock[0]
+        await control.async_shutdown()
+
+    asyncio.run(run())
+

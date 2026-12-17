@@ -206,7 +206,7 @@ class WritePath:
         paused = 0 < value < CHARGING_CURRENT_MINIMUM
         previous = self._control._write_state.confirmed_current
         judged = transition and not phase_preparation and not energy_goal_stop
-        # A start is admitted again on the bus; a stop only looks there.
+        # A start is admitted again on the bus; a stop keeps the plain write path.
         starts = judged and not paused
         stops = transition and not starts and not phase_preparation
         switches = True
@@ -215,22 +215,22 @@ class WritePath:
             nonlocal switches
             switches = await self._async_admit_start(read, current_change=True)
 
-        async def judge_stop(read: LockedRegisterReader) -> None:
-            # Right before the write: with a car plugged in, the wallbox
-            # closes the release itself with the pause, so afterwards an
-            # off release no longer proves that no charge was switched.
-            nonlocal switches
-            switches = not (await self.async_vehicle_absent(read) or await self._async_release_off(read))
-
         if judged:
             await self.async_check_transition_interval(current_change=True)
         if not paused and self._control.energy_goal_stop_requested:
             raise self._control.stop_error()
+        if stops:
+            # Looked at before the write: with a car plugged in, the wallbox
+            # closes the release itself with the pause, so afterwards an off
+            # release no longer proves that no charge was switched. Plain
+            # reads, as for the release's stop: a lost reply only counts the
+            # interval and never holds the stop back.
+            switches = not (await self.async_vehicle_absent() or await self._async_release_off())
         try:
             await self.async_write(
                 CHARGING_CURRENT_EMS, value,
                 min_interval=MIN_CURRENT_WRITE_INTERVAL_SECONDS, refresh=False,
-                precondition=admit if starts else judge_stop if stops else None,
+                precondition=admit if starts else None,
             )
         except (DeviceError, asyncio.CancelledError) as err:
             if self._control._uncertain(err):
