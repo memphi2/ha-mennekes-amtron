@@ -1,5 +1,28 @@
 # Changes
 
+## 1.0.4
+
+- Use with integration 1.0.4: update the app first and the integration right after it.
+- A departure plan keeps the reserve set in the integration's vehicle settings, 0 minutes by default; until now it started 30 minutes early.
+- After a pause with a car plugged in, a resume within the state-change interval (about five minutes) now waits for it, as the wallbox requires.
+- A departure plan that ends without a pause returns to the chosen current instead of keeping its own, such as 6 A.
+- A pause by hand stays when the departure plan ends, and a new target time right after clearing the old one keeps the plan's pause.
+- A charge target reached during the plan's or a phase switch's pause now ends that pause itself; a trip that ended as reached is planned again once the car reports a lower level.
+- A charge ahead of its plan is no longer paused when the battery capacity is missing for a moment, and the learned charging power is measured only once the car draws.
+- After a restart, a plan's lower current no longer becomes the chosen current, also without a limit or with a missing first reading.
+- One failed meter reading no longer pauses an energy or cost target for five minutes.
+- With Virtual Plug & Charge, a charging release switched off by hand stays off across Home Assistant restarts, and a cancelled release no longer leaves its permission behind.
+- When the car leaves during a pause, ending the pause opens the charging release again, so the next car charges.
+- A current changed twice within five seconds and then paused resumes at the latest choice; a phase switch resumes its charge after a second switch or a short read gap.
+- Runtime settings saved before the wallbox was reached apply at once, and a shorter scan interval polls at once.
+- A command refused because of a write interval no longer makes the app show as unavailable in Home Assistant.
+- The charging page says what to do when it refuses a change, and the overview names an unplug as the reason a waiting release was dropped.
+- A late reply from a LAN adapter no longer appears as a warning in the log.
+
+## 1.0.3
+
+- **Target time passed** and **Target reached** no longer stay after the trip: the message goes when the car is unplugged, and a time that passes without a car plugged in leaves none. The same old departure time is not taken again.
+
 ## 1.0.2
 
 - A departure plan plans and charges with the charging current you set instead of always using the wallbox maximum; without a limit the maximum applies.
