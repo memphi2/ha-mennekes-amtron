@@ -37,6 +37,7 @@ _REFUSALS = frozenset({
     "energy_goal_invalid", "soc_goal_invalid",
     "energy_goal_unavailable", "cost_goal_invalid", "cost_goal_price_unknown",
     "energy_goal_not_supported", "target_time_not_future", "write_rate_limited",
+    "device_identity_changed",
 })
 
 

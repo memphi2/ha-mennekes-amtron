@@ -47,6 +47,9 @@
     from_cost:["from the cost target", "aus dem Kostenziel", "issu de l’objectif de coût", "uit het kostendoel", "dall’obiettivo di costo"],
     price_unknown:["No price yet: configure charging costs in Home Assistant.","Noch kein Preis: Ladekosten in Home Assistant einrichten.","Pas encore de prix : configurez les coûts de recharge dans Home Assistant.","Nog geen prijs: stel laadkosten in Home Assistant in.","Nessun prezzo: configurare i costi di ricarica in Home Assistant."],
     invalid_cost:["Enter 0 or 0.10–1000.","0 oder 0,10–1000 eingeben.","Saisissez 0 ou 0,10–1000.","Voer 0 of 0,10–1000 in.","Inserire 0 o 0,10–1000."],
+    reload_page:["Not accepted: this page is out of date. Reload it and try again.","Nicht angenommen: Diese Seite ist veraltet. Neu laden und erneut versuchen.","Non accepté : cette page n’est plus à jour. Rechargez-la et réessayez.","Niet geaccepteerd: deze pagina is verouderd. Herlaad haar en probeer het opnieuw.","Non accettato: questa pagina non è aggiornata. Ricaricala e riprova."],
+    try_again:["Not accepted right now: another request is running. Try again shortly.","Gerade nicht angenommen: Eine andere Anfrage läuft noch. Gleich erneut versuchen.","Non accepté pour l’instant : une autre requête est en cours. Réessayez dans un instant.","Nu niet geaccepteerd: een ander verzoek loopt nog. Probeer het zo opnieuw.","Non accettato ora: un’altra richiesta è in corso. Riprova tra poco."],
+    admin:["Not accepted: sign in to Home Assistant as an administrator.","Nicht angenommen: Bei Home Assistant als Administrator anmelden.","Non accepté : connectez-vous à Home Assistant en tant qu’administrateur.","Niet geaccepteerd: meld je bij Home Assistant aan als beheerder.","Non accettato: accedi a Home Assistant come amministratore."],
     must_wait:["Not accepted now: a waiting stop or the wallbox write interval comes first. Try again later.","Gerade nicht angenommen: Ein wartender Stopp oder der Schreibabstand der Wallbox geht vor. Später erneut versuchen.","Non accepté pour l’instant : un arrêt en attente ou l’intervalle d’écriture passe d’abord. Réessayez plus tard.","Nu niet geaccepteerd: een wachtende stop of het schrijfinterval gaat voor. Probeer het later opnieuw.","Non accettato ora: prima un arresto in attesa o l’intervallo di scrittura. Riprovare più tardi."],
     planned_start:["Planned start","Geplanter Start","Démarrage prévu","Geplande start","Avvio pianificato"],
     plan_unsaved:["The departure plan could not be saved. Check the app log.","Der Abfahrtsplan konnte nicht gespeichert werden. App-Protokoll prüfen.","Le plan de départ n’a pas pu être enregistré. Vérifiez le journal.","Het vertrekplan kon niet worden opgeslagen. Controleer het logboek.","Impossibile salvare il piano di partenza. Controllare il registro."],
@@ -82,7 +85,11 @@
     energy_goal_stop_active:"limit_reached",guest_confirmation_required:"confirm_guest",
     energy_goal_invalid:"invalid",soc_goal_invalid:"invalid_soc",energy_goal_unavailable:"meter_missing",
     cost_goal_invalid:"invalid_cost",cost_goal_price_unknown:"price_unknown",energy_goal_not_supported:"meter_missing",
-    target_time_not_future:"time_future",write_rate_limited:"must_wait"};
+    target_time_not_future:"time_future",write_rate_limited:"must_wait",device_identity_changed:"reload_page"};
+  // Refused by the page's request itself, before any command: nothing changed.
+  const requestErrors={reload_required:"reload_page",invalid_request:"reload_page",busy:"try_again",
+    supervisor_unavailable:"try_again",admin_required:"admin",service_not_configured:"offline"};
+  const has=(map,key)=>Object.prototype.hasOwnProperty.call(map,key);
   document.querySelectorAll("[data-text]").forEach(n=>{n.textContent=t(n.dataset.text);});
   document.documentElement.classList?.add("ready");
   const keys=["energy","cost","departure","soc"];
@@ -178,7 +185,7 @@
     const action=key==="guest"&&state.guest_active?"pause":key;
     const csrf=state.csrf,rev=action==="pause"?state.revision:key==="guest"?state.guest_revision:revisions[key];busy=true;suspend();error="";render();
     const own=generation,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
-    try{const r=await fetch("./api/charging",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Amtron-CSRF":csrf},body:JSON.stringify({action,value,revision:rev,confirm:true}),signal:controller.signal});const data=await r.json();if(own!==generation||!live())return;if(!r.ok){error=t(Object.prototype.hasOwnProperty.call(refusals,data?.error)?refusals[data.error]:"uncertain");return;}validate(data);dirty.delete(key);if(key!=="departure"&&key!=="guest")for(const other of keys)if(other!=="departure"&&revisions[other]===rev)revisions[other]=data.revision;error=t(action==="guest"?"guest_started":"saved");apply(data);}
+    try{const r=await fetch("./api/charging",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Amtron-CSRF":csrf},body:JSON.stringify({action,value,revision:rev,confirm:true}),signal:controller.signal});const data=await r.json();if(own!==generation||!live())return;if(!r.ok){const code=data?.error;error=t(has(refusals,code)?refusals[code]:has(requestErrors,code)?requestErrors[code]:"uncertain");return;}validate(data);dirty.delete(key);if(key!=="departure"&&key!=="guest")for(const other of keys)if(other!=="departure"&&revisions[other]===rev)revisions[other]=data.revision;error=t(action==="guest"?"guest_started":"saved");apply(data);}
     catch(_){if(own===generation&&live())error=t("uncertain");}
     finally{clearTimeout(timeout);busy=false;render();schedule();}
   }

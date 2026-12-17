@@ -308,6 +308,16 @@ def test_app_names_a_hint_for_exactly_the_definite_refusals():
     source = Path(console_http.__file__).with_name("app_charging.js").read_text(encoding="utf-8")
     mapping = re.search(r"const refusals=\{(.*?)\};", source, re.DOTALL).group(1)
     assert set(re.findall(r"(\w+):\"\w+\"", mapping)) == console_http._REFUSALS
+    # Errors of the request itself are definite too: each is one the pages
+    # really raise before any command, and none is an uncertain outcome.
+    requests = re.search(r"const requestErrors=\{(.*?)\};", source, re.DOTALL).group(1)
+    codes = set(re.findall(r"(\w+):\"\w+\"", requests))
+    raised = "\n".join(
+        Path(module.__file__).read_text(encoding="utf-8") for module in (console_http, app_settings)
+    )
+    assert codes == {"reload_required", "invalid_request", "busy", "supervisor_unavailable", "admin_required", "service_not_configured"}
+    assert all(f'SettingsError("{code}"' in raised for code in codes)
+    assert not codes & console_http._REFUSALS
 
 
 def test_console_arms_a_cost_ceiling_at_the_last_reported_price(tmp_path, monkeypatch):
