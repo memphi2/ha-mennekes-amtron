@@ -165,6 +165,8 @@ class ModbusService:
         self.energy_sample_at: float | None = None
         # Since when every poll failed; a goal pauses only after a while.
         self._meter_failing_since: float | None = None
+        # The same for a meter read that failed within a poll that worked.
+        self._meter_read_failing_since: float | None = None
         self._cap_notice = FailureNotice(_LOGGER, "Control")
         self._intent_rejected = False
         self.stopping = False
@@ -651,9 +653,29 @@ class ModbusService:
                     self.data.fresh("error_code"), self.data.current_write_generation,
                 )
             if self.goal is not None:
-                self.goal.observe(self.data)
+                self.goal.observe(self._meter_judged(sample))
             if self.soc_goal is not None:
                 self.soc_goal.retry_stop()
+
+    def _meter_judged(self, sample: dict[str, float | None] | None) -> WallboxData:
+        """The poll as the energy target judges it.
+
+        A meter read that failed for less than a minute is no outage, as for
+        a lost poll: the target sees no reading instead of a missing one, so
+        it does not pause for it and resume five minutes later.
+        """
+        now = time.monotonic()
+        if sample is None:
+            # Not read this time: whatever failed before is still unknown.
+            return self.data
+        if sample["value"] is not None:
+            self._meter_read_failing_since = None
+            return self.data
+        if self._meter_read_failing_since is None:
+            self._meter_read_failing_since = now
+        if now - self._meter_read_failing_since < METER_GRACE_SECONDS:
+            return replace(self.data, energy_read=False)
+        return self.data
 
     @attributed("recovery")
     async def _recover(self) -> None:
