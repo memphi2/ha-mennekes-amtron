@@ -480,22 +480,36 @@ class VehicleSocObserver:
         self._remember_target()
 
     async def _async_restore_target(self) -> None:
-        """Give a reselected vehicle its own target instead of none."""
+        """Give a reselected vehicle its own target instead of none.
+
+        A restore that is refused, by a car limit that is unavailable for now
+        or a service that does not answer, keeps the remembered target and is
+        tried again at the next update. A target chosen meanwhile, here or in
+        the app, ends that; from then on the chosen one is remembered.
+        """
+        refused = False
         try:
             goal = self._control.soc_goal
             remembered = None
             if self._memory and self.source and self._memory_key:
                 remembered = self._memory.recall(self._memory_key)
-            # A read-only owner refuses the command; nothing is restored then.
-            if remembered and not self._stopping and goal.status == "disabled":
-                try:
-                    # As chosen: the car's limit presses it down by itself.
-                    await self.async_set_target(remembered, automatic=True)
-                except (HomeAssistantError, DeviceError, AmtronBusError, OSError) as err:
-                    _LOGGER.debug("Remembered vehicle charge target not restored: %s", err)
+            if remembered and not self._stopping and goal.status == "disabled" and not self.target_choice_generation:
+                if getattr(self._control, "read_only", False) is True:
+                    # A read-only owner refuses the command: nothing to send.
+                    refused = True
+                else:
+                    try:
+                        # As chosen: the car's limit presses it down by itself.
+                        await self.async_set_target(remembered, automatic=True)
+                    except (HomeAssistantError, DeviceError, AmtronBusError, OSError) as err:
+                        _LOGGER.debug("Remembered vehicle charge target not restored: %s", err)
+                        refused = True
         finally:
-            self._remembering = True
-            self._remember_target()
+            if refused and not self._stopping:
+                self._restore_task = None
+            else:
+                self._remembering = True
+                self._remember_target()
 
     @callback
     def _remember_target(self) -> None:

@@ -116,6 +116,58 @@ def test_a_restored_target_is_capped_by_a_lower_vehicle_limit(tmp_path):
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("meanwhile", ["nothing", "chosen_off", "read_only"])
+def test_a_refused_restore_keeps_the_remembered_target_and_tries_again(tmp_path, meanwhile):
+    async def run():
+        hass = HomeAssistant(str(tmp_path))
+        hass.config.config_dir = str(tmp_path)
+        control, coordinator = Control(), Coordinator()
+        hass.states.async_set("sensor.first", "50", {"unit_of_measurement": "%"})
+        hass.states.async_set("number.limit", "90", {"unit_of_measurement": "%"})
+        memory = VehicleTargetMemory(hass, "entry", "serial")
+        try:
+            first = await _observer(hass, control, coordinator, "sensor.first", memory)
+            await first.async_set_target(70)
+            await hass.async_block_till_done()
+            await first.async_stop()
+            # Another car was selected meanwhile: the service's goal is its own.
+            control.soc_goal.configure_source(None)
+            # The car's limit is unavailable when the car comes back.
+            hass.states.async_set("number.limit", "unavailable")
+            if meanwhile == "read_only":
+                control.read_only = True
+            sent = control.async_set_soc_goal.await_count
+            first = await _observer(hass, control, coordinator, "sensor.first", memory)
+            assert control.soc_goal.status == "disabled"
+            assert list(memory._targets.targets.values()) == [70]
+            if meanwhile == "chosen_off":
+                await first.async_set_target(0)
+                await hass.async_block_till_done()
+            hass.states.async_set("number.limit", "90", {"unit_of_measurement": "%"})
+            await hass.async_block_till_done()
+            coordinator.update()
+            await hass.async_block_till_done()
+            await first.async_stop()
+            reloaded = VehicleTargetMemory(hass, "entry", "serial")
+            await reloaded.async_load()
+            if meanwhile == "nothing":
+                # The next update restores it once the limit is back.
+                assert (control.soc_goal.target_percent, control.soc_goal.status) == (70, "active")
+                assert list(reloaded._targets.targets.values()) == [70]
+            elif meanwhile == "chosen_off":
+                # A choice made meanwhile wins and is what is remembered.
+                assert control.soc_goal.status == "disabled"
+                assert list(reloaded._targets.targets.values()) == [0]
+            else:
+                # A read-only owner gets nothing sent and loses nothing.
+                assert control.async_set_soc_goal.await_count == sent
+                assert list(reloaded._targets.targets.values()) == [70]
+        finally:
+            await hass.async_stop()
+
+    asyncio.run(run())
+
+
 def test_storage_problems_only_cost_the_remembered_targets(tmp_path, monkeypatch, caplog):
     async def run():
         hass = HomeAssistant(str(tmp_path))
