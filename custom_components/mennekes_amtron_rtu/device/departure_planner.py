@@ -59,7 +59,7 @@ class DeparturePlanner:
         self.controller = DepartureController(
             DepartureStore(self._service.state_path.with_name("departure-plan.json"), identity),
             self._departure_sample, self._apply_departure, self._cancel_departure,
-            self._end_departure_pause,
+            self._end_departure_pause, end_current=self._end_departure_current,
         )
 
     async def initialize(self) -> None:
@@ -98,6 +98,7 @@ class DeparturePlanner:
                 control is not None and control.pending_action is not None
                 and control.pending_owner != DEPARTURE_OWNER
             ),
+            line_planned=control is not None and control.writes.line_planned,
         )
 
     async def _apply_departure(self, value: float | None, deadline: datetime) -> None:
@@ -109,6 +110,11 @@ class DeparturePlanner:
     async def _end_departure_pause(self) -> None:
         cap = self._service.config.current_cap
         await self._departure_write(lambda control: control.async_end_plan_pause(current_cap=cap))
+
+    @attributed("departure_plan")
+    async def _end_departure_current(self) -> None:
+        cap = self._service.config.current_cap
+        await self._departure_write(lambda control: control.async_end_plan_current(current_cap=cap))
 
     async def _departure_write(self, write: Callable[[AmtronControl], Any]) -> None:
         async with self._service.command_lock:

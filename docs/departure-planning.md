@@ -294,6 +294,11 @@ off. A pause you set by hand meanwhile stays until
 you resume. Only a stop at the reached target is kept
 until the car is unplugged.
 
+The same goes for the plan's own current, such as 6 A at the finish: once the
+plan no longer applies, the wallbox returns to the current you chose, so the
+next charge without a trip does not run at the plan's current. A current or
+pause you set meanwhile stays.
+
 The bus owner also checks for a disconnected vehicle before
 applying a planned command. Confirmed unplugging cancels that command, including
 while HA is offline with the app. Manual controls remain available.

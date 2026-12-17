@@ -324,6 +324,8 @@ class DepartureSample:
     phases: int | None
     # A command of another owner is queued, e.g. one by hand.
     pending_foreign: bool = False
+    # The departure plan's current is on the line, not the chosen one.
+    line_planned: bool = False
 
 
 class DepartureController:
@@ -340,12 +342,14 @@ class DepartureController:
         cancel: Callable[[], Awaitable[None]],
         resume: Callable[[], Awaitable[None]],
         *, monotonic: Callable[[], float] = time.monotonic,
+        end_current: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         self.store = store
         self.sample = sample
         self._apply = apply
         self._cancel = cancel
         self._resume = resume
+        self._end_current = end_current
         self._monotonic = monotonic
         self.wake = asyncio.Event()
         self.ready = False
@@ -360,6 +364,7 @@ class DepartureController:
         self._trail_scope: str | None = None
         self._estimate: float | None = None
         self._command_notice = FailureNotice(_LOGGER, "Departure plan")
+        self._current_notice = FailureNotice(_LOGGER, "Departure plan")
         self._storage_notice = FailureNotice(_LOGGER, "Departure plan")
         # The time of the latest tick's sample.
         self._now: datetime | None = None
@@ -986,9 +991,14 @@ class DepartureController:
             self._resume_submitted = False
 
     async def _rest(self, s: DepartureSample) -> None:
+        """The plan no longer applies: end its pause, else give back its current."""
         await self._cancel_command()
-        if not self.plan_paused:
-            return
+        if self.plan_paused:
+            await self._end_own_pause(s)
+        else:
+            await self._end_own_current(s)
+
+    async def _end_own_pause(self, s: DepartureSample) -> None:
         # A goal stop or guest connection owns the pause; leave it in place.
         if not (s.read_only or s.goal_stop or s.guest_mode):
             if s.pause_requested is None:
@@ -1005,11 +1015,34 @@ class DepartureController:
                 _LOGGER.info("Departure plan: pause ended, the plan no longer applies to the car")
                 if self.sample().pause_requested is not False:
                     return
-        elif s.guest_mode and self.plan_paused:
+        elif s.guest_mode:
             # The guest's start may still wait: see _hand_pause_to_guest.
             self._hand_pause_to_guest(s)
             return
         self.plan_paused = self._pause_seen = False
+
+    async def _end_own_current(self, s: DepartureSample) -> None:
+        """Give the line back to the chosen current.
+
+        The plan's current, such as 6 A at the finish, would otherwise stay
+        for the next charge without a trip. A current set by hand since, a
+        pause or a waiting command leaves the line as it is.
+        """
+        if (
+            self._end_current is None or not s.line_planned or not s.available
+            or s.read_only or s.guest_mode or s.pause_requested is not False or s.pending
+        ):
+            return
+        try:
+            await self._end_current()
+        except (AmtronBusError, DeviceError) as err:
+            # Tried again with the next tick.
+            self._current_notice.failed(
+                "chosen current not restored", getattr(err, "translation_key", None) or type(err).__name__,
+            )
+            return
+        if not self._current_notice.recovered("chosen current restored"):
+            _LOGGER.info("Departure plan: chosen current restored, the plan no longer applies")
 
     async def _wait(self, status: str, s: DepartureSample, *, keep_start: bool = False) -> None:
         # Keep an applied charge unchanged, but do not let an older queued

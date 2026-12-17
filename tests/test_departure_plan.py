@@ -64,6 +64,7 @@ class Box:
         self.writes: list[float | None] = []
         self.cancels = 0
         self.resumes = 0
+        self.ends = 0
         self.clock = [1000.0]
         self.fail: Exception | None = None
         self.plan = self.controller()
@@ -72,6 +73,7 @@ class Box:
         return DepartureController(
             DepartureStore(self.path, "fixture"), lambda: self.state,
             self.apply, self.cancel, self.resume, monotonic=lambda: self.clock[0],
+            end_current=self.end_current,
         )
 
     async def apply(self, value, _deadline):
@@ -79,7 +81,8 @@ class Box:
             raise self.fail
         self.writes.append(value)
         self.set(paused=value is None, pause_requested=value is None,
-                 applied_a=self.state.applied_a if value is None else value)
+                 applied_a=self.state.applied_a if value is None else value,
+                 line_planned=self.state.line_planned or value is not None)
 
     async def cancel(self):
         self.cancels += 1
@@ -88,7 +91,13 @@ class Box:
         if self.fail is not None:
             raise self.fail
         self.resumes += 1
-        self.set(paused=False, pause_requested=False)
+        self.set(paused=False, pause_requested=False, line_planned=False)
+
+    async def end_current(self):
+        if self.fail is not None:
+            raise self.fail
+        self.ends += 1
+        self.set(line_planned=False)
 
     def set(self, **changes):
         self.state = replace(self.state, **changes)
@@ -614,6 +623,46 @@ def test_a_charge_ahead_of_its_plan_survives_a_short_gap_in_the_capacity(tmp_pat
         await plan.tick()
         assert plan.planned_start == started
         assert None not in box.writes
+    run(go())
+
+
+@pytest.mark.parametrize("held", [
+    None, {"pause_requested": True}, {"pause_requested": None}, {"pending": True},
+    {"read_only": True}, {"available": False},
+])
+def test_a_plan_that_no_longer_applies_gives_back_its_current(tmp_path, caplog, held):
+    caplog.set_level(logging.INFO)
+    async def go():
+        box = Box(tmp_path)
+        plan = await box.start(hours=2)
+        assert box.writes == [16.0]
+        assert box.state.line_planned
+        if held is not None:
+            box.set(**held)
+        await plan.set_trip(None, None)
+        await plan.tick()
+        assert box.ends == (1 if held is None else 0)
+        await plan.tick()
+        assert box.ends == (1 if held is None else 0)
+        if held is None:
+            assert "chosen current restored" in caplog.text
+    run(go())
+
+
+def test_a_current_that_cannot_be_given_back_is_tried_again(tmp_path, caplog):
+    caplog.set_level(logging.INFO)
+    async def go():
+        box = Box(tmp_path)
+        plan = await box.start(hours=2)
+        await plan.set_trip(None, None)
+        box.fail = AmtronBusError("bus")
+        await plan.tick()
+        await plan.tick()
+        assert caplog.text.count("chosen current not restored") == 1
+        box.fail = None
+        await plan.tick()
+        assert box.ends == 1
+        assert "Departure plan: chosen current restored" in caplog.text
     run(go())
 
 

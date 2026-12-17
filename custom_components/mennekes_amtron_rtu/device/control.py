@@ -783,6 +783,25 @@ class AmtronControl:
         """End the departure plan's own pause; while queued, the planner can cancel it."""
         await self._async_resume(current_cap, grant_release=False, ends_plan_pause=True)
 
+    async def async_end_plan_current(self, *, current_cap: float | None = None) -> None:
+        """Give the line back to the chosen current once the departure plan's own ends.
+
+        Only while the plan's current is on the line and nothing pauses or
+        waits: a current set since, or a pause, leaves the line as it is, and
+        the resume of a pause returns to the chosen current by itself.
+        """
+        self._require_write_access()
+        async with self._current_lock:
+            if not self.writes.line_planned or self.pause_requested is not False or self._pending is not None:
+                return
+            maximum = self._resume_current_maximum(current_cap)
+            target = self.charging_setpoint
+            if target is None:
+                target = maximum
+            elif target != CHARGING_CURRENT_UNLIMITED:
+                target = max(CHARGING_CURRENT_MINIMUM, min(target, maximum))
+            await self.queue.async_submit_locked(PendingCommand("set_current", target))
+
     async def async_start_guest_charging(self, *, current_cap: float | None = None) -> None:
         """Grant release and resume as one deferred, connection-bound request."""
         await self._async_resume(current_cap, grant_release=True)

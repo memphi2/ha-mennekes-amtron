@@ -367,3 +367,79 @@ def test_a_start_that_cannot_read_the_current_resumes_a_pause_at_the_least(tmp_p
             await service.stop()
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("ending", ["withdrawn", "cleared"])
+def test_the_chosen_current_returns_once_the_plan_no_longer_applies(tmp_path, ending):
+    async def run():
+        async with svc(tmp_path, 16) as (service, transport, clock):
+            serial = service.identity.serial_number
+            chosen = service.control.charging_setpoint
+            await hand_over(service, hours=2)
+            # The plan finishes at 6 A, then ends without pausing the car.
+            await plan_current(service, 6.0)
+            assert runtime.current_writes(transport)[-1] == 6
+            clock[0] += 1000
+            await service.refresh()
+            if ending == "withdrawn":
+                await withdraw(service)
+            else:
+                await service.command({
+                    "command": "departure_trip", "deadline": None, "source": None,
+                    "expected_serial_number": serial,
+                })
+            await service.departure.tick()
+            # The next charge without a trip gets the chosen current, not 6 A.
+            assert runtime.current_writes(transport)[-1] == chosen
+            assert not service.control.writes.line_planned
+            assert service.control.charging_setpoint == chosen
+            writes = len(runtime.current_writes(transport))
+            await service.departure.tick()
+            assert len(runtime.current_writes(transport)) == writes
+
+    asyncio.run(run())
+
+
+
+@pytest.mark.parametrize(("chosen", "expected"), [(None, 13.0), (0.0, 0.0), (20.0, 13.0)])
+def test_the_returned_current_follows_the_choice_within_the_cap(tmp_path, chosen, expected):
+    async def run():
+        async with svc(tmp_path, 13) as (service, transport, clock):
+            await hand_over(service, hours=2)
+            await plan_current(service, 6.0)
+            clock[0] += 1000
+            await service.refresh()
+            # No choice: the maximum; no limit: none; above the cap: the cap.
+            service.control.charging_setpoint = chosen
+            await withdraw(service)
+            await service.departure.tick()
+            assert runtime.current_writes(transport)[-1] == expected
+
+    asyncio.run(run())
+
+def test_a_current_or_pause_set_after_the_plan_is_left_alone(tmp_path):
+    async def run():
+        async with svc(tmp_path, 16) as (service, transport, clock):
+            serial = service.identity.serial_number
+            await hand_over(service, hours=2)
+            await plan_current(service, 6.0)
+            clock[0] += 1000
+            await service.refresh()
+            await service.command({"command": "pause", "expected_serial_number": serial})
+            paused = runtime.current_writes(transport)
+            assert paused[-1] < 6
+            await withdraw(service)
+            await service.departure.tick()
+            await service.control.async_end_plan_current()
+            # The pause holds; its resume returns to the chosen current.
+            assert runtime.current_writes(transport) == paused
+            clock[0] += 1000
+            await service.command({"command": "resume", "expected_serial_number": serial})
+            assert runtime.current_writes(transport)[-1] == service.control.charging_setpoint
+            # A current set by hand is the chosen one: nothing to give back.
+            clock[0] += 1000
+            await service.command({"command": "set_current", "value": 10, "expected_serial_number": serial})
+            await service.control.async_end_plan_current()
+            assert runtime.current_writes(transport)[-1] == 10
+
+    asyncio.run(run())
