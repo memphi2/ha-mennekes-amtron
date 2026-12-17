@@ -96,15 +96,12 @@ def test_unresponsive_vehicle_times_out_without_switching_or_repeating_pause(cap
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("cp", [7, CpState.INIT, CpState.E, CpState.F, "unreadable"])
-def test_invalid_or_unreadable_cp_aborts_phase_command(cp):
+@pytest.mark.parametrize("cp", [7, CpState.INIT, CpState.E, CpState.F])
+def test_invalid_cp_aborts_phase_command(cp):
     async def run():
         harness = _harness(state=EvseState.EV_CONNECTED)
         control = await harness.connect()
-        if cp == "unreadable":
-            harness.transport.read_exceptions[R.CP_STATE.address] = raise_connection_error()
-        else:
-            put(harness.transport.bank, R.CP_STATE, cp)
+        put(harness.transport.bank, R.CP_STATE, cp)
         with pytest.raises(DeviceValidationError) as error:
             await control.async_set_requested_phases(RequestedPhases.SINGLE_PHASE)
         assert error.value.translation_key == "phase_pause_state_unknown"
@@ -113,6 +110,36 @@ def test_invalid_or_unreadable_cp_aborts_phase_command(cp):
         assert control.is_paused is True
         assert control.pending_action is None
         assert control._phase_change is None
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("back_after", [5, 50, None])
+def test_an_unreadable_cp_is_read_again_for_a_minute_before_the_switch_gives_up(back_after, caplog):
+    async def run():
+        harness = _harness(state=EvseState.EV_CONNECTED)
+        control = await harness.connect()
+        harness.transport.read_exceptions[R.CP_STATE.address] = raise_connection_error()
+
+        async def sleep(delay):
+            await harness._sleep(delay)
+            if back_after is not None and harness.clock[0] >= 1000 + back_after:
+                harness.transport.read_exceptions.clear()
+
+        control._sleep = sleep
+        await control.async_set_requested_phases(RequestedPhases.SINGLE_PHASE)
+        assert control.pending_action == "single_phase"
+        assert harness.written(R.REQUESTED_PHASES) == []
+        await asyncio.wait_for(control._flush_task, 1)
+        assert control.pending_action is None
+        assert len(harness.written(R.CHARGING_CURRENT_EMS)) == 1
+        if back_after is None:
+            assert harness.clock[0] == 1060
+            assert harness.written(R.REQUESTED_PHASES) == []
+            assert control.pause_requested is True
+            assert "phase_pause_state_unknown" in caplog.text
+        else:
+            assert harness.written(R.REQUESTED_PHASES) == [[1]]
 
     asyncio.run(run())
 
@@ -152,7 +179,8 @@ def test_lost_pause_confirmation_during_grace_aborts_phase_command(failure, capl
         control._sleep = lose_confirmation
         await control.async_set_requested_phases(RequestedPhases.SINGLE_PHASE)
         await asyncio.wait_for(control._flush_task, 1)
-        assert harness.clock[0] == 1005
+        # Unreadable, it is read again for a minute; a wrong state ends it at once.
+        assert harness.clock[0] == (1065 if failure == "cp_unreadable" else 1005)
         assert harness.written(R.REQUESTED_PHASES) == []
         assert len(harness.written(R.CHARGING_CURRENT_EMS)) == 1
         assert control.pause_requested is True

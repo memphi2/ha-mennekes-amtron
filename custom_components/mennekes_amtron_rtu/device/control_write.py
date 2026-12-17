@@ -36,12 +36,14 @@ from .const import (
 )
 from .control_types import (
     DepartureCommandCancelledError,
+    InterruptedCharge,
     PendingCommand,
     PhaseChange,
     PhaseWaitError,
 )
 from .enums import CpState, EvseState
 from .errors import DeviceError, device_error, validation_error
+from .plug_cycle import UNKNOWN_GRACE_SECONDS
 from .registers import (
     CHARGING_CURRENT_EMS,
     CHARGING_RELEASE,
@@ -418,8 +420,14 @@ class WritePath:
         phases = int(command.value)
         direct = False
         current = await self.async_read_switch(REQUESTED_PHASES)
+        owed = self._interrupted_charge(command)
         if current == phases:
-            return None
+            # Back before the replaced switch wrote anything, or to what it
+            # wrote: only the charge is left to resume.
+            return None if owed is None else PendingCommand(
+                "resume", owed.current, phase_scope=owed.scope, requested_phases=phases,
+                source=command.source, keeps_setpoint=True, reopens_release=owed.release_owed,
+            )
         change = self._control._phase_change
         if change is None:
             # Admit the whole pause/phase operation once. Its own pause must
@@ -441,7 +449,10 @@ class WritePath:
                 raise validation_error("phase_pause_state_unknown")
             direct = state != EvseState.IDLE and not self._control._options.pause_before_phase_switch
             if state != EvseState.IDLE and not direct:
-                opened = await self.async_read_switch(CHARGING_RELEASE, stopping=True) == 1
+                opened = (
+                    await self.async_read_switch(CHARGING_RELEASE, stopping=True) == 1
+                    or (owed is not None and owed.release_owed)
+                )
                 # Preparation physically pauses charging. Discard the older
                 # command before that write, including if persistence fails.
                 cycle = self._control.write_state.plug_cycle
@@ -451,6 +462,8 @@ class WritePath:
                     previous = await self._control._client.async_read_register(CHARGING_CURRENT_EMS)
                     if isinstance(previous, float) and math.isfinite(previous):
                         resume = charging_setpoint_from(previous)
+                elif opened and owed is not None and owed.scope == scope:
+                    resume = owed.current
                 self._control._clear_pending()
                 await self.async_apply_current(CHARGING_PAUSE_CURRENT, phase_preparation=True)
                 change = PhaseChange(
@@ -465,10 +478,13 @@ class WritePath:
         self._control._client.check_write_interval(
             REQUESTED_PHASES, min_interval=MIN_PHASE_CHANGE_INTERVAL_SECONDS
         )
+        # A refresh that fails here must not cost the charge its resume: the
+        # queued resume, or the end of this command, refreshes.
         await self.async_transition_write(
             REQUESTED_PHASES, phases, changed=True,
             min_interval=MIN_PHASE_CHANGE_INTERVAL_SECONDS,
             precondition=lambda read: self._async_check_phase_write(change, read, direct=direct),
+            refresh=False,
         )
         if change is not None and change.release_open and not change.unplug_confirmed and change.plug_scope is not None:
             scope = change.plug_scope
@@ -476,13 +492,36 @@ class WritePath:
             async def still_paused(read: LockedRegisterReader) -> None:
                 await self._async_check_phase_hold(read, phases, scope)
 
-            await self._async_reopen_release(restore_phase_release=still_paused)
+            owes_release = (
+                change.resume_current is not None
+                and await self.async_read_switch(CHARGING_RELEASE, stopping=True) is None
+            )
+            try:
+                if not owes_release:
+                    await self._async_reopen_release(restore_phase_release=still_paused)
+            except (DeviceError, AmtronBusError):
+                if change.resume_current is None:
+                    raise
+                # The resume looks again and opens it if it is still closed.
+                owes_release = True
             if change.resume_current is not None:
                 return PendingCommand(
                     "resume", change.resume_current, phase_scope=change.plug_scope,
                     requested_phases=phases, source=command.source, keeps_setpoint=True,
+                    reopens_release=owes_release,
                 )
+        if self._control._request_refresh is not None:
+            await self._control._request_refresh()
         return None
+
+    def _interrupted_charge(self, command: PendingCommand) -> InterruptedCharge | None:
+        """The charge a replaced switch paused, while its pause still holds the same car."""
+        owed = command.interrupted
+        if owed is None or self._control.energy_goal_stop_requested or self._control._command_cancellation_reason(
+            PendingCommand("resume", owed.current, phase_scope=owed.scope)
+        ):
+            return None
+        return owed
 
     async def _async_reopen_release(
         self, *, starting: bool = False, restore_phase_release: WritePrecondition | None = None,
@@ -528,16 +567,27 @@ class WritePath:
             )
         await self.async_apply_release(True, restore_phase_release=restore_phase_release)
 
+    @staticmethod
+    def _retry_read() -> AmtronRateLimitedError:
+        """A read was lost before anything was sent: the command waits and reads again."""
+        return AmtronRateLimitedError("state_change", MIN_CURRENT_WRITE_INTERVAL_SECONDS)
+
     async def _async_check_phase_hold(
         self, read: LockedRegisterReader, phases: int | None, scope: str,
     ) -> None:
         """Only restore a release or current while this switch still holds the same car."""
-        if (
-            await read(REQUESTED_PHASES) != phases or await read(LOCK_EVSE) != 0
-            or await read(CHARGING_CURRENT_EMS) != CHARGING_PAUSE_CURRENT
-            or await read(EVSE_STATE) not in (EvseState.EV_CONNECTED, EvseState.PRECONDITIONS_VALID)
-            or (self._control.layout_version >= CP_STATE.min_layout and await read(CP_STATE) != CpState.B1)
-        ):
+        try:
+            held = (
+                await read(REQUESTED_PHASES) == phases and await read(LOCK_EVSE) == 0
+                and await read(CHARGING_CURRENT_EMS) == CHARGING_PAUSE_CURRENT
+                and await read(EVSE_STATE) in (EvseState.EV_CONNECTED, EvseState.PRECONDITIONS_VALID)
+                and (self._control.layout_version < CP_STATE.min_layout or await read(CP_STATE) == CpState.B1)
+            )
+        except AmtronRateLimitedError:
+            raise
+        except AmtronBusError as err:
+            raise self._retry_read() from err
+        if not held:
             raise DepartureCommandCancelledError("unknown")
         cycle = self._control.write_state.plug_cycle
         if cycle.present is not True or cycle.scope != scope:
@@ -568,7 +618,11 @@ class WritePath:
         self, change: PhaseChange, *, read: LockedRegisterReader | None = None,
     ) -> None:
         read = read or self._control._client.async_read_register
-        state = await self.async_current_evse_state("phase_pause_state_unknown", read=read)
+        try:
+            state = await self.async_current_evse_state("phase_pause_state_unknown", read=read)
+        except DeviceError as err:
+            self._wait_for_readable(change, err)
+            raise
         if state in (EvseState.NOT_INITIALIZED, EvseState.ERROR, EvseState.SERVICE_MODE):
             raise validation_error("phase_pause_state_unknown")
         if state != EvseState.IDLE and (
@@ -585,12 +639,14 @@ class WritePath:
             try:
                 cp = await read(CP_STATE)
             except AmtronBusError as err:
+                self._wait_for_readable(change, err)
                 raise validation_error("phase_pause_state_unknown") from err
             if type(cp) is not int or cp not in CpState or cp in (CpState.INIT, CpState.E, CpState.F):
                 raise validation_error("phase_pause_state_unknown")
             paused = paused and (
                 cp in ABSENT_CP_STATES if state == EvseState.IDLE else cp == CpState.B1
             )
+        change.unreadable_since = None
         now = self._control._monotonic()
         if paused and state == EvseState.IDLE:
             # Unplugging also ends an already pending vehicle grace period.
@@ -608,6 +664,17 @@ class WritePath:
         remaining = change.ready_at - now
         if remaining > 0:
             raise PhaseWaitError(remaining)
+
+    def _wait_for_readable(self, change: PhaseChange, err: Exception) -> None:
+        """Keep a switch whose state cannot be read for a moment; nothing is written meanwhile."""
+        cause = err if isinstance(err, AmtronBusError) else err.__cause__
+        if not isinstance(cause, AmtronBusError):
+            return
+        now = self._control._monotonic()
+        if change.unreadable_since is None:
+            change.unreadable_since = now
+        if now - change.unreadable_since < UNKNOWN_GRACE_SECONDS:
+            raise PhaseWaitError(MIN_CURRENT_WRITE_INTERVAL_SECONDS, preserve_deadline=True) from err
 
     async def async_apply_command(self, command: PendingCommand) -> PendingCommand | None:
         self._control._require_write_access()
@@ -629,6 +696,13 @@ class WritePath:
                 # The phase command already restored its own release. A release
                 # subsequently withdrawn must never be reopened by this resume.
                 self._control._plug_charge.check_release()
+                if command.reopens_release:
+                    try:
+                        for spec in (CHARGING_RELEASE, CHARGING_CURRENT_EMS, EVSE_STATE):
+                            await self._control._client.async_read_register(spec)
+                    except AmtronBusError as err:
+                        raise self._retry_read() from err
+                    await self._async_reopen_release(starting=True)
             elif command.grant_release:
                 await self._async_grant_release_for_start()
             elif not 0 < command.value < CHARGING_CURRENT_MINIMUM and (
@@ -698,7 +772,8 @@ class WritePath:
 
             async def check_preconditions(read: LockedRegisterReader) -> None:
                 if active is not None and active.phase_scope is not None:
-                    if await read(CHARGING_RELEASE) != 1:
+                    reopening = active.reopens_release and spec == CHARGING_RELEASE
+                    if not reopening and await read(CHARGING_RELEASE) != 1:
                         raise DepartureCommandCancelledError("unknown")
                     await self._async_check_phase_hold(read, active.requested_phases, active.phase_scope)
                 if bound:

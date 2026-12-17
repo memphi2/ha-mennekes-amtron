@@ -27,6 +27,7 @@ class PhaseChange:
     release_open: bool = False
     plug_scope: str | None = None
     resume_current: float | None = None
+    unreadable_since: float | None = None
 
 
 class PhaseWaitError(Exception):
@@ -45,6 +46,16 @@ class DepartureCommandCancelledError(Exception):
 
 
 @dataclass(frozen=True, slots=True)
+class InterruptedCharge:
+    """The charge a phase switch paused and has not resumed yet."""
+
+    current: float
+    scope: str
+    # The switch had not restored the release its pause closed.
+    release_owed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class PendingCommand:
     action: str
     value: float
@@ -59,6 +70,10 @@ class PendingCommand:
     keeps_setpoint: bool = False
     phase_scope: str | None = None
     requested_phases: int | None = None
+    # A phase switch that replaces another one owes the charge it paused.
+    interrupted: InterruptedCharge | None = None
+    # A resume that opens the release the wallbox closed with the switch's pause.
+    reopens_release: bool = False
     # The departure plan ends its own pause; a newer plan may take it back.
     ends_plan_pause: bool = False
 

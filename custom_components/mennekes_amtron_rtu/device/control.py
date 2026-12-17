@@ -396,8 +396,10 @@ class AmtronControl:
     def _command_cancellation_reason(self, command: PendingCommand) -> str | None:
         if command.phase_scope is not None:
             cycle = self.write_state.plug_cycle
+            # Unknown for a moment, the car keeps its scope until the grace ends;
+            # the write itself still needs a car that is seen.
             if (
-                cycle.present is not True or cycle.scope != command.phase_scope
+                cycle.present is False or cycle.scope != command.phase_scope
                 or self.charging_release_requested is False or self.pause_owner != "phase_switch"
             ):
                 return "unknown"
