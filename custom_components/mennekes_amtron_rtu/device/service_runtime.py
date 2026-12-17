@@ -51,7 +51,13 @@ from .plug_cycle import PlugChange
 from .poller import DevicePoller
 from .register_blocks import REGISTER_BLOCKS
 from .register_monitor import RegisterMonitor
-from .registers import ENERGY_TOTAL, ERROR_CODE, EVSE_STATE, REGISTERS_BY_KEY
+from .registers import (
+    CHARGING_CURRENT_EMS,
+    ENERGY_TOTAL,
+    ERROR_CODE,
+    EVSE_STATE,
+    REGISTERS_BY_KEY,
+)
 from .service_config import ServerConfig, number
 from .service_store import IntentStore
 from .service_version import SERVICE_VERSION
@@ -215,6 +221,18 @@ class ModbusService:
                 self._connection_name,
             )
 
+    async def _startup_current(self) -> float | None:
+        """The current on the wallbox at the start: the poll's, else read once more."""
+        current = self.data.get(CHARGING_CURRENT_EMS.key)
+        if current is None:
+            try:
+                current = await self.client.async_read_register(CHARGING_CURRENT_EMS)
+            except AmtronBusError:
+                return None
+        if isinstance(current, bool) or not isinstance(current, (int, float)) or not math.isfinite(current):
+            return None
+        return float(current)
+
     async def _initialize(self) -> None:
         self.register_monitor.clear()
         self._phase = f"opening {self._connection_name} connection"
@@ -289,25 +307,23 @@ class ModbusService:
             await control.async_shutdown()
             raise
         control.startup_hold = self._intent_rejected
+        current = await self._startup_current()
         # With no saved resume limit, a restored pause must not default to the
         # maximum available current. Only an explicit command may resume it.
         if control.charging_setpoint is None:
-            current = self.data.get("charging_current_ems")
-            if isinstance(current, (int, float)):
-                # A pause found on the wallbox resumes at the least current.
-                found = charging_setpoint_from(float(current))
-                control.charging_setpoint = CHARGING_CURRENT_MINIMUM if found is None else found
+            # A pause found on the wallbox, or none found at all, resumes at
+            # the least current.
+            found = None if current is None else charging_setpoint_from(current)
+            control.charging_setpoint = CHARGING_CURRENT_MINIMUM if found is None else found
         else:
             # Whose current is on the line is not saved. One that differs from
             # the saved choice, the maximum if no limit is chosen, was a
             # planner's before the restart: a pause must not make it the
-            # chosen current, which caps every later plan.
+            # chosen current, which caps every later plan. Nor may one that
+            # could not be read.
             chosen = control.charging_setpoint or control.max_charging_current
-            current = self.data.get("charging_current_ems")
-            control.writes.line_planned = (
-                isinstance(current, (int, float)) and not isinstance(current, bool)
-                and current >= CHARGING_CURRENT_MINIMUM
-                and abs(current - chosen) >= 0.05
+            control.writes.line_planned = current is None or (
+                current >= CHARGING_CURRENT_MINIMUM and abs(current - chosen) >= 0.05
             )
         await self.save_intent()
         self.control = control

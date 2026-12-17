@@ -14,10 +14,13 @@ from custom_components.mennekes_amtron_rtu.device.client import (
     MennekesModbusClient,
     SerialConfig,
 )
+from custom_components.mennekes_amtron_rtu.device.client_errors import (
+    AmtronProtocolError,
+)
 from custom_components.mennekes_amtron_rtu.device.service_config import ServerConfig
 from custom_components.mennekes_amtron_rtu.device.service_runtime import ModbusService
 from tests import service_guest_fixture as runtime
-from tests.fakes import FakeModbusClient, device_bank
+from tests.fakes import FakeModbusClient, device_bank, put
 from tests.test_departure_planner import hand_over
 
 
@@ -298,5 +301,69 @@ def test_a_new_time_keeps_the_pause_whose_end_still_waits(tmp_path, order):
                 await command("departure_trip", deadline=None, source=None)
                 await later(400)
                 assert runtime.current_writes(transport)[-1] >= 6
+
+    asyncio.run(run())
+
+
+async def _start_without_the_current(tmp_path, bank, lost):
+    """Start the service while the first poll cannot read the current, nor maybe the register itself."""
+    transport = FakeModbusClient(bank)
+    for address in (0x0300, R.CHARGING_CURRENT_EMS.address)[: {"block": 1, "register_too": 2}[lost]]:
+        transport.read_exceptions[address] = AmtronProtocolError("garbled reply")
+    clock = [1000.0]
+    client = MennekesModbusClient(
+        SerialConfig("/dev/fake"), client_factory=lambda _: transport, monotonic=lambda: clock[0],
+    )
+    service = ModbusService(
+        ServerConfig(client.config, runtime.TOKEN, read_only=False, current_cap=16),
+        tmp_path / "intent.json", client=client,
+    )
+    await service._initialize()
+    await service.heartbeat.async_stop()
+    transport.read_exceptions.clear()
+    transport.writes.clear()
+    service.control._monotonic = lambda: clock[0]
+    return service, transport, clock
+
+
+@pytest.mark.parametrize("lost", ["block", "register_too"])
+def test_a_start_that_cannot_read_the_current_keeps_the_choice(tmp_path, lost):
+    async def run():
+        async with runtime.guest_service(tmp_path) as (service, transport, clock):
+            serial = service.identity.serial_number
+            await service.command({"command": "set_current", "value": 16, "expected_serial_number": serial})
+            clock[0] += 1000
+            await hand_over(service, hours=2)
+            await plan_current(service, 8.0)
+            bank = transport.bank
+        service, transport, clock = await _start_without_the_current(tmp_path, bank, lost)
+        try:
+            serial = service.identity.serial_number
+            clock[0] += 10
+            await service.refresh()
+            clock[0] += 1000
+            # The plan's 8 A, read only now, does not become the choice.
+            await service.command({"command": "pause", "expected_serial_number": serial})
+            assert service.control.charging_setpoint == 16
+            assert service.control.chosen_charging_current == 16
+        finally:
+            await service.stop()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("lost", ["block", "register_too"])
+def test_a_start_that_cannot_read_the_current_resumes_a_pause_at_the_least(tmp_path, lost):
+    async def run():
+        bank = device_bank(evse_state=2, charging_current=8)
+        put(bank, R.CHARGING_CURRENT_EMS, 1.0)
+        service, transport, clock = await _start_without_the_current(tmp_path, bank, lost)
+        try:
+            assert service.control.charging_setpoint == 6
+            clock[0] += 1000
+            await service.command({"command": "resume", "expected_serial_number": service.identity.serial_number})
+            assert runtime.current_writes(transport)[-1] == 6
+        finally:
+            await service.stop()
 
     asyncio.run(run())
