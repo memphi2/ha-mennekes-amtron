@@ -1,2 +1,2 @@
-FROM ghcr.io/memphi2/ha-mennekes-amtron-service@sha256:8448f010da07ce0cd8de3ba9dcbfac20ea3a66b5d3214c20e33744e76f6f9e51
+FROM ghcr.io/memphi2/ha-mennekes-amtron-service@sha256:8fb8935c4b1b402d84cb33a960b1ccce59bdc8d3b681f9093579a4230677be42
 USER root
