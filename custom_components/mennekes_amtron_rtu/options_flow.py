@@ -42,6 +42,7 @@ from .departure_const import (
     CONF_DEPARTURE_ENABLED,
     CONF_DEPARTURE_ENTITY,
     CONF_DEPARTURE_MINIMUM_SOC,
+    CONF_DEPARTURE_RESERVE_MINUTES,
     CONF_DEPARTURE_RESET_PENDING,
     CONF_DEPARTURE_TIMER1_DAYS,
     CONF_DEPARTURE_TIMER2_DAYS,
@@ -104,6 +105,7 @@ DEPARTURE_KEYS = {
     CONF_DEPARTURE_CALENDAR_TITLE,
     CONF_DEPARTURE_ENTITY,
     CONF_DEPARTURE_MINIMUM_SOC,
+    CONF_DEPARTURE_RESERVE_MINUTES,
     CONF_DEPARTURE_VEHICLE_PROVIDER,
     CONF_DEPARTURE_VEHICLE_DEVICE,
     CONF_DEPARTURE_VEHICLE_TIME_ZONE,
@@ -463,11 +465,12 @@ class MennekesAmtronOptionsFlow(ProfileOptionsFlow):
                     )
                     if user_input.get(key) is True
                 ]
-                minimum = self._details.pop(CONF_DEPARTURE_MINIMUM_SOC, 0)
-                if minimum:
-                    draft.values[CONF_DEPARTURE_MINIMUM_SOC] = minimum
-                else:
-                    draft.clear({CONF_DEPARTURE_MINIMUM_SOC})
+                for key in (CONF_DEPARTURE_MINIMUM_SOC, CONF_DEPARTURE_RESERVE_MINUTES):
+                    value = self._details.pop(key, 0)
+                    if value:
+                        draft.values[key] = value
+                    else:
+                        draft.clear({key})
                 if user_input.get("use_calendar") is not True:
                     draft.clear({CONF_DEPARTURE_CALENDAR_ENTITY, CONF_DEPARTURE_CALENDAR_TITLE})
                 if user_input.get("use_departure_entity") is not True:

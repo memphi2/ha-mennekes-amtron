@@ -35,8 +35,11 @@ def departure_service(tmp_path, monkeypatch):
     return lambda: runtime.guest_service(tmp_path)
 
 
-async def hand_over(service, *, hours=2.0, soc=50.0):
-    """Do what Home Assistant does: select the car, set the trip, confirm it."""
+async def hand_over(service, *, hours=2.0, soc=50.0, reserve=30.0):
+    """Do what Home Assistant does: select the car, set the trip, confirm it.
+
+    The reserve lets a two-hour trip start at once.
+    """
     service.control.soc_goal.configure_source(CAR)
     service.control.soc_goal.set_target(80)
     await service.refresh()
@@ -48,7 +51,7 @@ async def hand_over(service, *, hours=2.0, soc=50.0):
         "expected_serial_number": serial,
     })
     given = DepartureInputs(
-        CAR, scope, 60.0, None, soc, datetime.now(UTC) - timedelta(minutes=1),
+        CAR, scope, 60.0, None, soc, datetime.now(UTC) - timedelta(minutes=1), reserve_minutes=reserve,
     )
     result = await service.command({
         "command": "departure_inputs", "value": given.snapshot(), "expected_serial_number": serial,

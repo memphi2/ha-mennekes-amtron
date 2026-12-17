@@ -5,8 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from .charging_plan import ChargePlan
+from .charging_plan import MAX_RESERVE, ChargePlan
 
+# The longest reserve a car's planning may ask for, in minutes.
+MAX_RESERVE_MINUTES = MAX_RESERVE.total_seconds() / 60
 # A plan current that moves by less than this is not written again.
 MIN_CHANGE_A = 1.0
 # The plan writes at most this often, so manual and PV commands keep their
@@ -32,6 +34,13 @@ class PlanStep:
     @property
     def pauses(self) -> bool:
         return self.status == "paused_until_start"
+
+
+def reserve_minutes(value: object) -> float:
+    """Minutes a car's plan starts earlier; anything else is none."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= MAX_RESERVE_MINUTES:
+        return 0.0
+    return float(value)
 
 
 def minimum_level(value: object) -> float:

@@ -1288,6 +1288,7 @@
           "use_calendar": "Utiliser un calendrier",
           "use_departure_entity": "Utiliser une entité d’heure de départ",
           "departure_minimum_soc": "Niveau de charge minimal (%)",
+          "departure_reserve_minutes": "Marge avant le départ de la recharge (min)",
           "use_vehicle_timer": "Utiliser les départs programmés du véhicule"
         },
         "description": "Profil : **{vehicle}**.\n\nLa date et l’heure restent saisissables manuellement. Activez uniquement les sources supplémentaires souhaitées ; leurs réglages suivront. Un plan actif peut lever une pause manuelle pour atteindre l’objectif de départ.",
@@ -1296,6 +1297,7 @@
           "use_calendar": "Ajoute un bouton pour copier le prochain événement correspondant. Chaque appui choisit un trajet ; utilisez le blueprint fourni pour des imports programmés.",
           "use_departure_entity": "Reprend automatiquement une nouvelle date et heure futures de l’entité choisie. Le choix manuel reste possible ; un autre horodatage futur de cette source peut le remplacer.",
           "departure_minimum_soc": "En dessous de ce niveau, la voiture se recharge immédiatement à pleine intensité, puis attend le départ planifié de la recharge. 0 désactive cette fonction.",
+          "departure_reserve_minutes": "Le plan démarre d’autant plus tôt que calculé, au cas où la recharge serait plus lente que prévu. La voiture est alors prête jusqu’à d’autant plus tôt. 0 démarre juste à temps.",
           "use_vehicle_timer": "Ajoute un bouton pour copier un minuteur de départ/climatisation actif de l’intégration du véhicule. Il lit le minuteur signalé ; il n’active pas la climatisation."
         }
       },

@@ -1288,6 +1288,7 @@
           "use_calendar": "Use a calendar",
           "use_departure_entity": "Use a departure time entity",
           "departure_minimum_soc": "Minimum charge level (%)",
+          "departure_reserve_minutes": "Reserve before the start (min)",
           "use_vehicle_timer": "Use vehicle departure timers"
         },
         "description": "Profile: **{vehicle}**.\n\nManual date and time entry is always available. Enable only the additional sources you want; their settings appear next. An active plan can resume a manual pause to meet departure.",
@@ -1296,6 +1297,7 @@
           "use_calendar": "Adds a button to copy the next matching calendar event. Each press chooses one trip; use the supplied blueprint if you want scheduled calendar imports.",
           "use_departure_entity": "Automatically adopts a new future date and time from the selected entity. Manual selection remains possible; a different future timestamp from this source can replace it.",
           "departure_minimum_soc": "Below this charge level the car charges at once at full current, then waits for the planned start. 0 switches it off.",
+          "departure_reserve_minutes": "The plan starts this much earlier than calculated, for a charge slower than estimated. The car is then ready up to this much earlier. 0 starts exactly on time.",
           "use_vehicle_timer": "Adds a button to copy one active departure/climate timer from the vehicle integration. It reads the reported timer; it does not switch on the car’s climate control."
         }
       },

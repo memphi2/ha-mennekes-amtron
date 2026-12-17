@@ -31,6 +31,7 @@ from .departure_model import (
     DepartureModel,
 )
 from .departure_step import (
+    MAX_RESERVE_MINUTES,
     MIN_WRITE_INTERVAL,
     keeps_start,
     needs_current,
@@ -59,7 +60,7 @@ _TRAIL_LIMIT = 2048
 _SCOPE = re.compile(r"[0-9a-f]{64}")
 _INPUT_KEYS = frozenset({
     "vehicle", "scope", "capacity_kwh", "phases", "soc_percent", "soc_observed_at",
-    "minimum_percent",
+    "minimum_percent", "reserve_minutes",
 })
 _PLAN_KEYS = frozenset({
     "trip", "inputs", "anchor", "session", "planned_start", "plan_paused", "estimated_stop",
@@ -102,7 +103,8 @@ class DepartureInputs:
     ``scope`` names the plug-in Home Assistant confirmed the car for, as the
     service reported it; None means it confirms no car now. Below
     ``minimum_percent`` the car charges at once instead of waiting for the
-    plan's start; zero switches that off.
+    plan's start; zero switches that off. ``reserve_minutes`` starts the
+    plan that much earlier, for a charge slower than estimated.
     """
 
     vehicle: str
@@ -112,9 +114,17 @@ class DepartureInputs:
     soc_percent: float | None = None
     soc_observed_at: datetime | None = None
     minimum_percent: float = 0.0
+    reserve_minutes: float = 0.0
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "minimum_percent", percentage(self.minimum_percent))
+        reserve = self.reserve_minutes
+        if (
+            isinstance(reserve, bool) or not isinstance(reserve, (int, float))
+            or not 0 <= reserve <= MAX_RESERVE_MINUTES
+        ):
+            raise ValueError("invalid departure reserve")
+        object.__setattr__(self, "reserve_minutes", float(reserve))
         if not isinstance(self.vehicle, str) or not 1 <= len(self.vehicle) <= 512:
             raise ValueError("invalid departure vehicle")
         if self.scope is not None and (not isinstance(self.scope, str) or _SCOPE.fullmatch(self.scope) is None):
@@ -138,13 +148,14 @@ class DepartureInputs:
 
     @classmethod
     def restore(cls, raw: object) -> DepartureInputs:
-        if not isinstance(raw, dict) or raw.keys() != _INPUT_KEYS:
+        # A plan saved by 1.0.3 or earlier has no reserve: it plans with none.
+        if not isinstance(raw, dict) or raw.keys() - {"reserve_minutes"} != _INPUT_KEYS - {"reserve_minutes"}:
             raise ValueError("invalid departure input fields")
         observed = raw["soc_observed_at"]
         return cls(
             raw["vehicle"], raw["scope"], raw["capacity_kwh"], raw["phases"],
             raw["soc_percent"], None if observed is None else instant(observed),
-            raw["minimum_percent"],
+            raw["minimum_percent"], raw.get("reserve_minutes", 0.0),
         )
 
     def snapshot(self) -> dict[str, Any]:
@@ -154,6 +165,7 @@ class DepartureInputs:
             "soc_percent": self.soc_percent,
             "soc_observed_at": None if self.soc_observed_at is None else self.soc_observed_at.isoformat(),
             "minimum_percent": self.minimum_percent,
+            "reserve_minutes": self.reserve_minutes,
         }
 
     @property
@@ -835,6 +847,7 @@ class DepartureController:
             now=s.now, deadline=deadline, soc_percent=soc, target_percent=s.target_percent,
             capacity_kwh=capacity, phases=phases, max_current_a=s.max_current_a,
             efficiency=efficiency, full_power_kw=power,
+            reserve=timedelta(minutes=self.inputs.reserve_minutes if self.inputs is not None else 0.0),
         )
         self.forecast = self._forecast_for(plan, s, deadline, soc, efficiency, power)
         minimum = self.inputs.minimum_percent if self.inputs is not None else 0.0

@@ -137,6 +137,14 @@ def test_the_trip_and_car_are_handed_over_once_and_the_service_state_is_shown(mo
         observer._options["departure_minimum_soc"] = 30
         await observer._evaluate()
         assert service.inputs[-1] == DepartureInputs(CAR, SCOPE, 80.0, None, 20.0, REPORTED, 30.0)
+        # So is the reserve; one out of bounds counts as none.
+        observer._options["departure_reserve_minutes"] = 45
+        await observer._evaluate()
+        assert service.inputs[-1] == DepartureInputs(CAR, SCOPE, 80.0, None, 20.0, REPORTED, 30.0, 45.0)
+        observer._options["departure_reserve_minutes"] = 500
+        await observer._evaluate()
+        assert service.inputs[-1].reserve_minutes == 0.0
+        del observer._options["departure_reserve_minutes"]
         start = NOW + timedelta(hours=5)
         forecast = {"finish_at": deadline.isoformat(), "level_at_departure": 80, "efficiency": 0.88, "full_power_kw": 10.6}
         service.state = {
@@ -147,7 +155,7 @@ def test_the_trip_and_car_are_handed_over_once_and_the_service_state_is_shown(mo
         assert (observer.status, observer.planned_start) == ("paused_until_start", start)
         assert observer.forecast == DepartureForecast(deadline, 80.0, 0.88, 10.6)
         # Nothing changed: nothing is sent again.
-        assert (len(service.trips), len(service.inputs)) == (1, 2)
+        assert (len(service.trips), len(service.inputs)) == (1, 4)
     asyncio.run(run())
 
 

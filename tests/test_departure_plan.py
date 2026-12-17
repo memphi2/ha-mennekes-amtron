@@ -49,6 +49,8 @@ def inputs(**changes) -> DepartureInputs:
     values = {
         "vehicle": CAR, "scope": SCOPE, "capacity_kwh": 60.0, "phases": None,
         "soc_percent": 50.0, "soc_observed_at": NOW - timedelta(minutes=10),
+        # Lets a two-hour trip start at once.
+        "reserve_minutes": 30.0,
     }
     return DepartureInputs(**{**values, **changes})
 
@@ -110,9 +112,16 @@ def test_inputs_round_trip_and_digest_changes_with_any_field():
     assert restored.digest == given.digest
     assert restored.soc_observed_at.tzinfo is UTC
     assert inputs(capacity_kwh=61).digest != given.digest
+    assert inputs(reserve_minutes=31).digest != given.digest
+    # A plan saved by 1.0.3 or earlier has no reserve: it plans with none.
+    older = {key: value for key, value in given.snapshot().items() if key != "reserve_minutes"}
+    assert DepartureInputs.restore(older).reserve_minutes == 0.0
+    with pytest.raises(ValueError, match="fields"):
+        DepartureInputs.restore({**given.snapshot(), "unknown": 1})
     assert DepartureInputs(CAR).snapshot() == {
         "vehicle": CAR, "scope": None, "capacity_kwh": None, "phases": None,
         "soc_percent": None, "soc_observed_at": None, "minimum_percent": 0.0,
+        "reserve_minutes": 0.0,
     }
 
 
@@ -126,6 +135,8 @@ def test_inputs_round_trip_and_digest_changes_with_any_field():
     ({"soc_observed_at": NOW.replace(tzinfo=None)}, "timezone"),
     ({"soc_observed_at": "2026-11-13T22:00:00+00:00"}, "timezone"),
     ({"minimum_percent": 101}, "percentage"), ({"minimum_percent": None}, "percentage"),
+    ({"reserve_minutes": -1}, "reserve"), ({"reserve_minutes": 121}, "reserve"),
+    ({"reserve_minutes": True}, "reserve"), ({"reserve_minutes": "30"}, "reserve"),
 ])
 def test_inputs_reject_anything_out_of_bounds(change, message):
     with pytest.raises(ValueError, match=message):

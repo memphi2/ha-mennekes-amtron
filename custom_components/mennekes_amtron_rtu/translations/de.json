@@ -1288,6 +1288,7 @@
           "use_calendar": "Kalender verwenden",
           "use_departure_entity": "Entität für Abfahrtszeit verwenden",
           "departure_minimum_soc": "Mindestladestand (%)",
+          "departure_reserve_minutes": "Reserve vor dem Start (min)",
           "use_vehicle_timer": "Abfahrtszeiten des Fahrzeugs verwenden"
         },
         "description": "Profil: **{vehicle}**.\n\nDatum und Uhrzeit lassen sich immer manuell eingeben. Aktiviere nur gewünschte Zusatzquellen; deren Einstellungen folgen anschließend. Ein aktiver Plan kann eine manuelle Pause aufheben, um das Abfahrtsziel zu erreichen.",
@@ -1296,6 +1297,7 @@
           "use_calendar": "Ergänzt einen Button zum Übernehmen des nächsten passenden Kalendereintrags. Jeder Druck wählt eine Fahrt; für zeitgesteuerte Kalenderübernahmen kannst du die mitgelieferte Blaupause nutzen.",
           "use_departure_entity": "Übernimmt ein neues Datum mit Uhrzeit in der Zukunft automatisch aus der gewählten Entität. Manuelle Auswahl bleibt möglich; ein neuer zukünftiger Zeitstempel dieser Quelle kann sie ersetzen.",
           "departure_minimum_soc": "Unter diesem Ladestand lädt das Auto sofort mit vollem Strom und wartet danach auf den geplanten Start. 0 schaltet das aus.",
+          "departure_reserve_minutes": "Der Plan startet um so viel früher als berechnet, falls das Laden langsamer ist als geschätzt. Das Auto ist dann bis zu so viel früher fertig. 0 startet genau rechtzeitig.",
           "use_vehicle_timer": "Ergänzt einen Button zum Übernehmen eines aktiven Abfahrts-/Klimatimers aus der Fahrzeugintegration. Er liest den gemeldeten Timer; die Klimaanlage des Autos schaltet er nicht ein."
         }
       },

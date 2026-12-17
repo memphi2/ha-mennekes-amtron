@@ -138,9 +138,9 @@ The planner uses the current vehicle SoC, remaining time, usable capacity,
 known wallbox limits and phase information. It works in three steps:
 
 1. **Wait.** Charging stays paused until the energy still needed takes the
-   remaining time at full current, plus a **30-minute reserve** for a charge
-   slower than estimated. The `planned_start` attribute of **Charging wait
-   reason** shows that time.
+   remaining time at full current, plus the
+   [reserve](#reserve-before-the-start) you set, none by default. The
+   `planned_start` attribute of **Charging wait reason** shows that time.
 2. **Full current.** Charging runs at the **Charging current limit** you set,
    or at the wallbox's maximum current without a limit. Step 1 plans with the
    same current, so a lower limit starts earlier. Changing the limit replans
@@ -170,6 +170,16 @@ target, not extra, and **0** switches it off. It applies per
 The current still changes at most every five minutes, so charging can run a
 little past the level. A car whose charge level drops below it again while it
 waits charges back up to it.
+
+### Reserve before the start
+
+Without a reserve the plan starts just in time for the estimated charging
+power. A car that charges slower than estimated, e.g. in the cold, then
+reaches the target late. Set **Reserve before the start (min)** in the
+departure planning options, from 0 to 120 minutes, to start that much
+earlier. The plan uses the extra time up at 6 A at the end where it can; with
+6 A as the limit the car is ready up to that much earlier and stops at the
+target. It applies per [vehicle profile](vehicle-setup.md).
 
 Each SoC report recalculates this. A charge that is faster than estimated never
 pauses again once it has started; it reaches the 6 A step sooner. A slower one
@@ -209,8 +219,8 @@ The planner assumes 230 V per phase and initially 90% transfer efficiency.
 The wallbox reports the car's phases only while it draws current. The plan
 therefore remembers each vehicle profile's phases from its
 last charge. A car never seen charging is planned with three phases. A one-phase
-car then starts later than it should; its first charge corrects that from the
-reserve, and every later trip plans with one phase.
+car then starts later than it should and, without a reserve, reaches the
+target late on that first trip; every later trip plans with one phase.
 Car limits, missing or delayed SoC reports, unknown vehicle power, the 6 A
 minimum, the wallbox's configured transition delay and HA outages can make
 the exact target time impossible. Missing SoC or capacity data leaves the
@@ -249,7 +259,7 @@ service's plan; you set, change and clear the trip there as described above.
   so it stays valid when the maximum current changes. With a **Charging
   current limit** below the wallbox maximum it meters nothing: what the car
   draws then says nothing about the most it can take. A car that draws less than the wallbox offers therefore
-  gets an earlier start, and the 30-minute reserve stays for the unexpected.
+  gets an earlier start, and a reserve you set stays for the unexpected.
   Initially it uses the offered current and known phases. After at least two
   minutes of valid metered delivery at full offered current, a lower observed
   power updates the estimate immediately; increases are smoothed. For example,

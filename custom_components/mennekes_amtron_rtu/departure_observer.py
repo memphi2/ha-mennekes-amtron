@@ -25,12 +25,14 @@ from .departure_const import (
     CONF_DEPARTURE_CAPACITY_KWH,
     CONF_DEPARTURE_ENTITY,
     CONF_DEPARTURE_MINIMUM_SOC,
+    CONF_DEPARTURE_RESERVE_MINUTES,
 )
 from .device.charging_plan import usable_capacity
 from .device.client_errors import AmtronBusError
 from .device.departure_plan import DepartureForecast, DepartureInputs
 from .device.departure_step import (
     minimum_level,
+    reserve_minutes,
 )
 from .device.departure_trip import DepartureTrip, matches_departure_source
 from .device.enums import EvseState
@@ -333,6 +335,10 @@ class DepartureObserver:
         """The level below which the car charges at once; zero is off."""
         return minimum_level(self._options.get(CONF_DEPARTURE_MINIMUM_SOC))
 
+    def _reserve(self) -> float:
+        """Minutes the plan starts earlier, for a charge slower than estimated."""
+        return reserve_minutes(self._options.get(CONF_DEPARTURE_RESERVE_MINUTES))
+
     def _phases(self) -> int:
         data = self._runtime.coordinator.current_data()
         car = car_phases(data.fresh)
@@ -431,7 +437,7 @@ class DepartureObserver:
             self._capacity(), self._known_phases,
             reading[0] if reading is not None else None,
             reading[1] if reading is not None else None,
-            self._minimum(),
+            self._minimum(), self._reserve(),
         )
 
     def _set_status(self, status: str) -> None:

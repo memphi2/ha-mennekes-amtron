@@ -92,6 +92,7 @@ from .departure_const import (
     CONF_DEPARTURE_CAPACITY_KWH,
     CONF_DEPARTURE_ENTITY,
     CONF_DEPARTURE_MINIMUM_SOC,
+    CONF_DEPARTURE_RESERVE_MINUTES,
     CONF_DEPARTURE_TIMER1_DAYS,
     CONF_DEPARTURE_TIMER2_DAYS,
     CONF_DEPARTURE_VEHICLE_TIME_ZONE,
@@ -108,6 +109,7 @@ from .device.const import (
     SUPPORTED_BAUDRATES,
     SUPPORTED_FRAMES,
 )
+from .device.departure_step import MAX_RESERVE_MINUTES
 from .vehicle_soc_const import (
     CONF_VEHICLE_CHARGE_LIMIT_ENTITY,
     CONF_VEHICLE_SOC_ENTITY,
@@ -410,6 +412,15 @@ def departure_configure_schema(
             ): NumberSelector(
                 NumberSelectorConfig(
                     min=0, max=100, step=1, unit_of_measurement="%",
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
+            probatio.Required(
+                CONF_DEPARTURE_RESERVE_MINUTES,
+                default=current.get(CONF_DEPARTURE_RESERVE_MINUTES, 0),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=0, max=MAX_RESERVE_MINUTES, step=5, unit_of_measurement="min",
                     mode=NumberSelectorMode.BOX,
                 )
             ),

@@ -12,9 +12,8 @@ MAX_CAPACITY_KWH = 250.0
 NOMINAL_VOLTAGE_V = 230.0
 # Replanning from each fresh SoC report compensates for this initial estimate.
 DEFAULT_BATTERY_EFFICIENCY = 0.9
-# Time a late start keeps for a charge slower than estimated; the minimum
-# current at the end uses up what is left of it.
-START_RESERVE = timedelta(minutes=30)
+# The longest reserve a car's planning may ask for.
+MAX_RESERVE = timedelta(hours=2)
 # Match the observer's five-minute write floor: do not send a full-current
 # pulse that would cross the finishing boundary before it can be reduced.
 FINISHING_WINDOW_HOURS = 5 / 60
@@ -51,11 +50,13 @@ def plan_current(
     *, now: datetime, deadline: datetime, soc_percent: float,
     target_percent: float, capacity_kwh: float, phases: int,
     max_current_a: float, efficiency: float = DEFAULT_BATTERY_EFFICIENCY,
-    full_power_kw: float | None = None,
+    full_power_kw: float | None = None, reserve: timedelta = timedelta(0),
 ) -> ChargePlan:
     """Start late at full current and land on the target at departure.
 
-    The start leaves a reserve for a slower charge than estimated. Charging
+    A ``reserve`` starts that much earlier, for a charge slower than
+    estimated; the minimum current at the end uses up what is left of it,
+    and where the current cannot go lower the car is ready earlier. Charging
     stays at full current until the finishing boundary enters the next
     five-minute control window. An intermediate current then approaches the
     minimum without a full-current overshoot. Each fresh SoC report
@@ -79,6 +80,7 @@ def plan_current(
         or max_current_a < CHARGING_CURRENT_MINIMUM
         or not 0 < efficiency <= 1
         or (full_power_kw is not None and not (math.isfinite(full_power_kw) and full_power_kw > 0))
+        or not timedelta(0) <= reserve <= MAX_RESERVE
     ):
         raise ValueError("invalid charge-plan input")
     required = max(0.0, (target_percent - soc_percent) * capacity_kwh / 100)
@@ -98,7 +100,7 @@ def plan_current(
         return ChargePlan(max_current_a, "unreachable", full_hours=full_hours)
     minimum_power = min(CHARGING_CURRENT_MINIMUM * kw_per_amp, full_power)
     minimum_hours = required / minimum_power
-    start_at = deadline - min(timedelta(hours=minimum_hours), timedelta(hours=full_hours) + START_RESERVE)
+    start_at = deadline - timedelta(hours=full_hours) - reserve
     if minimum_hours <= hours + _TIME_TOLERANCE_HOURS:
         return ChargePlan(CHARGING_CURRENT_MINIMUM, "finishing", start_at, full_hours)
     # Consume only the energy above the minimum-current trajectory in the

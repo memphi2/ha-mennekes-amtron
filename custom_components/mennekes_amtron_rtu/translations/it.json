@@ -1288,6 +1288,7 @@
           "use_calendar": "Usa un calendario",
           "use_departure_entity": "Usa un’entità per l’orario di partenza",
           "departure_minimum_soc": "Livello di carica minimo (%)",
+          "departure_reserve_minutes": "Riserva prima dell’avvio (min)",
           "use_vehicle_timer": "Usa gli orari di partenza del veicolo"
         },
         "description": "Profilo: **{vehicle}**.\n\nData e ora restano sempre inseribili manualmente. Attiva solo le fonti aggiuntive desiderate; seguiranno le relative impostazioni. Un piano attivo può annullare una pausa manuale per raggiungere l’obiettivo di partenza.",
@@ -1296,6 +1297,7 @@
           "use_calendar": "Aggiunge un pulsante per copiare il prossimo evento corrispondente. Ogni pressione sceglie un viaggio; usa il blueprint fornito per importazioni pianificate.",
           "use_departure_entity": "Adotta automaticamente una nuova data e ora future dall’entità scelta. La selezione manuale resta possibile; un nuovo orario futuro di questa fonte può sostituirla.",
           "departure_minimum_soc": "Sotto questo livello l’auto si ricarica subito a piena corrente, poi attende l’avvio pianificato. 0 disattiva la funzione.",
+          "departure_reserve_minutes": "Il piano parte con questo anticipo rispetto al calcolo, nel caso la ricarica sia più lenta del previsto. L’auto è poi pronta fino a questo anticipo. 0 parte esattamente in tempo.",
           "use_vehicle_timer": "Aggiunge un pulsante per copiare un timer attivo di partenza/climatizzazione dall’integrazione del veicolo. Legge il timer riportato; non accende il climatizzatore."
         }
       },
