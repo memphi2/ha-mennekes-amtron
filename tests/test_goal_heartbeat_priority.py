@@ -78,6 +78,10 @@ def test_goal_stop_still_checks_identity_before_a_needed_write():
             assert harness.transport.reads == [
                 (R.EVSE_STATE.address, R.EVSE_STATE.count),
                 (R.CHARGING_CURRENT_EMS.address, R.CHARGING_CURRENT_EMS.count),
+                # The stop looks at the car and the release on the plain path,
+                # reads only; the write itself waits for the identity check.
+                (R.EVSE_STATE.address, R.EVSE_STATE.count),
+                (R.CHARGING_RELEASE.address, R.CHARGING_RELEASE.count),
                 (R.SERIAL_NUMBER.address, R.SERIAL_NUMBER.count),
             ]
             assert not client.identity_verified
