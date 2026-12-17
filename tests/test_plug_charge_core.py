@@ -201,6 +201,25 @@ def test_a_release_switched_off_by_hand_stops_only_this_connection():
     asyncio.run(run())
 
 
+def test_a_restart_of_home_assistant_keeps_a_release_switched_off_by_hand():
+    async def run():
+        h = Harness()
+        control = await h.connect()
+        await control.async_configure_plug_charge(True, policy=POLICY)
+        control.charging_release_requested = False
+        # Home Assistant sends the configuration again at every start, and a
+        # new one when a vehicle profile was edited.
+        await control.async_configure_plug_charge(True, policy=POLICY)
+        assert control.charging_release_requested is False
+        await control.async_configure_plug_charge(True, policy="b" * 64)
+        assert control.charging_release_requested is False
+        # The unplug still ends it.
+        unplugged(control)
+        assert control.charging_release_requested is None
+        await control.async_shutdown()
+    asyncio.run(run())
+
+
 def test_enabling_plug_and_charge_forgets_an_old_release_stop():
     async def run():
         h = Harness()
