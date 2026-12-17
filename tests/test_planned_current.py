@@ -171,11 +171,16 @@ def test_a_cap_that_has_to_wait_keeps_the_chosen_current_too(tmp_path):
     asyncio.run(run())
 
 
-def test_a_restart_keeps_the_chosen_current_apart_from_the_plans(tmp_path):
+@pytest.mark.parametrize("chosen", [16, 0])
+def test_a_restart_keeps_the_chosen_current_apart_from_the_plans(tmp_path, chosen):
     async def run():
         async with runtime.guest_service(tmp_path) as (service, transport, clock):
             serial = service.identity.serial_number
-            await service.command({"command": "set_current", "value": 16, "expected_serial_number": serial})
+            await service.command({
+                "command": "set_current", "value": chosen, "expected_serial_number": serial,
+                # 0: no limit, the maximum.
+                **({"allow_unlimited": True} if not chosen else {}),
+            })
             clock[0] += 1000
             await hand_over(service, hours=2)
             await plan_current(service, 8.0)
@@ -187,13 +192,19 @@ def test_a_restart_keeps_the_chosen_current_apart_from_the_plans(tmp_path):
             assert service.control.writes.line_planned
             clock[0] += 1000
             await service.command({"command": "pause", "expected_serial_number": serial})
-            assert service.control.charging_setpoint == 16
+            assert service.control.charging_setpoint == chosen
             assert service.control.chosen_charging_current == 16
+            clock[0] += 1000
+            await service.command({"command": "resume", "expected_serial_number": serial})
+            # 0 lets the wallbox take its own maximum.
+            assert runtime.current_writes(transport)[-1] == chosen
+            clock[0] += 1000
+            await service.command({"command": "pause", "expected_serial_number": serial})
             bank = transport.bank
         # A pause on the line is nobody's current.
         async with runtime.guest_service(tmp_path, bank=bank) as (service, _transport, _clock):
             assert not service.control.writes.line_planned
-            assert service.control.charging_setpoint == 16
+            assert service.control.charging_setpoint == chosen
 
     asyncio.run(run())
 
