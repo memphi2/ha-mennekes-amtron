@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 from custom_components.mennekes_amtron_rtu.vehicle_soc import VehicleSocObserver
 from custom_components.mennekes_amtron_rtu.vehicle_targets import (
@@ -358,6 +360,84 @@ def test_only_a_value_picked_by_hand_at_the_top_follows_the_limit(tmp_path):
             assert control.soc_goal.chosen_percent == 95
             await first.async_stop()
         finally:
+            await hass.async_stop()
+
+    asyncio.run(run())
+
+
+def _level(hass, value):
+    hass.states.async_set("sensor.first", str(value), {"unit_of_measurement": "%"})
+
+
+@pytest.mark.parametrize("case", [
+    "away", "plugged_in_again", "full_again", "same_plug_in", "plug_unknown",
+    "service_away", "level_old", "at_the_limit", "pause_end_retried",
+])
+def test_a_reach_counts_only_for_its_plug_in(tmp_path, caplog, monkeypatch, case):
+    caplog.set_level("INFO")
+
+    async def run():
+        hass = HomeAssistant(str(tmp_path))
+        hass.config.config_dir = str(tmp_path)
+        control, coordinator = Control(), Coordinator()
+        _level(hass, 50)
+        hass.states.async_set("number.limit", "90", {"unit_of_measurement": "%"})
+        observer = VehicleSocObserver(hass, control, coordinator, "sensor.first", "number.limit")
+
+        async def update(**changes):
+            coordinator.update(**changes)
+            await hass.async_block_till_done()
+
+        try:
+            await observer.async_start()
+            coordinator.plug(True, dt_util.utcnow().timestamp())
+            limit = case == "at_the_limit"
+            await observer.async_set_target(90 if limit else 80)
+            _level(hass, 90 if limit else 85)
+            await hass.async_block_till_done()
+            assert control.soc_goal.status == "reached"
+            assert control.soc_goal.stop_requested is not limit
+            if case == "pause_end_retried":
+                control.async_end_soc_stop_pause.side_effect = [OSError("bus"), None]
+            if case == "plug_unknown":
+                coordinator.plug(None)
+            elif case != "same_plug_in":
+                coordinator.plug(False)
+                await hass.async_block_till_done()
+                if case in ("plugged_in_again", "full_again"):
+                    coordinator.plug(True, dt_util.utcnow().timestamp())
+            if case == "full_again":
+                # Reported at this plug-in: the reach is this plug-in's now.
+                _level(hass, 82)
+                await update()
+            _level(hass, 40)
+            if case == "level_old":
+                # Reported more than 15 minutes ago: it judges nothing.
+                now = dt_util.utcnow()
+                monkeypatch.setattr(dt_util, "utcnow", lambda: now + timedelta(minutes=16))
+            await update(available=case != "service_away")
+            released = case not in ("full_again", "same_plug_in", "plug_unknown", "service_away", "level_old")
+            assert control.soc_goal.status == ("active" if released else "reached")
+            assert control.async_end_soc_stop_pause.await_count == (released and not limit)
+            assert ("reached target released (the car reports 40% after an unplug)" in caplog.text) is released
+            if case in ("service_away", "level_old"):
+                monkeypatch.undo()
+                await update()
+                assert control.soc_goal.status == "active"
+            if case == "pause_end_retried":
+                await update()
+                assert control.async_end_soc_stop_pause.await_count == 2
+                await update()
+                assert control.async_end_soc_stop_pause.await_count == 2
+            if case == "plugged_in_again":
+                # A reach at this plug-in holds, even if the level falls.
+                _level(hass, 85)
+                await update()
+                _level(hass, 70)
+                await update()
+                assert control.soc_goal.status == "reached"
+        finally:
+            await observer.async_stop()
             await hass.async_stop()
 
     asyncio.run(run())

@@ -381,7 +381,6 @@ class DepartureController:
         # after a restart or a lasting bus gap.
         self._session: SessionMark | None = None
         self._bound_scope: str | None = None
-        self._reached_target: float | None = None
         self._last_write_at: float | None = None
         self._command_submitted = False
         self._resume_submitted = False
@@ -545,7 +544,7 @@ class DepartureController:
                             or expected_revision != self.choice_revision):
                         raise DeviceError("soc_goal_source_changed")
                 self.trip = candidate
-                self._reached_target = self.planned_start = None
+                self.planned_start = None
                 self.estimated_stop = False
             self.editor = editor
             self.edit_revision = secrets.token_hex(16)
@@ -642,7 +641,7 @@ class DepartureController:
                 # The guest is gone, and nobody set a time since the car this
                 # one belonged to was withdrawn: no other car inherits it.
                 self.trip = DepartureTrip()
-                self._reached_target = self.planned_start = None
+                self.planned_start = None
                 self.estimated_stop = self.withdrawn = False
                 self.edit_revision = secrets.token_hex(16)
                 await self._save()
@@ -773,7 +772,6 @@ class DepartureController:
             if s.present is False and trip.finished is not None:
                 # The car has left: how its trip ended is no longer news.
                 trip.dismiss()
-                self._reached_target = None
             if trip.finished != "reached":
                 # Without a trip the plan's pause has nothing left to wait
                 # for. At a reached target it holds until the car leaves.
@@ -789,17 +787,12 @@ class DepartureController:
             return
         self._resolve_anchor(s)
         self._estimate = self._project(s)
-        if trip.finished == "reached":
-            if self._reached_target is None:
-                self._reached_target = s.target_percent
-            if self._target_raised(s):
-                # A higher target plans the trip again. A charge level that
-                # falls before departure, e.g. from preconditioning, does not.
-                self.trip = DepartureTrip()
-                self.trip.set(deadline, trip.source)
-                self._reached_target = self.planned_start = None
-                await self._evaluate(s)
-                return
+        if trip.finished == "reached" and self._target_open(s):
+            self.trip = DepartureTrip()
+            self.trip.set(deadline, trip.source)
+            self.planned_start = None
+            await self._evaluate(s)
+            return
         if trip.finished is not None:
             self._set_status(trip.finished, s.now)
             return
@@ -920,14 +913,19 @@ class DepartureController:
         gained = max(0.0, s.total_kwh - anchor.meter_kwh) * self.model.efficiency(inputs.vehicle)
         return min(100.0, anchor.percent + gained / inputs.capacity_kwh * 100)
 
-    def _target_raised(self, s: DepartureSample) -> bool:
-        if (
-            s.goal_status != "active" or self._reached_target is None
-            or s.target_percent <= self._reached_target or s.energy_reached
-        ):
+    def _target_open(self, s: DepartureSample) -> bool:
+        """Whether a trip that ended as reached has a target to charge for again.
+
+        Only a target that no longer counts as reached does, while the car is
+        more than a point below it: a raised one, one set anew, one reached at
+        an earlier plug-in, or a reached energy target that was cleared. A
+        charge level that falls before departure, e.g. from preconditioning,
+        keeps a reached target reached and plans nothing.
+        """
+        if s.goal_status != "active" or s.energy_reached:
             return False
         level = self._estimate if self._estimate is not None else (self.anchor.percent if self.anchor else None)
-        return level is not None and level < s.target_percent
+        return level is not None and level < s.target_percent - SOC_HYSTERESIS
 
     async def _finish(self, reason: str, s: DepartureSample, *, clear_deadline: bool = False) -> None:
         candidate = DepartureTrip.restore(self.trip.snapshot())
@@ -936,7 +934,6 @@ class DepartureController:
         self.trip = candidate
         self.planned_start = None
         self.estimated_stop = False
-        self._reached_target = s.target_percent if reason == "reached" else None
         self._set_status(reason, s.now)
 
     async def _cancel_outdated(self, current: float | None) -> None:

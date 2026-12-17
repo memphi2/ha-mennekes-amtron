@@ -9,7 +9,7 @@ from contextlib import suppress
 from copy import copy
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from homeassistant.core import (
     CALLBACK_TYPE,
@@ -37,6 +37,8 @@ from .model_store import PendingSaves
 from .vehicle_sources import VehicleTelemetry, VehicleTelemetrySource
 
 if TYPE_CHECKING:
+    from collections.abc import Coroutine
+
     from .coordinator import ServiceCoordinator
     from .vehicle_binding import VehicleBinding
     from .vehicle_targets import VehicleTargetMemory
@@ -200,6 +202,11 @@ class VehicleSocObserver:
         # While another car may be plugged in, this car's data has no say.
         self._binding = binding
         self._rest_task: asyncio.Task[None] | None = None
+        # The wallbox was empty since: a reached target may be an earlier
+        # plug-in's, judged again on what the car reports.
+        self._earlier_reach = False
+        # A released reach whose stop pause is still to be ended.
+        self._pause_owed = False
         # Record targets only after a remembered one had its chance: binding
         # a new vehicle source resets the goal before it can be restored.
         self._remembering = False
@@ -355,6 +362,7 @@ class VehicleSocObserver:
         if self._resting():
             # The binding announced an unconfirmed car before this start.
             self._binding_changed()
+        self._follow_wallbox()
 
     @callback
     def _coordinator_updated(self) -> None:
@@ -368,6 +376,51 @@ class VehicleSocObserver:
             self._queue_current()
         self._ensure_task()
         self._remember_target()
+        self._follow_wallbox()
+
+    @callback
+    def _follow_wallbox(self) -> None:
+        """Judge a target reached at an earlier plug-in on the car's current level.
+
+        A reach belongs to its connection. Once the wallbox was empty, a
+        current level below the target releases it, so the car charges at the
+        next plug-in; an older level changes nothing, as everywhere else. The
+        reach counts for that plug-in again once the car reports a level at or
+        above the target while plugged in.
+        """
+        if self._stopping or self.source is None or not self._coordinator.last_update_success:
+            return
+        meter = self._coordinator.current_data().charge_meter
+        present = meter["present"] if meter is not None else None
+        if present is False:
+            self._earlier_reach = True
+        if self._pause_owed:
+            self._start_rest(self._async_end_owed_pause())
+            return
+        if not self._earlier_reach or present is None or self._resting():
+            return
+        goal = self._control.soc_goal
+        if goal.source != self.source or goal.status != "reached":
+            if present:
+                # Not reached when the car came: a reach from now on is this plug-in's.
+                self._earlier_reach = False
+            return
+        current = self._current()
+        level = current.judged
+        if level is None:
+            return
+        if level < goal.target_percent:
+            self._start_rest(self._async_release_reached(earlier=level))
+            return
+        reported, plugged_at = current.soc_reported, meter["plugged_at"] if meter is not None else None
+        if present and reported is not None and plugged_at is not None and reported.timestamp() >= plugged_at:
+            self._earlier_reach = False
+
+    def _start_rest(self, work: Coroutine[Any, Any, None]) -> None:
+        if self._rest_task is None or self._rest_task.done():
+            self._rest_task = self._hass.async_create_task(work, "amtron_vehicle_rest", eager_start=False)
+        else:
+            work.close()
 
     @callback
     def _binding_changed(self) -> None:
@@ -377,18 +430,17 @@ class VehicleSocObserver:
             # The car confirmed: its current data applies again.
             self._last_sent = None
             self._queue_current()
-        elif self._rest_task is None or self._rest_task.done():
-            self._rest_task = self._hass.async_create_task(
-                self._async_release_reached(), "amtron_vehicle_rest", eager_start=False,
-            )
+        else:
+            self._start_rest(self._async_release_reached())
 
-    async def _async_release_reached(self) -> None:
-        """Let a reached target not stop a car that may be another one.
+    async def _async_release_reached(self, *, earlier: float | None = None) -> None:
+        """Let a reached target not stop a car that may be another one, or that reports less.
 
-        Setting the same target again without a charge level ends the reach;
-        the stop pause it wrote ends too, unless a current was set since, a
-        pause by hand included. The target is reached again once the
-        confirmed car reports its charge level.
+        Setting the same target again ends the reach, judged on the level of
+        a confirmed car; the stop pause it wrote ends too, unless a current
+        was set since, a pause by hand included. The target is reached again
+        once the confirmed car reports a level at or above it. ``earlier``:
+        the level below the target that a car reported after an unplug.
         """
         goal = self._control.soc_goal
         if self.source is None or goal.source != self.source or goal.status != "reached":
@@ -397,12 +449,30 @@ class VehicleSocObserver:
         try:
             # The chosen value again, which a pressing limit leaves in place.
             await self.async_set_target(goal.chosen_percent, automatic=True)
-            if stopped:
-                await self._control.async_end_soc_stop_pause()
         except (HomeAssistantError, DeviceError, AmtronBusError, OSError) as err:
             _LOGGER.debug("Reached charge target not released: %s", err)
             return
-        _LOGGER.info("Vehicle charge target: reached target released, the car at the wallbox is not confirmed")
+        if earlier is None:
+            _LOGGER.info("Vehicle charge target: reached target released, the car at the wallbox is not confirmed")
+        else:
+            _LOGGER.info(
+                "Vehicle charge target: reached target released (the car reports %.0f%% after an unplug)", earlier,
+            )
+        if stopped:
+            self._pause_owed = True
+            await self._async_end_owed_pause()
+
+    async def _async_end_owed_pause(self) -> None:
+        """End the stop pause of a released reach; tried again with the next update.
+
+        Whose pause it is, the service decides: one set since stays.
+        """
+        try:
+            await self._control.async_end_soc_stop_pause()
+        except (HomeAssistantError, DeviceError, AmtronBusError, OSError) as err:
+            _LOGGER.debug("Stop pause of a released charge target not ended: %s", err)
+            return
+        self._pause_owed = False
 
     @callback
     def _source_configured(self) -> None:

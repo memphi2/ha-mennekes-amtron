@@ -473,7 +473,7 @@ def test_a_time_that_passes_without_a_car_leaves_no_message(tmp_path):
     run(go())
 
 
-def test_a_reported_target_finishes_and_only_a_higher_target_plans_again(tmp_path):
+def test_a_reported_target_finishes_and_a_raised_target_plans_again(tmp_path):
     async def go():
         box = Box(tmp_path)
         plan = await box.start()
@@ -481,12 +481,7 @@ def test_a_reported_target_finishes_and_only_a_higher_target_plans_again(tmp_pat
         await plan.tick()
         assert plan.trip.finished == "reached"
         assert plan.status == "reached"
-        cancels = box.cancels
-        box.set(goal_status="active")
-        await plan.tick()
-        assert plan.status == "reached"
-        assert box.cancels == cancels
-        box.set(target_percent=90.0)
+        box.set(target_percent=90.0, goal_status="active")
         box.clock[0] += 300
         await plan.tick()
         assert plan.trip.finished is None
@@ -501,6 +496,41 @@ def test_a_reported_target_finishes_and_only_a_higher_target_plans_again(tmp_pat
         await plan.tick()
         # Without a known charge level a raised target cannot be judged.
         assert plan.trip.finished == "reached"
+    run(go())
+
+
+@pytest.mark.parametrize(("case", "plans"), [
+    ("level_falls", False), ("set_again", True), ("lowered", True), ("energy_cleared", True),
+    ("at_the_target", False), ("level_unknown", False), ("switched_off", False), ("energy_holds", False),
+])
+def test_a_reached_trip_plans_again_once_its_target_no_longer_holds(tmp_path, case, plans):
+    async def go():
+        box = Box(tmp_path)
+        plan = await box.start()
+        box.set(**({"energy_reached": True} if case.startswith("energy") else {"goal_status": "reached"}))
+        await plan.tick()
+        assert plan.trip.finished == "reached"
+        level = {"at_the_target": 79.5, "level_unknown": None}.get(case, 40.0)
+        await plan.set_inputs(inputs(
+            soc_percent=level, soc_observed_at=None if level is None else NOW - timedelta(minutes=1),
+        ))
+        if level is None:
+            plan.anchor = None
+        box.set(**{
+            # Before departure, e.g. from preconditioning: still reached.
+            "level_falls": {},
+            "set_again": {"goal_status": "active"},
+            "lowered": {"goal_status": "active", "target_percent": 70.0},
+            "energy_cleared": {"energy_reached": False},
+            "at_the_target": {"goal_status": "active"},
+            "level_unknown": {"goal_status": "active"},
+            "switched_off": {"goal_status": "disabled", "target_percent": 0.0},
+            "energy_holds": {"goal_status": "active"},
+        }[case])
+        box.clock[0] += 300
+        await plan.tick()
+        assert (plan.trip.finished is None) is plans
+        assert (plan.status == "reached") is not plans
     run(go())
 
 
@@ -877,12 +907,11 @@ def test_a_trip_reached_before_a_restart_plans_again_for_a_higher_target(tmp_pat
         plan = await box.start()
         box.set(goal_status="reached")
         await plan.tick()
-        restarted = Box(tmp_path, target_percent=90.0)
+        restarted = Box(tmp_path, goal_status="reached")
         await restarted.plan.initialize()
         await restarted.plan.tick()
-        # The target in force at the restart counts as the one reached.
         assert restarted.plan.trip.finished == "reached"
-        restarted.set(target_percent=95.0)
+        restarted.set(target_percent=95.0, goal_status="active")
         await restarted.plan.tick()
         assert restarted.plan.trip.finished is None
     run(go())

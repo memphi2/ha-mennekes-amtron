@@ -194,10 +194,12 @@ The optional [calendar and preconditioning blueprints](blueprints.md) select
 one trip and run your chosen vehicle action before departure. The vehicle
 determines whether preconditioning draws grid or battery power; completed
 charging targets still apply. Once the target is reached, the charging plan
-cannot resume another charge. Raising **Vehicle charge
-target** above the car's charge level plans the same trip again. Every target
-change recalculates the plan. **Target time** remains visible until that
-time so the climate blueprint can still run, then clears automatically.
+cannot resume another charge. The same trip is planned again when the target
+no longer counts as reached and the car is below it: after you raise or set
+the target again, clear a reached energy target, or plug in again after the
+car reported less. Every target change recalculates the plan. **Target time**
+remains visible until that time so the climate blueprint can still run, then
+clears automatically.
 **Target time passed** or **Target reached** then stays visible until the car is
 unplugged.
 

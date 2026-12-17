@@ -32,6 +32,15 @@ class Coordinator:
     def __init__(self):
         self.last_update_success = True
         self.listeners = []
+        # What the wallbox reports of the plug: unknown until a test says.
+        self.charge_meter = None
+
+    def current_data(self):
+        return SimpleNamespace(charge_meter=self.charge_meter)
+
+    def plug(self, present, plugged_at=None):
+        self.charge_meter = {"present": present, "plugged_at": plugged_at}
+        self.update()
 
     def async_add_listener(self, listener):
         self.listeners.append(listener)
