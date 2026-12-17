@@ -757,19 +757,21 @@ class DepartureController:
             self._unbind()
             await self._rest(s)
         trip = self.trip
+        if trip.deadline is not None and trip.deadline <= s.now:
+            reason = trip.finished or ("reached" if self.estimated_stop else "late")
+            await self._finish(reason, s, clear_deadline=True)
+            trip = self.trip
         deadline = trip.deadline
         if deadline is None:
+            if s.present is False and trip.finished is not None:
+                # The car has left: how its trip ended is no longer news.
+                trip.dismiss()
+                self._reached_target = None
             if trip.finished != "reached":
                 # Without a trip the plan's pause has nothing left to wait
                 # for. At a reached target it holds until the car leaves.
                 await self._rest(s)
             self._set_status(trip.finished or "disabled", s.now)
-            return
-        if deadline <= s.now:
-            reason = trip.finished or ("reached" if self.estimated_stop else "late")
-            await self._finish(reason, s, clear_deadline=True)
-            if reason != "reached":
-                await self._rest(s)
             return
         if binding != "confirmed":
             await self._cancel_command()

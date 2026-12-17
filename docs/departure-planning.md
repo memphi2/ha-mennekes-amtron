@@ -198,6 +198,9 @@ cannot resume another charge. Raising **Vehicle charge
 target** above the car's charge level plans the same trip again. Every target
 change recalculates the plan. **Target time** remains visible until that
 time so the climate blueprint can still run, then clears automatically.
+**Target time passed** or **Target reached** then stays visible until the car is
+unplugged.
+
 ## Limits and missing data
 
 The planner assumes 230 V per phase and initially 90% transfer efficiency.
