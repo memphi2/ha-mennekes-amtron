@@ -437,6 +437,21 @@ class AmtronControl:
         """Tell the rules that depend on the connection what the plug cycle took in."""
         self._plug_charge.follow(change, data)
         self.unplug_release.follow()
+        if data is not None:
+            self._follow_paused_release(data)
+
+    def _follow_paused_release(self, data: WallboxData) -> None:
+        """Remember a release that went off with a pause, until it is on again."""
+        state = self.write_state
+        release, current = data.get(CHARGING_RELEASE.key), data.get(CHARGING_CURRENT_EMS.key)
+        if release == 1 or state.plug_charge.enabled or state.charging_release_requested is False:
+            # Open again, or closed by the gate or by hand: not the pause's.
+            state.release_closed_by_pause = False
+        elif (
+            release == 0 and state.pause_requested is True and state.plug_cycle.present is True
+            and isinstance(current, (int, float)) and 0 < current < CHARGING_CURRENT_MINIMUM
+        ):
+            state.release_closed_by_pause = True
 
     async def async_sync_plug_charge(self) -> None:
         await self._plug_charge.async_sync()

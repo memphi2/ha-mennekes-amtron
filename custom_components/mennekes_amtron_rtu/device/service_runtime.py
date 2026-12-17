@@ -704,6 +704,7 @@ class ModbusService:
                     guest_permission=original.guest_permission,
                     charging_setpoint=original.charging_setpoint,
                     pause_requested=original.pause_requested,
+                    release_closed_by_pause=original.release_closed_by_pause,
                     charging_release_requested=original.charging_release_requested,
                     energy_goal=EnergyGoal.restore(goal.snapshot()),
                     soc_goal=SocGoal.restore(original.soc_goal.snapshot()),

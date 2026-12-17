@@ -504,8 +504,14 @@ class WritePath:
         except DeviceError:
             return
         if starting:
-            if await self.async_vehicle_absent():
-                # Without a car the wallbox closes nothing with a pause.
+            absent = await self.async_vehicle_absent()
+            if absent and (
+                not self._control.write_state.release_closed_by_pause
+                or self._control.unplug_release.state.owed
+            ):
+                # A pause without a car closes nothing. Closed while the last
+                # car was there, it must not keep the next one from charging,
+                # unless the unplug is to switch the release off anyway.
                 return
             try:
                 held = await self._control._client.async_read_register(CHARGING_CURRENT_EMS)
@@ -515,7 +521,7 @@ class WritePath:
                 # Only a release the pause closed is opened ahead of the
                 # current; above the pause current it would start the charge.
                 return
-            if (remaining := self._control._mode_change_remaining()) > 0:
+            if not absent and (remaining := self._control._mode_change_remaining()) > 0:
                 raise AmtronRateLimitedError("state_change", remaining)
             self._control._client.check_write_interval(
                 CHARGING_CURRENT_EMS, min_interval=MIN_CURRENT_WRITE_INTERVAL_SECONDS,

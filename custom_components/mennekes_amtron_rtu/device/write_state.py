@@ -30,6 +30,9 @@ class WriteState:
     charging_setpoint: float | None = None
     charging_release_requested: bool | None = None
     pause_requested: bool | None = None
+    # The wallbox closed the release with a pause while a car was plugged in.
+    # It stays closed after the unplug, so the end of the pause opens it again.
+    release_closed_by_pause: bool = False
     current_write_generation: int = 0
     command_intent_generation: int = 0
     energy_goal_generation: int = 0
