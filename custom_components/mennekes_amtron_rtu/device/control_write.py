@@ -90,6 +90,9 @@ class WritePath:
         # The current on the line is a planner's, not one somebody chose. A
         # flag and no value: the wallbox reads a current back as a float32.
         self.line_planned = False
+        # A current chosen while the write interval held it back: newer than
+        # the one on the line, so a pause in between keeps it to resume with.
+        self.choice_waiting = False
 
     async def async_current_evse_state(
         self, error_key: str, *, read: LockedRegisterReader | None = None,
@@ -283,15 +286,16 @@ class WritePath:
             return
         else:
             self._control.charging_setpoint = value
-            self.line_planned = False
+            self.line_planned = self.choice_waiting = False
 
     def _remember_pause_setpoint(
         self, previous: float | None, preserve_setpoint: bool
     ) -> None:
         """Retain the confirmed current even when the pause acknowledgement is lost."""
 
-        if self.line_planned and self._control.charging_setpoint is not None:
-            # The current on the line is a planner's; the chosen one stays.
+        if (self.line_planned or self.choice_waiting) and self._control.charging_setpoint is not None:
+            # The current on the line is a planner's, or older than the one
+            # chosen since: the chosen one stays.
             return
         if (
             (not preserve_setpoint or self._control.charging_setpoint is None)

@@ -160,11 +160,13 @@ class CommandQueue:
                     # remembered current. Behind a lock or a withdrawn
                     # release nothing would ever write it.
                     self._control.charging_setpoint = command.value
+                    self._control.writes.choice_waiting = True
                     return
                 # It must not take the stop's place, nor pretend to be queued.
                 raise
             if remembered:
                 self._control.charging_setpoint = command.value
+                self._control.writes.choice_waiting = True
             await self._async_queue(command, err.retry_after)
             return
         except (DeviceError, asyncio.CancelledError) as err:

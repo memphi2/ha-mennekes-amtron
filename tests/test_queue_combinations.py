@@ -311,3 +311,34 @@ def test_a_guest_start_whose_release_was_written_keeps_its_guards(tmp_path):
             assert [address for address, _values in transport.writes] == [R.CHARGING_RELEASE.address]
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("case", ["pause_replaces_it", "behind_a_waiting_pause"])
+def test_a_pause_keeps_a_current_chosen_while_the_write_interval_held_it(case):
+    async def run():
+        harness, control = await charging()
+        await control.async_set_charging_current(10)
+        if case == "behind_a_waiting_pause":
+            harness.client.write_state.mode_change_at = harness.clock[0]
+            harness.clock[0] += 1
+            await control.async_pause_charging()
+            assert control.pending_action == "pause"
+        harness.clock[0] += 1
+        # Within five seconds of the last current: it waits.
+        await control.async_set_charging_current(6)
+        assert currents(harness) == [10.0]
+        if case == "pause_replaces_it":
+            harness.clock[0] += 1
+            await control.async_pause_charging()
+        assert control.pending_action == "pause"
+        harness.clock[0] += 300
+        await drain(control)
+        assert currents(harness)[-1] == 1.0
+        # Newer than the 10 A on the line: what the resume returns to.
+        assert control.charging_setpoint == 6
+        harness.clock[0] += 300
+        await control.async_resume_charging()
+        assert currents(harness)[-1] == 6.0
+        await control.async_shutdown()
+
+    asyncio.run(run())
