@@ -220,10 +220,23 @@
             "name": "Fehlercode"
           },
           "category": {
-            "name": "Kategorie"
+            "name": "Kategorie",
+            "state": {
+              "connected_phases_mismatch": "Angeschlossene Phasen passen nicht",
+              "energy_manager_unavailable": "Energiemanager nicht erreichbar",
+              "ev_overcurrent": "Überstrom am Fahrzeug",
+              "no_error": "Kein Fehler",
+              "other": "Anderer Fehler",
+              "voltage_out_of_range": "Spannung außerhalb des Bereichs"
+            }
           },
           "fallback": {
-            "name": "Fallback-Verhalten"
+            "name": "Fallback-Verhalten",
+            "state": {
+              "disabled": "Aus, Laden läuft weiter",
+              "fallback_current": "Fallback-Strom",
+              "pause_on_timeout": "Pause bei Heartbeat-Ausfall"
+            }
           },
           "fallback_current": {
             "name": "Fallback-Strom"
@@ -277,7 +290,11 @@
         },
         "state_attributes": {
           "switched": {
-            "name": "Phasen, die die Wallbox nutzen wird"
+            "name": "Phasen, die die Wallbox nutzen wird",
+            "state": {
+              "all_available": "Alle verfügbaren Phasen",
+              "single_phase": "Nur eine Phase"
+            }
           }
         }
       },
@@ -405,16 +422,35 @@
             "name": "Maximalstrom der Wallbox"
           },
           "phase_rotation": {
-            "name": "Phasendrehung"
+            "name": "Phasendrehung",
+            "state": {
+              "l1_l2_l3": "L1-L2-L3",
+              "l2_l3_l1": "L2-L3-L1",
+              "l3_l1_l2": "L3-L1-L2"
+            }
           },
           "grid_phases_connected": {
-            "name": "Angeschlossene Netzphasen"
+            "name": "Angeschlossene Netzphasen",
+            "state": {
+              "l1": "Nur L1",
+              "l1_l2_l3": "L1, L2 und L3"
+            }
           },
           "phase_options": {
-            "name": "Phasenoptionen"
+            "name": "Phasenoptionen",
+            "state": {
+              "one_or_three_phases": "Eine oder drei Phasen",
+              "one_phase_only": "Nur eine Phase",
+              "three_phases_only": "Nur drei Phasen"
+            }
           },
           "phase_switching_mode": {
-            "name": "Phasenumschaltung"
+            "name": "Phasenumschaltung",
+            "state": {
+              "solar_dynamic": "Solar: dynamisch",
+              "solar_one_phase": "Solar: eine Phase",
+              "solar_three_phases": "Solar: drei Phasen"
+            }
           },
           "phase_switching_pause_seconds": {
             "name": "Pause bei Phasenumschaltung (Sekunden)"
@@ -454,10 +490,33 @@
             "name": "Downgrade aktiv"
           },
           "evse_state": {
-            "name": "Zustand der Wallbox"
+            "name": "Zustand der Wallbox",
+            "state": {
+              "charging": "Lädt",
+              "error": "Fehler",
+              "ev_connected": "Fahrzeug verbunden",
+              "idle": "Bereit, kein Fahrzeug",
+              "not_initialized": "Nicht initialisiert",
+              "preconditions_valid": "Voraussetzungen erfüllt",
+              "ready_to_charge": "Ladebereit",
+              "service_mode": "Servicemodus"
+            }
           },
           "cp_state": {
-            "name": "Fahrzeugsignal (CP)"
+            "name": "Fahrzeugsignal (CP)",
+            "state": {
+              "a1": "A1: kein Fahrzeug",
+              "a2": "A2: kein Fahrzeug, Strom angeboten",
+              "b1": "B1: Fahrzeug verbunden",
+              "b2": "B2: Fahrzeug verbunden, Strom angeboten",
+              "c1": "C1: Fahrzeug ladebereit",
+              "c2": "C2: lädt",
+              "d1": "D1: Fahrzeug ladebereit, braucht Belüftung",
+              "d2": "D2: lädt mit Belüftung",
+              "e": "E: Fehler",
+              "f": "F: Fehler",
+              "init": "Initialisierung"
+            }
           }
         }
       },
@@ -869,10 +928,33 @@
             "name": "Ereigniszeit"
           },
           "cp_state": {
-            "name": "Control-Pilot-Zustand"
+            "name": "Control-Pilot-Zustand",
+            "state": {
+              "a1": "A1: kein Fahrzeug",
+              "a2": "A2: kein Fahrzeug, Strom angeboten",
+              "b1": "B1: Fahrzeug verbunden",
+              "b2": "B2: Fahrzeug verbunden, Strom angeboten",
+              "c1": "C1: Fahrzeug ladebereit",
+              "c2": "C2: lädt",
+              "d1": "D1: Fahrzeug ladebereit, braucht Belüftung",
+              "d2": "D2: lädt mit Belüftung",
+              "e": "E: Fehler",
+              "f": "F: Fehler",
+              "init": "Initialisierung"
+            }
           },
           "evse_state": {
-            "name": "Wallbox-Zustand"
+            "name": "Wallbox-Zustand",
+            "state": {
+              "charging": "Lädt",
+              "error": "Fehler",
+              "ev_connected": "Fahrzeug verbunden",
+              "idle": "Bereit, kein Fahrzeug",
+              "not_initialized": "Nicht initialisiert",
+              "preconditions_valid": "Voraussetzungen erfüllt",
+              "ready_to_charge": "Ladebereit",
+              "service_mode": "Servicemodus"
+            }
           },
           "session_energy": {
             "name": "Energie der Sitzung"
@@ -884,19 +966,42 @@
             "name": "Fehlercode"
           },
           "error_category": {
-            "name": "Fehlerkategorie"
+            "name": "Fehlerkategorie",
+            "state": {
+              "connected_phases_mismatch": "Angeschlossene Phasen passen nicht",
+              "energy_manager_unavailable": "Energiemanager nicht erreichbar",
+              "ev_overcurrent": "Überstrom am Fahrzeug",
+              "no_error": "Kein Fehler",
+              "other": "Anderer Fehler",
+              "voltage_out_of_range": "Spannung außerhalb des Bereichs"
+            }
           },
           "authorization": {
-            "name": "Autorisierung"
+            "name": "Autorisierung",
+            "state": {
+              "authorized": "Autorisiert",
+              "not_authorized": "Nicht autorisiert",
+              "not_used": "Nicht verwendet"
+            }
           },
           "downgrade_current": {
             "name": "Downgrade-Strom"
           },
           "cable_lock": {
-            "name": "Kabelverriegelung"
+            "name": "Kabelverriegelung",
+            "state": {
+              "fixed_cable": "Fest angeschlagenes Kabel",
+              "locked": "Verriegelt",
+              "undetermined": "Unbestimmt",
+              "unlocked": "Entriegelt"
+            }
           },
           "phases": {
-            "name": "Phasen"
+            "name": "Phasen",
+            "state": {
+              "all_available": "Alle verfügbaren Phasen",
+              "single_phase": "Nur eine Phase"
+            }
           }
         }
       }

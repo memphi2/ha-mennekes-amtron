@@ -220,10 +220,23 @@
             "name": "Foutcode"
           },
           "category": {
-            "name": "Categorie"
+            "name": "Categorie",
+            "state": {
+              "connected_phases_mismatch": "Aangesloten fasen komen niet overeen",
+              "energy_manager_unavailable": "Energiemanager niet bereikbaar",
+              "ev_overcurrent": "Overstroom bij het voertuig",
+              "no_error": "Geen fout",
+              "other": "Andere fout",
+              "voltage_out_of_range": "Spanning buiten bereik"
+            }
           },
           "fallback": {
-            "name": "Terugvalgedrag"
+            "name": "Terugvalgedrag",
+            "state": {
+              "disabled": "Uit, laden gaat door",
+              "fallback_current": "Terugvalstroom",
+              "pause_on_timeout": "Pauze bij heartbeat-time-out"
+            }
           },
           "fallback_current": {
             "name": "Terugvalstroom"
@@ -277,7 +290,11 @@
         },
         "state_attributes": {
           "switched": {
-            "name": "Fasen die de wallbox gaat gebruiken"
+            "name": "Fasen die de wallbox gaat gebruiken",
+            "state": {
+              "all_available": "Alle beschikbare fasen",
+              "single_phase": "Alleen één fase"
+            }
           }
         }
       },
@@ -405,16 +422,35 @@
             "name": "Maximale stroom van de wallbox"
           },
           "phase_rotation": {
-            "name": "Faserotatie"
+            "name": "Faserotatie",
+            "state": {
+              "l1_l2_l3": "L1-L2-L3",
+              "l2_l3_l1": "L2-L3-L1",
+              "l3_l1_l2": "L3-L1-L2"
+            }
           },
           "grid_phases_connected": {
-            "name": "Aangesloten netfasen"
+            "name": "Aangesloten netfasen",
+            "state": {
+              "l1": "Alleen L1",
+              "l1_l2_l3": "L1, L2 en L3"
+            }
           },
           "phase_options": {
-            "name": "Faseopties"
+            "name": "Faseopties",
+            "state": {
+              "one_or_three_phases": "Eén of drie fasen",
+              "one_phase_only": "Alleen één fase",
+              "three_phases_only": "Alleen drie fasen"
+            }
           },
           "phase_switching_mode": {
-            "name": "Fasewisseling"
+            "name": "Fasewisseling",
+            "state": {
+              "solar_dynamic": "Zon: dynamisch",
+              "solar_one_phase": "Zon: één fase",
+              "solar_three_phases": "Zon: drie fasen"
+            }
           },
           "phase_switching_pause_seconds": {
             "name": "Pauze bij fasewisseling (seconden)"
@@ -454,10 +490,33 @@
             "name": "Vermogensbeperking actief"
           },
           "evse_state": {
-            "name": "Status van de wallbox"
+            "name": "Status van de wallbox",
+            "state": {
+              "charging": "Aan het laden",
+              "error": "Fout",
+              "ev_connected": "Voertuig aangesloten",
+              "idle": "Gereed, geen voertuig",
+              "not_initialized": "Niet geïnitialiseerd",
+              "preconditions_valid": "Voorwaarden vervuld",
+              "ready_to_charge": "Klaar om te laden",
+              "service_mode": "Servicemodus"
+            }
           },
           "cp_state": {
-            "name": "Voertuigsignaal (CP)"
+            "name": "Voertuigsignaal (CP)",
+            "state": {
+              "a1": "A1: geen voertuig",
+              "a2": "A2: geen voertuig, stroom aangeboden",
+              "b1": "B1: voertuig aangesloten",
+              "b2": "B2: voertuig aangesloten, stroom aangeboden",
+              "c1": "C1: voertuig klaar om te laden",
+              "c2": "C2: aan het laden",
+              "d1": "D1: voertuig klaar, ventilatie nodig",
+              "d2": "D2: laden met ventilatie",
+              "e": "E: fout",
+              "f": "F: fout",
+              "init": "Initialiseren"
+            }
           }
         }
       },
@@ -869,10 +928,33 @@
             "name": "Tijdstip"
           },
           "cp_state": {
-            "name": "Control-pilot-status"
+            "name": "Control-pilot-status",
+            "state": {
+              "a1": "A1: geen voertuig",
+              "a2": "A2: geen voertuig, stroom aangeboden",
+              "b1": "B1: voertuig aangesloten",
+              "b2": "B2: voertuig aangesloten, stroom aangeboden",
+              "c1": "C1: voertuig klaar om te laden",
+              "c2": "C2: aan het laden",
+              "d1": "D1: voertuig klaar, ventilatie nodig",
+              "d2": "D2: laden met ventilatie",
+              "e": "E: fout",
+              "f": "F: fout",
+              "init": "Initialiseren"
+            }
           },
           "evse_state": {
-            "name": "Wallbox-status"
+            "name": "Wallbox-status",
+            "state": {
+              "charging": "Aan het laden",
+              "error": "Fout",
+              "ev_connected": "Voertuig aangesloten",
+              "idle": "Gereed, geen voertuig",
+              "not_initialized": "Niet geïnitialiseerd",
+              "preconditions_valid": "Voorwaarden vervuld",
+              "ready_to_charge": "Klaar om te laden",
+              "service_mode": "Servicemodus"
+            }
           },
           "session_energy": {
             "name": "Energie van de sessie"
@@ -884,19 +966,42 @@
             "name": "Foutcode"
           },
           "error_category": {
-            "name": "Foutcategorie"
+            "name": "Foutcategorie",
+            "state": {
+              "connected_phases_mismatch": "Aangesloten fasen komen niet overeen",
+              "energy_manager_unavailable": "Energiemanager niet bereikbaar",
+              "ev_overcurrent": "Overstroom bij het voertuig",
+              "no_error": "Geen fout",
+              "other": "Andere fout",
+              "voltage_out_of_range": "Spanning buiten bereik"
+            }
           },
           "authorization": {
-            "name": "Autorisatie"
+            "name": "Autorisatie",
+            "state": {
+              "authorized": "Geautoriseerd",
+              "not_authorized": "Niet geautoriseerd",
+              "not_used": "Niet gebruikt"
+            }
           },
           "downgrade_current": {
             "name": "Beperkte stroom"
           },
           "cable_lock": {
-            "name": "Kabelvergrendeling"
+            "name": "Kabelvergrendeling",
+            "state": {
+              "fixed_cable": "Vaste kabel",
+              "locked": "Vergrendeld",
+              "undetermined": "Niet vastgesteld",
+              "unlocked": "Ontgrendeld"
+            }
           },
           "phases": {
-            "name": "Fasen"
+            "name": "Fasen",
+            "state": {
+              "all_available": "Alle beschikbare fasen",
+              "single_phase": "Alleen één fase"
+            }
           }
         }
       }

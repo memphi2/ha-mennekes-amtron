@@ -10,6 +10,18 @@ from typing import Any
 import pytest
 import yaml
 
+from custom_components.mennekes_amtron_rtu.device.enums import (
+    AuthorizationStatus,
+    CableLockStatus,
+    CpState,
+    EmsFallbackBehaviour,
+    ErrorCategory,
+    EvseState,
+    SwitchedPhases,
+    enum_options,
+)
+from custom_components.mennekes_amtron_rtu.device.registers import REGISTERS_BY_KEY
+
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components" / "mennekes_amtron_rtu"
 LANGUAGES = tuple(sorted(path.stem for path in (COMPONENT / "translations").glob("*.json")))
@@ -127,3 +139,37 @@ def _walk(payload: Any, prefix: str = ""):
             yield from _walk(value, f"{prefix}.{key}" if prefix else key)
     elif isinstance(payload, str):
         yield (prefix, payload)
+
+
+def _register_values(key: str) -> set[str]:
+    return set(REGISTERS_BY_KEY[key].enum_map.values())
+
+
+# Every value the code can put into an enumerated attribute, by
+# (platform, translation key, attribute).
+ATTRIBUTE_VALUES = {
+    ("sensor", "charging_status", "evse_state"): set(enum_options(EvseState)),
+    ("sensor", "charging_status", "cp_state"): set(enum_options(CpState)),
+    ("binary_sensor", "error", "category"): set(enum_options(ErrorCategory)),
+    ("binary_sensor", "error", "fallback"): set(enum_options(EmsFallbackBehaviour)),
+    ("select", "requested_phases", "switched"): set(enum_options(SwitchedPhases)),
+    ("sensor", "wallbox_settings", "phase_rotation"): _register_values("phase_rotation"),
+    ("sensor", "wallbox_settings", "grid_phases_connected"): _register_values("grid_phases_connected"),
+    ("sensor", "wallbox_settings", "phase_options"): _register_values("phase_options_hw"),
+    ("sensor", "wallbox_settings", "phase_switching_mode"): _register_values("phase_switching_mode"),
+    ("event", "activity", "evse_state"): set(enum_options(EvseState)),
+    ("event", "activity", "cp_state"): set(enum_options(CpState)),
+    ("event", "activity", "error_category"): set(enum_options(ErrorCategory)),
+    ("event", "activity", "authorization"): set(enum_options(AuthorizationStatus)),
+    ("event", "activity", "cable_lock"): set(enum_options(CableLockStatus)),
+    ("event", "activity", "phases"): set(enum_options(SwitchedPhases)),
+}
+
+
+@pytest.mark.parametrize(("platform", "key", "attribute"), sorted(ATTRIBUTE_VALUES))
+def test_every_enumerated_attribute_value_has_a_text(platform: str, key: str, attribute: str) -> None:
+    # Without one, the more-info panel shows the raw option in every language;
+    # the other languages follow from the same-keys test.
+    entity = _load(COMPONENT / "strings.json")["entity"]
+    texts = entity[platform][key]["state_attributes"][attribute]["state"]
+    assert set(texts) == ATTRIBUTE_VALUES[platform, key, attribute]
