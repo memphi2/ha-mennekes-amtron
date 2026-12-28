@@ -1,0 +1,81 @@
+"""Constants of the wallbox and its bus, shared by the service and Home Assistant."""
+
+from __future__ import annotations
+
+from typing import Final
+
+DOMAIN: Final = "mennekes_amtron_rtu"
+DEFAULT_MODEL: Final = "Amtron"
+
+# Vendor bus defaults. All of them are changeable with the MENNEKES
+# configuration tool, so every one of them is a config-flow field.
+DEFAULT_BAUDRATE: Final = 57600
+DEFAULT_BYTESIZE: Final = 8
+DEFAULT_PARITY: Final = "N"
+DEFAULT_STOPBITS: Final = 2
+DEFAULT_DEVICE_ID: Final = 50
+SUPPORTED_BAUDRATES: Final = (9600, 14400, 19200, 28800, 38400, 56000, 57600)
+# The device documents exactly three frames, and the data bits never change.
+# Offering parity and stop bits separately would let a user pick 8N1 or 8E2,
+# which this wallbox never speaks.
+# Lowercase, because a Home Assistant selector option is an identifier and
+# has to match [a-z0-9-_]+. The translations spell them out in capitals.
+SUPPORTED_FRAMES: Final = ("8n2", "8e1", "8o1")
+
+
+def frame_label(bytesize: int, parity: str, stopbits: int) -> str:
+    """Return the selector option a serial configuration corresponds to."""
+
+    return f"{bytesize}{parity}{stopbits}".lower()
+
+
+def frame_parts(frame: str) -> tuple[int, str, int]:
+    """Return the data bits, parity and stop bits of a frame option."""
+
+    return int(frame[0]), frame[1].upper(), int(frame[2])
+
+
+def frame_display(bytesize: int, parity: str, stopbits: int) -> str:
+    """Return the frame the way the manufacturer writes it, as 8N2."""
+
+    return f"{bytesize}{parity}{stopbits}".upper()
+
+
+DEFAULT_TIMEOUT: Final = 1.0
+DEFAULT_RETRIES: Final = 2
+
+# The vendor requires a heartbeat at least every 10 s. Keep scheduling margin
+# and retry a failed heartbeat sooner instead of spending the entire margin.
+HEARTBEAT_INTERVAL_SECONDS: Final = 5.0
+HEARTBEAT_RETRY_INTERVAL_SECONDS: Final = 1.0
+HEARTBEAT_DEADLINE_SECONDS: Final = 10.0
+DEFAULT_MEASUREMENT_INTERVAL_SECONDS: Final = 30
+
+# The short register floors remain independent of the configurable minimum
+# between charging state changes. Zero disables only the longer interval.
+MIN_CURRENT_WRITE_INTERVAL_SECONDS: Final = 5.0
+MIN_PHASE_CHANGE_INTERVAL_SECONDS: Final = 5.0
+DEFAULT_STATE_CHANGE_INTERVAL_SECONDS: Final = 300
+MAX_STATE_CHANGE_INTERVAL_SECONDS: Final = 3600
+DEFAULT_PHASE_SWITCH_GRACE_SECONDS: Final = 5
+MAX_PHASE_SWITCH_GRACE_SECONDS: Final = 30
+
+# 0x0302 semantics. 0 A means "no limitation" and makes the wallbox signal its
+# maximum, 0.01-5.99 A is the vendor's documented pause value.
+CHARGING_CURRENT_MINIMUM: Final = 6.0
+CHARGING_CURRENT_UNLIMITED: Final = 0.0
+CHARGING_PAUSE_CURRENT: Final = 1.0
+# More than this is a foreign controller's value, no limit to remember.
+CHARGING_SETPOINT_MAXIMUM: Final = 32.0
+
+
+def charging_setpoint_from(current: float) -> float | None:
+    """The current found on the wallbox as a limit to resume with; None for a pause."""
+    if current == CHARGING_CURRENT_UNLIMITED or current >= CHARGING_CURRENT_MINIMUM:
+        return min(float(current), CHARGING_SETPOINT_MAXIMUM)
+    return None
+
+HEARTBEAT_VALUE: Final = 0x55AA
+SYSTEM_RESTART_VALUE: Final = 0xBB
+
+ERROR_CODE_EMS_UNAVAILABLE: Final = 200

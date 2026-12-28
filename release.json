@@ -1,0 +1,9 @@
+{
+  "catalog_channel": "apps",
+  "channel": "apps",
+  "commit": "7c4c0b3852d8a7632dfb1b6f4fc8924a351c6f2d",
+  "digest": "sha256:eddd940a9361a0be392dbdcd64d2134a3a89a62d04eeb5e283485119f84cd738",
+  "repository": "memphi2/ha-mennekes-amtron",
+  "source_tag": "v1.1.0",
+  "version": "1.1.0"
+}
