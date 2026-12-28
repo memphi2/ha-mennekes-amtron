@@ -1,0 +1,2018 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Deze wallbox is al ingesteld.",
+      "reconfigure_successful": "De verbinding is bijgewerkt.",
+      "reauth_successful": "De aanmelding is bijgewerkt.",
+      "unique_id_mismatch": "Deze verbinding hoort bij een andere wallbox.",
+      "invalid_service_discovery": "De app heeft ongeldige verbindingsgegevens doorgegeven.",
+      "service_identity_changed": "De gevonden wallbox is gewijzigd. Begin de configuratie opnieuw.",
+      "service_discovery_updated": "De bestaande integratie gebruikt nu de verbinding met de gevonden app.",
+      "multiple_service_apps": "Er zijn meerdere Modbus-apps gevonden. Selecteer de juiste gevonden app onder Apparaten & diensten.",
+      "connection_settings_changed": "De verbindingsinstellingen zijn tijdens de aanmelding gewijzigd. De gecontroleerde aanmeldgegevens zijn niet opgeslagen. Controleer de huidige verbinding voordat je het opnieuw probeert.",
+      "reauth_not_supported": "Deze verbinding gebruikt geen TCP-aanmelding bij de adapter. Werk de instellingen bij via Verbinding wijzigen."
+    },
+    "error": {
+      "cannot_connect": "De seriële poort kon niet worden geopend of de wallbox antwoordde niet. Controleer de bekabeling (Modbus A is +, B is -), de poort en de businstellingen.",
+      "invalid_response": "Het apparaat antwoordde, maar gaf geen versie van de Modbus-registerindeling door. Controleer het apparaatadres en of DIP-schakelaars 4 en 5 op bank S1 aan staan.",
+      "not_found": "Er heeft geen wallbox op deze poort geantwoord. Controleer de bedrading (Modbus A is +, B is -, GND aangesloten) en of DIP-schakelaars 4 en 5 op bank S1 aan staan. Herstart de wallbox na het wijzigen van de schakelaars.",
+      "cannot_connect_service": "De app is niet bereikbaar via het netwerk. Controleer of deze draait en verbindingen op poort 8765 accepteert.",
+      "service_discovery_requires_serial": "De app heeft nog geen serienummer uitgelezen. Controleer de verbinding met de wallbox en probeer het opnieuw.",
+      "service_auth_failed": "De Modbus-dienst heeft de authenticatie geweigerd. Bevestig bij een Supervisor-app opnieuw om de huidige toegangsgegevens op te halen. Voer bij een afzonderlijk gehoste dienst het huidige toegangstoken in.",
+      "service_not_ready": "De aanmelding bij de app is gelukt, maar er zijn nog geen wallboxgegevens beschikbaar. Controleer het logboek van de app en probeer het opnieuw.",
+      "service_invalid_response": "De app antwoordt, maar de gegevens zijn niet geaccepteerd. Het Home Assistant-logboek vermeldt welk onderdeel van de gegevens is afgewezen. Controleer het logboek en download de diagnostiek voordat je de app opnieuw start.",
+      "invalid_network_config": "Voer een hostnaam of IP-adres zonder URL-schema in, een TCP-poort van 1 tot 65535 en het juiste verbindingsprotocol.",
+      "cannot_connect_network": "De LAN-adapter is niet bereikbaar of de wallbox antwoordt niet. Controleer host, poort, protocol en de seriële instellingen op de adapter.",
+      "invalid_network_response": "De adapter antwoordde, maar meldde geen geldige Modbus-registerindeling. Controleer het wallboxadres, het adapterprotocol en de satellietinstelling.",
+      "service_discovery_unavailable": "De huidige toegangsgegevens van deze app konden niet worden opgehaald. Controleer de app en Supervisor, start of herstart de app indien nodig en bevestig opnieuw.",
+      "service_version_mismatch": "De Modbus-dienst voldoet niet aan de API-eisen of de minimale versie van deze integratie. Gebruik een compatibele dienstversie zoals beschreven in de releaseopmerkingen van de integratie. Als beide componenten een update nodig hebben, werk dan eerst de app of de afzonderlijk gehoste dienst bij.",
+      "invalid_tcp_auth_password": "Voer het huidige webwachtwoord in: 1–9 afdrukbare ASCII-tekens zonder spaties.",
+      "invalid_gateway_config": "Controleer de ondersteunde baudrate, het frame en het huidige webwachtwoord. TCP-aanmelding vereist een geldig wachtwoord.",
+      "gateway_unsupported": "Dit model, deze firmware of bedrijfsmodus kan niet automatisch worden ingesteld. Stel de adapter handmatig in en schakel “LAN-adapter instellen” uit.",
+      "gateway_unreachable": "De adapterinstellingen konden niet worden gelezen. Controleer het adres en de lokale netwerktoegang of stel de adapter handmatig in.",
+      "gateway_changed": "De instellingen zijn gewijzigd sinds dit voorbeeld. Start de verbindingsinstellingen opnieuw om de huidige waarden te lezen.",
+      "gateway_apply_failed": "De instellingen konden niet worden toegepast en gecontroleerd. Controleer het huidige webwachtwoord en de adapterverbinding.",
+      "gateway_rollback_failed": "De vorige instellingen konden na de mislukte wijziging niet worden bevestigd. De oude integratieverbinding blijft gestopt. Controleer de adapter handmatig voordat je opnieuw verbinding maakt.",
+      "gateway_authentication_failed": "De adapter heeft zijn huidige webwachtwoord geweigerd. Controleer het wachtwoord voor de webinterface."
+    },
+    "progress": {
+      "searching": "De bus wordt doorzocht naar een wallbox: maximaal {candidates} combinaties, ongeveer {minutes} minuten plus verbindingscontroles. Er wordt niet naar registers geschreven. Tijdens het opnieuw configureren worden de bestaande verbinding en heartbeat onderbroken; het ingestelde gedrag van de wallbox bij uitval is dan van toepassing."
+    },
+    "step": {
+      "reconfigure": {
+        "title": "Verbinding wijzigen",
+        "menu_options": {
+          "server": "Verbinden met de Modbus-service",
+          "serial_reconfigure": "Seriële verbinding wijzigen",
+          "network_reconfigure": "Verbinding met LAN-adapter wijzigen"
+        },
+        "description": "Kies de nieuwe verbinding voor deze laadpaal. Beheert de Modbus-app de verbinding, wijzig dan de USB- of LAN-instellingen in de app. Houd slechts één Modbus-verbinding naar de laadpaal actief."
+      },
+      "search_result": {
+        "description": "Een wallbox heeft na {attempts} pogingen geantwoord:\n\n- Apparaatadres: **{device_id}**\n- Bus: **{baudrate} baud, {frame}**\n- Modbus-registerindeling: **{layout}**\n- Serienummer: **{serial_number}**\n\nBevestig om de wallbox met deze waarden in te stellen.",
+        "title": "Wallbox gevonden"
+      },
+      "user": {
+        "title": "Verbinden met je wallbox",
+        "menu_options": {
+          "server": "Modbus-service (blijft werken tijdens een HA-herstart)",
+          "serial": "Directe seriële verbinding",
+          "network": "Directe verbinding via LAN-adapter"
+        },
+        "description": "Kies hoe Home Assistant de laadpaal bereikt. De optionele Modbus-app wordt aanbevolen: deze houdt de heartbeat actief tijdens een herstart van Home Assistant. Een actieve Supervisor-app wordt automatisch ontdekt. Rechtstreekse USB- of LAN-verbindingen hebben geen app nodig."
+      },
+      "serial": {
+        "data": {
+          "baudrate": "Seriële snelheid (baudrate)",
+          "device_id": "Modbus-apparaatadres",
+          "frame": "Serieel gegevensformaat",
+          "port": "Seriële poort",
+          "search": "Als deze waarden niet werken"
+        },
+        "data_description": {
+          "baudrate": "Moet overeenkomen met de instelling van de laadpaal. De fabrieksinstelling is 57600 baud.",
+          "device_id": "De fabrieksinstelling is 50. Adressen van 10 tot 50 kunnen worden ingesteld met de MENNEKES-configuratietool.",
+          "frame": "Databits, pariteit en stopbits moeten overeenkomen met de laadpaal. De fabrieksinstelling is 8N2.",
+          "port": "Pad van de USB-RS-485-adapter. Gebruik bij voorkeur een /dev/serial/by-id-pad: /dev/ttyUSB0 kan na een herstart veranderen.",
+          "search": "Het apparaatadres en de businstellingen kunnen worden gewijzigd met de MENNEKES-configuratietool. Bij een bestaande installatie kunnen ze daarom afwijken. Zoeken verstuurt leesverzoeken. Gebruik dit alleen op een bus zonder een andere Modbus-master."
+        },
+        "description": "De wallbox moet als Modbus-satelliet zijn ingesteld: zet DIP-schakelaars 4 en 5 op bank S1 aan en herstart daarna de wallbox. Deze integratie is getest met registerindeling {validated_layout}.",
+        "title": "Mennekes Amtron RTU"
+      },
+      "serial_reconfigure": {
+        "data": {
+          "baudrate": "Seriële snelheid (baudrate)",
+          "device_id": "Modbus-apparaatadres",
+          "frame": "Serieel gegevensformaat",
+          "port": "Seriële poort",
+          "search": "Als deze waarden niet werken"
+        },
+        "data_description": {
+          "baudrate": "Moet overeenkomen met de instelling van de laadpaal. De fabrieksinstelling is 57600 baud.",
+          "device_id": "De fabrieksinstelling is 50. Adressen van 10 tot 50 kunnen worden ingesteld met de MENNEKES-configuratietool.",
+          "frame": "Databits, pariteit en stopbits moeten overeenkomen met de laadpaal. De fabrieksinstelling is 8N2.",
+          "port": "Pad van de USB-RS-485-adapter. Gebruik bij voorkeur een /dev/serial/by-id-pad: /dev/ttyUSB0 kan na een herstart veranderen.",
+          "search": "Het apparaatadres en de businstellingen kunnen worden gewijzigd met de MENNEKES-configuratietool. Bij een bestaande installatie kunnen ze daarom afwijken. Zoeken verstuurt leesverzoeken. Gebruik dit alleen op een bus zonder een andere Modbus-master."
+        },
+        "description": "De wallbox moet als Modbus-satelliet zijn ingesteld: zet DIP-schakelaars 4 en 5 op bank S1 aan en herstart daarna de wallbox. Deze integratie is getest met registerindeling {validated_layout}.",
+        "title": "Mennekes Amtron RTU"
+      },
+      "server": {
+        "title": "Verbinden met de Modbus-service",
+        "description": "Supervisor-apps maken automatisch verbinding zonder dat je een URL of token hoeft in te voeren. Dit formulier is voor een afzonderlijk gehoste service.",
+        "data": {
+          "server_url": "Service-URL",
+          "server_token": "Toegangstoken"
+        },
+        "data_description": {
+          "server_url": "HTTP-adres van de onafhankelijke Modbus-service, normaal op poort 8765. Voer hier niet het adres van de Modbus-LAN-adapter in.",
+          "server_token": "Gebruik het toegangstoken van de afzonderlijk gehoste dienst. De Supervisor-app levert het token automatisch; daarvoor is dit formulier niet nodig."
+        }
+      },
+      "hassio_confirm": {
+        "title": "De Modbus-app verbinden",
+        "description": "De Modbus-app is automatisch gevonden. Het adres en toegangstoken worden automatisch ingevuld. Bevestig de verbinding. Een bestaande vermelding voor deze wallbox behoudt de apparaat- en entiteits-ID's. Een uitgeschakelde vermelding blijft uitgeschakeld totdat je deze weer inschakelt."
+      },
+      "network": {
+        "title": "Verbinden via een LAN-adapter",
+        "description": "Verbind een ondersteunde RTU-wallbox via een Ethernet-RS-485-adapter. Kies transparant RTU over TCP of een gateway die Modbus TCP naar RTU vertaalt. Stel baudrate en frame in op de adapter. Gebruik een vertrouwd privénetwerk en exclusieve toegang tot de bus. Geteste registerindeling: {validated_layout}.",
+        "data": {
+          "connection_type": "Verbindingsprotocol",
+          "host": "IP-adres of hostnaam van de adapter",
+          "tcp_port": "TCP-poort van adapter",
+          "device_id": "Modbus-apparaatadres",
+          "tcp_authentication": "Verbinden met TCP-aanmelding",
+          "configure_gateway": "LAN-adapter instellen"
+        },
+        "data_description": {
+          "connection_type": "Moet overeenkomen met de adaptermodus: transparant RTU over TCP of vertaling van Modbus TCP naar RTU.",
+          "host": "Hostnaam of IP-adres van de LAN-adapter, zonder http:// of URL-pad.",
+          "tcp_port": "TCP-poort die op de adapter is ingesteld; standaard 502. Dit is niet HTTP-poort 8765 van de onafhankelijke service.",
+          "device_id": "Adres van de wallbox achter de adapter; standaard 50, ondersteund bereik 10–50.",
+          "tcp_authentication": "Gebruikt de aanmelding die al op de adapter is ingeschakeld. Deze schakelaar alleen schakelt deze niet in op de adapter; kies “LAN-adapter instellen” om die instelling te wijzigen. Aanmelding versleutelt het verkeer niet. Bij firmware 1.523 is deze te omzeilen; gebruik een beschermd lokaal netwerk.",
+          "configure_gateway": "Herkent een compatibele adapter. Daarna kun je de TCP-aanmelding, seriële snelheid, het gegevensformaat, verbindingsprotocol en de TCP-poort instellen. Controleer de waarden op de volgende pagina voordat je ze opslaat."
+        }
+      },
+      "network_reconfigure": {
+        "title": "Verbinden via een LAN-adapter",
+        "description": "Verbind een ondersteunde RTU-wallbox via een Ethernet-RS-485-adapter. Kies transparant RTU over TCP of een gateway die Modbus TCP naar RTU vertaalt. Stel baudrate en frame in op de adapter. Gebruik een vertrouwd privénetwerk en exclusieve toegang tot de bus. Geteste registerindeling: {validated_layout}.",
+        "data": {
+          "connection_type": "Verbindingsprotocol",
+          "host": "IP-adres of hostnaam van de adapter",
+          "tcp_port": "TCP-poort van adapter",
+          "device_id": "Modbus-apparaatadres",
+          "tcp_authentication": "Verbinden met TCP-aanmelding",
+          "configure_gateway": "LAN-adapter instellen"
+        },
+        "data_description": {
+          "connection_type": "Moet overeenkomen met de adaptermodus: transparant RTU over TCP of vertaling van Modbus TCP naar RTU.",
+          "host": "Hostnaam of IP-adres van de LAN-adapter, zonder http:// of URL-pad.",
+          "tcp_port": "TCP-poort die op de adapter is ingesteld; standaard 502. Dit is niet HTTP-poort 8765 van de onafhankelijke service.",
+          "device_id": "Adres van de wallbox achter de adapter; standaard 50, ondersteund bereik 10–50.",
+          "tcp_authentication": "Gebruikt de aanmelding die al op de adapter is ingeschakeld. Deze schakelaar alleen schakelt deze niet in op de adapter; kies “LAN-adapter instellen” om die instelling te wijzigen. Aanmelding versleutelt het verkeer niet. Bij firmware 1.523 is deze te omzeilen; gebruik een beschermd lokaal netwerk.",
+          "configure_gateway": "Herkent een compatibele adapter. Daarna kun je de TCP-aanmelding, seriële snelheid, het gegevensformaat, verbindingsprotocol en de TCP-poort instellen. Controleer de waarden op de volgende pagina voordat je ze opslaat."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Toegang tot de dienst vernieuwen",
+        "description": "Voer het huidige toegangstoken van je afzonderlijk gehoste Modbus-dienst in. De dienst-URL en de bestaande laadpaalconfiguratie blijven behouden.",
+        "data": {
+          "server_token": "Toegangstoken"
+        },
+        "data_description": {
+          "server_token": "Het toegangstoken dat de Modbus-dienst nu accepteert."
+        }
+      },
+      "reauth_app": {
+        "title": "Toegang tot de app vernieuwen",
+        "description": "Bevestig om de huidige toegangsgegevens van deze Modbus-app bij Supervisor op te halen. De app moet actief zijn. Je hoeft geen token in te voeren."
+      },
+      "network_auth": {
+        "title": "Aanmelden bij de LAN-adapter",
+        "description": "Voer het huidige webwachtwoord van je compatibele adapter in. De verbinding wordt gecontroleerd zonder instellingen of wachtwoord te wijzigen. Gebruik 1–9 afdrukbare ASCII-tekens zonder spaties. Aanmelding versleutelt het verkeer niet. Bij firmware 1.523 is deze te omzeilen; gebruik een beschermd lokaal netwerk.",
+        "data": {
+          "tcp_auth_password": "Huidig webwachtwoord van de adapter"
+        },
+        "data_description": {
+          "tcp_auth_password": "Het wachtwoord van de eigen webinterface van de adapter, geen Home Assistant-wachtwoord of app-toegangstoken. TCP-aanmelding accepteert 1–9 afdrukbare ASCII-tekens zonder spaties."
+        }
+      },
+      "network_adapter": {
+        "title": "LAN-adapter instellen",
+        "description": "Herkend: **{model}**, firmware **{firmware}**. Huidige instellingen: **{baudrate} baud, {frame}**, TCP-poort **{tcp_port}**.\n\nBevestigen past het protocol en de TCP-poort van de vorige pagina toe, samen met onderstaande instellingen. Daarna wordt de identiteit van de laadpaal gecontroleerd. Bij een fout worden de oude instellingen hersteld als de adapter bereikbaar is. Het huidige webwachtwoord wordt niet gewijzigd. Ook wordt de passieve TCP-servermodus ingesteld. Eigen Modbus-uitlezing/cache, flowcontrole, verbindingsvoorvoegsels, herhalen van gebufferde seriële gegevens, automatische parameteruploads en door gegevens geactiveerde herstarts worden uitgeschakeld.",
+        "data": {
+          "baudrate": "Seriële snelheid (baudrate)",
+          "frame": "Serieel gegevensformaat",
+          "tcp_authentication": "TCP-aanmelding op de adapter inschakelen",
+          "tcp_auth_password": "Huidig webwachtwoord van de adapter"
+        },
+        "data_description": {
+          "tcp_authentication": "Opslaan schakelt de aanmelding op de adapter in of uit en past de verbinding van deze integratie aan. Het huidige webwachtwoord van de adapter wordt gebruikt; er wordt geen wachtwoord aangemaakt of gewijzigd. Aanmelding versleutelt het verkeer niet. Bij firmware 1.523 is deze te omzeilen; gebruik een beschermd lokaal netwerk.",
+          "tcp_auth_password": "Voer het huidige webwachtwoord in als er een is ingesteld. TCP-aanmelding vereist 1–9 afdrukbare ASCII-tekens zonder spaties. Het wachtwoord wordt alleen opgeslagen als TCP-aanmelding is ingeschakeld.",
+          "baudrate": "Moet overeenkomen met de instelling van de laadpaal. De fabrieksinstelling is 57600 baud.",
+          "frame": "Databits, pariteit en stopbits moeten overeenkomen met de laadpaal. De fabrieksinstelling is 8N2."
+        }
+      },
+      "network_reauth": {
+        "title": "Aanmelden bij de LAN-adapter",
+        "description": "Voer het huidige webwachtwoord van je compatibele adapter in. De verbinding wordt gecontroleerd zonder instellingen of wachtwoord te wijzigen. Gebruik 1–9 afdrukbare ASCII-tekens zonder spaties. Aanmelding versleutelt het verkeer niet. Bij firmware 1.523 is deze te omzeilen; gebruik een beschermd lokaal netwerk.",
+        "data": {
+          "tcp_auth_password": "Huidig webwachtwoord van de adapter"
+        },
+        "data_description": {
+          "tcp_auth_password": "Het wachtwoord van de eigen webinterface van de adapter, geen Home Assistant-wachtwoord of app-toegangstoken. TCP-aanmelding accepteert 1–9 afdrukbare ASCII-tekens zonder spaties."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "charging": {
+        "name": "Laden"
+      },
+      "error": {
+        "name": "Storing",
+        "state_attributes": {
+          "heartbeat_lost": {
+            "name": "Terugvalmodus energiemanager actief"
+          },
+          "code": {
+            "name": "Foutcode"
+          },
+          "category": {
+            "name": "Categorie",
+            "state": {
+              "connected_phases_mismatch": "Aangesloten fasen komen niet overeen",
+              "energy_manager_unavailable": "Energiemanager niet bereikbaar",
+              "ev_overcurrent": "Overstroom bij het voertuig",
+              "no_error": "Geen fout",
+              "other": "Andere fout",
+              "voltage_out_of_range": "Spanning buiten bereik"
+            }
+          },
+          "fallback": {
+            "name": "Terugvalgedrag",
+            "state": {
+              "disabled": "Uit, laden gaat door",
+              "fallback_current": "Terugvalstroom",
+              "pause_on_timeout": "Pauze bij heartbeat-time-out"
+            }
+          },
+          "fallback_current": {
+            "name": "Terugvalstroom"
+          }
+        }
+      },
+      "vehicle_connected": {
+        "name": "Voertuig aangesloten"
+      },
+      "guest_charging": {
+        "name": "Gastladen"
+      }
+    },
+    "button": {
+      "recover_from_error": {
+        "name": "Storing verhelpen"
+      },
+      "restart": {
+        "name": "Herstarten"
+      },
+      "cancel_pending_change": {
+        "name": "Wachtende wijziging annuleren"
+      },
+      "clear_targets": {
+        "name": "Doelen wissen"
+      },
+      "guest_start": {
+        "name": "Gastladen starten"
+      }
+    },
+    "number": {
+      "charging_current_limit": {
+        "name": "Laadstroomlimiet"
+      },
+      "energy_goal": {
+        "name": "Energiedoel"
+      },
+      "cost_goal": {
+        "name": "Kostendoel"
+      },
+      "soc_goal": {
+        "name": "Laaddoel van voertuig"
+      }
+    },
+    "select": {
+      "requested_phases": {
+        "name": "Aangevraagde fasen",
+        "state": {
+          "all_available": "Alle beschikbare fasen",
+          "single_phase": "Alleen één fase"
+        },
+        "state_attributes": {
+          "switched": {
+            "name": "Fasen die de wallbox gaat gebruiken",
+            "state": {
+              "all_available": "Alle beschikbare fasen",
+              "single_phase": "Alleen één fase"
+            }
+          }
+        }
+      },
+      "solar_charging_mode": {
+        "name": "Weergavemodus zonnestroom",
+        "state": {
+          "fast": "Snel laden",
+          "not_active": "Niet actief",
+          "sunshine": "Zonnestroom",
+          "sunshine_plus": "Zonnestroom+"
+        }
+      },
+      "active_vehicle": {
+        "name": "Actief voertuig",
+        "state": {
+          "none": "Geen voertuig geselecteerd",
+          "automatic": "Automatische keuze"
+        },
+        "state_attributes": {
+          "active_vehicle": {
+            "name": "Geselecteerd profiel"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "authorization_status": {
+        "name": "Autorisatie",
+        "state": {
+          "authorized": "Geautoriseerd",
+          "not_authorized": "Niet geautoriseerd",
+          "not_used": "Niet gebruikt"
+        },
+        "state_attributes": {
+          "enabled": {
+            "name": "Autorisatie vereist"
+          }
+        }
+      },
+      "cable_lock_status": {
+        "name": "Kabelvergrendeling",
+        "state": {
+          "fixed_cable": "Vaste kabel",
+          "locked": "Vergrendeld",
+          "undetermined": "Niet vastgesteld",
+          "unlocked": "Ontgrendeld"
+        },
+        "state_attributes": {
+          "permanent": {
+            "name": "Permanente vergrendeling"
+          }
+        }
+      },
+      "detected_ev_phases": {
+        "name": "Gedetecteerde voertuigfasen",
+        "state": {
+          "not_initialized": "Niet geïnitialiseerd",
+          "one_phase": "1 fase",
+          "three_phases": "3 fasen",
+          "two_phases": "2 fasen"
+        }
+      },
+      "energy_total": {
+        "name": "Totale energie"
+      },
+      "power_total": {
+        "name": "Totaal vermogen",
+        "state_attributes": {
+          "current_l1": {
+            "name": "Stroom L1"
+          },
+          "current_l2": {
+            "name": "Stroom L2"
+          },
+          "current_l3": {
+            "name": "Stroom L3"
+          },
+          "voltage_l1": {
+            "name": "Spanning L1"
+          },
+          "voltage_l2": {
+            "name": "Spanning L2"
+          },
+          "voltage_l3": {
+            "name": "Spanning L3"
+          },
+          "power_l1": {
+            "name": "Vermogen L1"
+          },
+          "power_l2": {
+            "name": "Vermogen L2"
+          },
+          "power_l3": {
+            "name": "Vermogen L3"
+          }
+        }
+      },
+      "session_energy": {
+        "name": "Energie laadsessie",
+        "state_attributes": {
+          "duration_minutes": {
+            "name": "Duur (minuten)"
+          },
+          "maximum_current": {
+            "name": "Maximale stroom van de sessie"
+          },
+          "sessions": {
+            "name": "Laadsessies in totaal"
+          }
+        }
+      },
+      "signaled_current": {
+        "name": "Aangeboden stroom"
+      },
+      "temperature": {
+        "name": "Temperatuur"
+      },
+      "wallbox_settings": {
+        "name": "Wallbox-instellingen",
+        "state_attributes": {
+          "max_current_house": {
+            "name": "Maximale stroom van de huisaansluiting"
+          },
+          "max_evse_current": {
+            "name": "Maximale stroom van de wallbox"
+          },
+          "phase_rotation": {
+            "name": "Faserotatie",
+            "state": {
+              "l1_l2_l3": "L1-L2-L3",
+              "l2_l3_l1": "L2-L3-L1",
+              "l3_l1_l2": "L3-L1-L2"
+            }
+          },
+          "grid_phases_connected": {
+            "name": "Aangesloten netfasen",
+            "state": {
+              "l1": "Alleen L1",
+              "l1_l2_l3": "L1, L2 en L3"
+            }
+          },
+          "phase_options": {
+            "name": "Faseopties",
+            "state": {
+              "one_or_three_phases": "Eén of drie fasen",
+              "one_phase_only": "Alleen één fase",
+              "three_phases_only": "Alleen drie fasen"
+            }
+          },
+          "phase_switching_mode": {
+            "name": "Fasewisseling",
+            "state": {
+              "solar_dynamic": "Zon: dynamisch",
+              "solar_one_phase": "Zon: één fase",
+              "solar_three_phases": "Zon: drie fasen"
+            }
+          },
+          "phase_switching_pause_seconds": {
+            "name": "Pauze bij fasewisseling (seconden)"
+          },
+          "grid_imbalance_monitoring": {
+            "name": "Bewaking van scheefbelasting"
+          },
+          "grid_imbalance_threshold": {
+            "name": "Grens voor scheefbelasting"
+          },
+          "solar_min_current": {
+            "name": "Minimale stroom voor zonneladen"
+          }
+        }
+      },
+      "charging_status": {
+        "name": "Laadstatus",
+        "state": {
+          "initializing": "Initialiseren",
+          "wallbox_error": "Storing van de wallbox",
+          "service_mode": "Onderhoudsmodus",
+          "no_vehicle": "Geen voertuig aangesloten",
+          "charging": "Bezig met laden",
+          "locked": "Wallbox vergrendeld",
+          "release_disabled": "Laadvrijgave uitgeschakeld",
+          "paused": "Laden gepauzeerd",
+          "authorization_required": "Autorisatie vereist",
+          "preparing": "Laden voorbereiden",
+          "waiting_for_vehicle": "Wachten op het voertuig",
+          "checking_status": "Status wordt gecontroleerd",
+          "phase_switching": "Fasewisseling bezig",
+          "state_uncertain": "Status niet eenduidig",
+          "data_missing": "Wachten op metingen"
+        },
+        "state_attributes": {
+          "downgraded_to": {
+            "name": "Vermogensbeperking actief"
+          },
+          "evse_state": {
+            "name": "Status van de wallbox",
+            "state": {
+              "charging": "Aan het laden",
+              "error": "Fout",
+              "ev_connected": "Voertuig aangesloten",
+              "idle": "Gereed, geen voertuig",
+              "not_initialized": "Niet geïnitialiseerd",
+              "preconditions_valid": "Voorwaarden vervuld",
+              "ready_to_charge": "Klaar om te laden",
+              "service_mode": "Servicemodus"
+            }
+          },
+          "cp_state": {
+            "name": "Voertuigsignaal (CP)",
+            "state": {
+              "a1": "A1: geen voertuig",
+              "a2": "A2: geen voertuig, stroom aangeboden",
+              "b1": "B1: voertuig aangesloten",
+              "b2": "B2: voertuig aangesloten, stroom aangeboden",
+              "c1": "C1: voertuig klaar om te laden",
+              "c2": "C2: aan het laden",
+              "d1": "D1: voertuig klaar, ventilatie nodig",
+              "d2": "D2: laden met ventilatie",
+              "e": "E: fout",
+              "f": "F: fout",
+              "init": "Initialiseren"
+            }
+          }
+        }
+      },
+      "connection_quality": {
+        "name": "Verbindingskwaliteit",
+        "state": {
+          "good": "Goed",
+          "degraded": "Communicatiefouten gedetecteerd"
+        },
+        "state_attributes": {
+          "heartbeat": {
+            "name": "Heartbeat",
+            "state": {
+              "ok": "In orde",
+              "problem": "Probleem"
+            }
+          }
+        }
+      },
+      "target_progress": {
+        "name": "Voortgang doel",
+        "state_attributes": {
+          "target": {
+            "name": "Doel",
+            "state": {
+              "energy": "Energie",
+              "cost": "Kosten"
+            }
+          },
+          "target_value": {
+            "name": "Doelwaarde"
+          }
+        }
+      },
+      "last_charging_loss": {
+        "name": "Geschat laadverlies, laatste laadsessie",
+        "state_attributes": {
+          "association": {
+            "name": "Koppeling van laatste laadsessie",
+            "state": {
+              "history": "Bijpassende laadgeschiedenis",
+              "changed_value": "Gewijzigde sensorwaarde",
+              "manual": "Handmatige koppeling"
+            }
+          },
+          "sample_count": {
+            "name": "Meegetelde laadsessies"
+          },
+          "status": {
+            "name": "Laatste laadbeurt",
+            "state": {
+              "disabled": "Uit",
+              "waiting_for_session": "Nog geen laadbeurt",
+              "waiting_for_vehicle": "Wacht op de waarde van de auto",
+              "invalid": "Waarde van de auto onbruikbaar",
+              "matched": "Gemeten",
+              "too_small": "Te weinig geladen om te meten",
+              "no_capacity": "Bruikbare capaciteit onbekend",
+              "above_wallbox": "Meer in de accu dan geleverd"
+            }
+          }
+        }
+      },
+      "average_charging_loss": {
+        "name": "Gemiddeld geschat laadverlies",
+        "state_attributes": {
+          "sample_count": {
+            "name": "Meegetelde laadsessies"
+          }
+        }
+      },
+      "current_estimated_charging_cost": {
+        "name": "Geschatte laadkosten, huidige laadsessie",
+        "state_attributes": {
+          "complete": {
+            "name": "Alle energie heeft een prijs"
+          }
+        }
+      },
+      "last_estimated_charging_cost": {
+        "name": "Geschatte laadkosten, laatste laadsessie",
+        "state_attributes": {
+          "complete": {
+            "name": "Alle energie heeft een prijs"
+          },
+          "energy_kwh": {
+            "name": "Laadenergie"
+          },
+          "unpriced_kwh": {
+            "name": "Energie zonder prijs"
+          }
+        }
+      },
+      "operation_waiting": {
+        "name": "Wachtreden bij het laden",
+        "state": {
+          "none": "Niets houdt het laden tegen",
+          "wallbox_unavailable": "Wallbox niet bereikbaar",
+          "no_vehicle": "Geen voertuig aangesloten",
+          "release_off": "Laadvrijgave uitgeschakeld",
+          "plug_charge_waiting": "Virtueel Plug & Charge heeft het voertuig niet vrijgegeven",
+          "meter_unavailable": "Wacht op de energiemeter",
+          "vehicle_unconfirmed": "Voertuig niet bevestigd",
+          "until_planned_start": "Gepauzeerd tot de geplande start",
+          "estimated_target_reached": "Geladen tot het berekende doel",
+          "waiting_for_device": "Wacht op laadpaal",
+          "waiting_for_soc": "Wacht op laadniveau",
+          "waiting_for_capacity": "Wacht op accucapaciteit",
+          "waiting_for_target": "Wacht op laaddoel van het voertuig",
+          "read_only": "Alleen lezen",
+          "command_pending": "Wijziging in wachtrij",
+          "target_reached": "Doel bereikt",
+          "paused": "Laden gepauzeerd"
+        },
+        "state_attributes": {
+          "controller": {
+            "name": "Laadsturing",
+            "state": {
+              "unavailable": "Wallbox niet bereikbaar",
+              "departure_plan": "Vertrekplanning",
+              "direct": "Directe bediening",
+              "guest": "Gastladen"
+            }
+          },
+          "next_event": {
+            "name": "Volgende laadstap",
+            "state": {
+              "none": "Niets gepland",
+              "queued_command": "Wijziging in wachtrij wordt uitgevoerd",
+              "plan_start": "Gepland laden start",
+              "target_reached": "Doel verwacht",
+              "departure": "Doeltijd"
+            }
+          },
+          "next_at": {
+            "name": "Tijdstip"
+          },
+          "vehicle": {
+            "name": "Voertuig",
+            "state": {
+              "unknown": "Onbekend",
+              "none": "Niet aangesloten",
+              "connected": "Aangesloten",
+              "confirmed": "Bevestigd"
+            }
+          },
+          "target": {
+            "name": "Doel",
+            "state": {
+              "level": "Laadniveau",
+              "energy": "Energie"
+            }
+          },
+          "target_value": {
+            "name": "Doelwaarde"
+          },
+          "target_deadline": {
+            "name": "Doeltijd"
+          },
+          "pending": {
+            "name": "Geplande wijziging",
+            "state": {
+              "none": "Geen wijziging gepland",
+              "pause": "Laden pauzeren",
+              "resume": "Laden hervatten",
+              "set_current": "Laadstroom instellen",
+              "single_phase": "Eén fase gebruiken",
+              "all_phases": "Alle beschikbare fasen gebruiken",
+              "enable_charging": "Laden toestaan",
+              "disable_charging": "Laadtoestemming uitschakelen",
+              "unlock": "Wallbox ontgrendelen",
+              "lock": "Wallbox vergrendelen"
+            }
+          },
+          "pending_at": {
+            "name": "Wachtende wijziging om"
+          },
+          "energy_target": {
+            "name": "Status energiedoel",
+            "state": {
+              "disabled": "Uitgeschakeld",
+              "active": "Actief",
+              "reached": "Energiedoel bereikt",
+              "meter_unavailable": "Energiemeting niet beschikbaar",
+              "meter_reset": "Meterstand gedaald"
+            }
+          },
+          "cost_target": {
+            "name": "Status kostendoel",
+            "state": {
+              "disabled": "Uitgeschakeld",
+              "active": "Actief",
+              "reached": "Kostendoel bereikt",
+              "meter_unavailable": "Energiemeter niet beschikbaar",
+              "meter_reset": "Meterstand gedaald",
+              "price_unknown": "Prijs onbekend"
+            }
+          },
+          "vehicle_target": {
+            "name": "Status van laaddoel van voertuig",
+            "state": {
+              "disabled": "Uitgeschakeld",
+              "active": "Actief",
+              "reached": "Doel bereikt"
+            }
+          },
+          "departure_plan": {
+            "name": "Status vertrekplanning",
+            "state": {
+              "disabled": "Uitgeschakeld",
+              "waiting_for_target": "Wacht op laaddoel van het voertuig",
+              "waiting_for_capacity": "Wacht op accucapaciteit",
+              "waiting_for_soc": "Wacht op laadniveau",
+              "waiting_for_device": "Wacht op laadpaal",
+              "vehicle_unconfirmed": "Voertuig niet bevestigd",
+              "read_only": "Alleen lezen",
+              "guest_mode": "Gastladen heeft voorrang",
+              "queued": "Wijziging in wachtrij",
+              "paused_until_start": "Gepauzeerd tot start",
+              "minimum_level": "Laadt tot het minimumniveau",
+              "charging": "Laadt met volle stroom",
+              "finishing": "Rondt af met minimale stroom",
+              "unreachable": "Doel mogelijk onhaalbaar",
+              "late": "Doeltijd verstreken",
+              "estimated_reached": "Geladen tot het berekende doel",
+              "reached": "Doel bereikt",
+              "write_pending": "Schrijfopdracht wacht",
+              "error": "Fout"
+            }
+          },
+          "plug_charge": {
+            "name": "Status virtuele Plug & Charge",
+            "state": {
+              "waiting_vehicle": "Wacht op voertuig",
+              "waiting_detection": "Wacht op actuele voertuiggegevens",
+              "vehicle_not_selected": "Herkend voertuig niet geselecteerd",
+              "waiting_release": "Wacht op laadtoestemming",
+              "authorized": "Voertuig toegestaan",
+              "manual_release": "Handmatig vrijgegeven",
+              "blocked": "Laden geblokkeerd",
+              "disabled": "Uitgeschakeld"
+            }
+          },
+          "plug_charge_blocked": {
+            "name": "Reden van blokkering",
+            "state": {
+              "connection_lost": "Verbinding verloren",
+              "gate_inactive": "Vrijgavepoort niet actief",
+              "read_only": "Alleen-lezen-modus",
+              "departure_plan": "Vertrekplanning bereidt de laadstroom voor",
+              "pause_requested": "Laden gepauzeerd",
+              "release_off": "Laadvrijgave uitgeschakeld",
+              "energy_goal_stop": "Energiedoel bereikt",
+              "wallbox_locked": "Wallbox vergrendeld",
+              "error_code": "Wallboxfout",
+              "authorization_required": "Autorisatie op de wallbox ingeschakeld",
+              "register_unavailable": "Registerwaarde niet beschikbaar"
+            }
+          },
+          "planned_start": {
+            "name": "Geplande start"
+          },
+          "estimated_finish": {
+            "name": "Verwacht einde"
+          },
+          "estimated_level_at_departure": {
+            "name": "Verwacht laadniveau bij vertrek"
+          }
+        }
+      },
+      "plug_charge_decision": {
+        "name": "Plug & Charge-besluit",
+        "state": {
+          "disabled": "Uitgeschakeld",
+          "waiting_vehicle": "Wacht op voertuig",
+          "manual_release": "Handmatig vrijgegeven",
+          "authorized": "Voertuig toegestaan",
+          "vehicle_not_selected": "Herkend voertuig niet geselecteerd",
+          "connection_lost": "Verbinding verloren",
+          "gate_inactive": "Vrijgavepoort niet actief",
+          "read_only": "Alleen-lezen-modus",
+          "departure_plan": "Vertrekplanning bereidt de laadstroom voor",
+          "pause_requested": "Laden gepauzeerd",
+          "release_off": "Laadvrijgave uitgeschakeld",
+          "energy_goal_stop": "Laaddoel of stopgrens is actief",
+          "wallbox_locked": "Wallbox vergrendeld",
+          "error_code": "Wallboxfout",
+          "authorization_required": "Autorisatie op de wallbox ingeschakeld",
+          "register_unavailable": "Registerwaarde niet beschikbaar",
+          "detection_not_configured": "Geen profiel met voertuigherkenning",
+          "multiple_vehicles_match": "Meerdere voertuigen passen bij deze aansluiting",
+          "vehicle_evidence_unknown": "Kabelstatus of locatie van een voertuig ontbreekt of is verouderd",
+          "no_vehicle_matches": "Geen ingesteld voertuig komt overeen",
+          "vehicle_unplugged": "Voertuig meldt dat de kabel nog los is",
+          "vehicle_away": "Voertuig meldt dat het niet thuis is",
+          "cable_unknown_or_stale": "Kabel aangesloten op de laadpaal. Wachten op bevestiging van het voertuig",
+          "location_unknown_or_stale": "Wacht op een actuele voertuiglocatie",
+          "vehicle_binding_pending": "Wacht tot het gekozen voertuigprofiel klaar is",
+          "plug_report_not_current": "Wacht op een kabelmelding voor deze aansluiting",
+          "session_time_unknown": "Tijdstip van aansluiten is onbekend",
+          "settling": "Voertuig herkend, bevestiging loopt",
+          "command_failed": "Vrijgave mislukt, nieuwe poging volgt",
+          "write_rate_limited": "Wacht op het schrijfinterval voor een nieuwe poging",
+          "control_state_unknown": "De huidige status van de wallbox kon niet worden bevestigd. Er is geen opdracht verstuurd om laden toe te staan, de wallbox te ontgrendelen of de fasen te wisselen. Controleer de verbinding en probeer het opnieuw.",
+          "plug_charge_blocked": "Automatisch laden is momenteel geblokkeerd. Controleer voertuigtoestemming, handmatige pauze en laaddoelen.",
+          "plug_charge_session_changed": "De voertuigverbinding of toestemmingsinstellingen zijn gewijzigd. De laadtoestemming is niet toegepast; wacht tot de huidige sessie opnieuw is herkend.",
+          "plug_charge_authorization_expired": "De voertuigtoestemming is verlopen of niet meer geldig. Wacht op actuele passende voertuiggegevens voordat je opnieuw probeert.",
+          "time_limit_reached": "Het gekozen tijdstip is voorbij. Wijzig of wis het vóór hervatten.",
+          "energy_goal_stop_active": "Laaddoel of stopgrens is actief",
+          "read_only_mode": "Alleen-lezen-modus"
+        }
+      }
+    },
+    "switch": {
+      "charging_paused": {
+        "name": "Laden gepauzeerd"
+      },
+      "charging_release": {
+        "name": "Laadvrijgave"
+      },
+      "lock_evse": {
+        "name": "Wallbox vergrendeld"
+      },
+      "virtual_plug_charge": {
+        "name": "Virtuele Plug & Charge"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activiteit",
+        "state_attributes": {
+          "event_type": {
+            "name": "Soort",
+            "state": {
+              "paused": "Laden gepauzeerd",
+              "resumed": "Laden hervat",
+              "current_set": "Laadstroom ingesteld",
+              "single_phase_set": "Eén fase gekozen",
+              "all_phases_set": "Alle beschikbare fasen gekozen",
+              "release_enabled": "Laadtoestemming ingeschakeld",
+              "release_disabled": "Laadtoestemming uitgeschakeld",
+              "unlocked": "Wallbox ontgrendeld",
+              "locked": "Wallbox vergrendeld",
+              "recovered": "Foutherstel bevestigd",
+              "pause_failed": "Laden pauzeren mislukt",
+              "resume_failed": "Laden hervatten mislukt",
+              "set_current_failed": "Laadstroom instellen mislukt",
+              "single_phase_failed": "Eén fase gebruiken mislukt",
+              "all_phases_failed": "Alle beschikbare fasen gebruiken mislukt",
+              "enable_charging_failed": "Laden toestaan mislukt",
+              "disable_charging_failed": "Laadtoestemming uitschakelen mislukt",
+              "unlock_failed": "Wallbox ontgrendelen mislukt",
+              "lock_failed": "Wallbox vergrendelen mislukt",
+              "recover_failed": "Fout verhelpen mislukt",
+              "pause_cancelled": "Laden pauzeren geannuleerd",
+              "resume_cancelled": "Laden hervatten geannuleerd",
+              "set_current_cancelled": "Laadstroom instellen geannuleerd",
+              "single_phase_cancelled": "Eén fase gebruiken geannuleerd",
+              "all_phases_cancelled": "Alle beschikbare fasen gebruiken geannuleerd",
+              "enable_charging_cancelled": "Laden toestaan geannuleerd",
+              "disable_charging_cancelled": "Laadtoestemming uitschakelen geannuleerd",
+              "unlock_cancelled": "Wallbox ontgrendelen geannuleerd",
+              "lock_cancelled": "Wallbox vergrendelen geannuleerd",
+              "vehicle_plugged_in": "Voertuig aangesloten",
+              "vehicle_unplugged": "Voertuig losgekoppeld",
+              "charging_started": "Laden gestart",
+              "charging_stopped": "Laden gestopt",
+              "error_occurred": "Fout opgetreden",
+              "error_cleared": "Fout verholpen",
+              "authorized": "Geautoriseerd",
+              "authorization_rejected": "Autorisatie geweigerd",
+              "downgrade_started": "Vermogensbeperking gestart",
+              "downgrade_ended": "Vermogensbeperking beëindigd",
+              "cable_locked": "Kabel vergrendeld",
+              "cable_unlocked": "Kabel ontgrendeld",
+              "phases_switched": "Fasen omgeschakeld"
+            }
+          },
+          "action": {
+            "name": "Actie",
+            "state": {
+              "pause": "Laden pauzeren",
+              "resume": "Laden hervatten",
+              "set_current": "Laadstroom instellen",
+              "single_phase": "Eén fase gebruiken",
+              "all_phases": "Alle beschikbare fasen gebruiken",
+              "enable_charging": "Laden toestaan",
+              "disable_charging": "Laadtoestemming uitschakelen",
+              "unlock": "Wallbox ontgrendelen",
+              "lock": "Wallbox vergrendelen",
+              "recover": "Fout verhelpen"
+            }
+          },
+          "result": {
+            "name": "Resultaat",
+            "state": {
+              "executed": "Opdracht voltooid",
+              "replaced": "Vervangen",
+              "cancelled": "Geannuleerd",
+              "failed": "Mislukt",
+              "uncertain": "Resultaat niet bevestigd",
+              "recovery_succeeded": "Foutherstel bevestigd",
+              "recovery_failed": "Foutherstel mislukt"
+            }
+          },
+          "reason": {
+            "name": "Reden",
+            "state": {
+              "completed": "Voltooid",
+              "replaced": "Vervangen door een andere opdracht",
+              "shutdown": "Integratie gestopt",
+              "phase_timeout": "Het voertuig was niet op tijd gereed",
+              "phase_unconfirmed": "De fasekeuze kon niet worden bevestigd",
+              "connection_error": "Verbinding mislukt",
+              "write_rejected": "Schrijfactie geweigerd",
+              "permission_denied": "Schrijven niet toegestaan",
+              "status_refresh_failed": "Status bijwerken mislukt",
+              "error_still_active": "De fout is nog actief",
+              "unknown": "Onbekende reden",
+              "user_cancelled": "Geannuleerd door de gebruiker",
+              "energy_goal": "Laadstop door een doel",
+              "deadline_expired": "Vertrektijd verstreken",
+              "time_limit": "Doeltijd bereikt",
+              "guest_confirmation": "Bevestig het starten voor de gast",
+              "vehicle_authorized": "Herkend voertuig vrijgegeven voor deze aansluiting",
+              "vehicle_waiting": "Wachten op een toegestaan voertuig",
+              "vehicle_left": "Voertuig losgekoppeld"
+            }
+          },
+          "trigger": {
+            "name": "Aanleiding",
+            "state": {
+              "unknown": "Bron niet gemeld",
+              "home_assistant": "Home Assistant (bediening of automatisering)",
+              "app": "Appinterface",
+              "plug_charge": "Virtuele Plug & Charge",
+              "departure_plan": "Vertrekplanning",
+              "energy_goal": "Bescherming energiedoel",
+              "soc_goal": "Laaddoel van voertuig",
+              "recovery": "Foutherstel",
+              "guest": "Gastladen",
+              "unplug": "Uitgetrokken"
+            }
+          },
+          "value": {
+            "name": "Gevraagde registerwaarde",
+            "state": {
+              "0": "Geen softwarematige stroomlimiet"
+            }
+          },
+          "occurred_at": {
+            "name": "Tijdstip"
+          },
+          "cp_state": {
+            "name": "Control-pilot-status",
+            "state": {
+              "a1": "A1: geen voertuig",
+              "a2": "A2: geen voertuig, stroom aangeboden",
+              "b1": "B1: voertuig aangesloten",
+              "b2": "B2: voertuig aangesloten, stroom aangeboden",
+              "c1": "C1: voertuig klaar om te laden",
+              "c2": "C2: aan het laden",
+              "d1": "D1: voertuig klaar, ventilatie nodig",
+              "d2": "D2: laden met ventilatie",
+              "e": "E: fout",
+              "f": "F: fout",
+              "init": "Initialiseren"
+            }
+          },
+          "evse_state": {
+            "name": "Wallbox-status",
+            "state": {
+              "charging": "Aan het laden",
+              "error": "Fout",
+              "ev_connected": "Voertuig aangesloten",
+              "idle": "Gereed, geen voertuig",
+              "not_initialized": "Niet geïnitialiseerd",
+              "preconditions_valid": "Voorwaarden vervuld",
+              "ready_to_charge": "Klaar om te laden",
+              "service_mode": "Servicemodus"
+            }
+          },
+          "session_energy": {
+            "name": "Energie van de sessie"
+          },
+          "session_duration": {
+            "name": "Duur van de sessie"
+          },
+          "error_code": {
+            "name": "Foutcode"
+          },
+          "error_category": {
+            "name": "Foutcategorie",
+            "state": {
+              "connected_phases_mismatch": "Aangesloten fasen komen niet overeen",
+              "energy_manager_unavailable": "Energiemanager niet bereikbaar",
+              "ev_overcurrent": "Overstroom bij het voertuig",
+              "no_error": "Geen fout",
+              "other": "Andere fout",
+              "voltage_out_of_range": "Spanning buiten bereik"
+            }
+          },
+          "authorization": {
+            "name": "Autorisatie",
+            "state": {
+              "authorized": "Geautoriseerd",
+              "not_authorized": "Niet geautoriseerd",
+              "not_used": "Niet gebruikt"
+            }
+          },
+          "downgrade_current": {
+            "name": "Beperkte stroom"
+          },
+          "cable_lock": {
+            "name": "Kabelvergrendeling",
+            "state": {
+              "fixed_cable": "Vaste kabel",
+              "locked": "Vergrendeld",
+              "undetermined": "Niet vastgesteld",
+              "unlocked": "Ontgrendeld"
+            }
+          },
+          "phases": {
+            "name": "Fasen",
+            "state": {
+              "all_available": "Alle beschikbare fasen",
+              "single_phase": "Alleen één fase"
+            }
+          }
+        }
+      }
+    },
+    "datetime": {
+      "departure_time": {
+        "name": "Doeltijd",
+        "state_attributes": {
+          "guest": {
+            "name": "Gastlading"
+          },
+          "vehicle": {
+            "name": "Voertuig"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "charging_current_invalid": {
+      "message": "{value} A is geen geldige laadstroomlimiet. De wallbox accepteert 0 A (geen limiet) of minimaal {minimum} A; bij waarden daartussen biedt deze 0 A aan het voertuig aan."
+    },
+    "charging_current_zero": {
+      "message": "0 A stopt het laden bij deze wallbox niet: het verwijdert de limiet en de wallbox biedt de maximale stroom aan. Gebruik de laadpauzeschakelaar om te pauzeren, of voer de actie \"Laadstroom instellen\" uit met \"Onbeperkt toestaan\" als je echt geen limiet wilt."
+    },
+    "entry_not_loaded": {
+      "message": "De wallboxvermelding voor apparaat {device} is niet geladen."
+    },
+    "no_wallbox_target": {
+      "message": "Voor deze actie moet minimaal één MENNEKES AMTRON-apparaat als doel worden gekozen."
+    },
+    "phase_switch_unsupported": {
+      "message": "Deze wallbox kan niet tussen één en drie fasen wisselen. Dynamische fasewisseling vereist een 11 kW-apparaat dat faseoptie 2 meldt."
+    },
+    "read_only_mode": {
+      "message": "Deze wallbox staat in de modus Alleen lezen. Schakel bij een serviceverbinding Alleen lezen in de app uit, sla de wijziging op en herstart de app. Kies bij een directe USB- of LAN-verbinding Modbus-master in de integratieopties."
+    },
+    "restart_requires_idle": {
+      "message": "De wallbox mag alleen in rust worden herstart. Koppel eerst het voertuig los."
+    },
+    "unknown_device": {
+      "message": "Apparaat {device} is niet bekend bij Home Assistant."
+    },
+    "write_failed": {
+      "message": "Schrijven naar {register} op de wallbox is mislukt: {error}"
+    },
+    "write_rate_limited": {
+      "message": "Wacht {seconds} s voordat je deze wijziging opnieuw schrijft."
+    },
+    "phase_state_unknown": {
+      "message": "De huidige laadstatus kon niet worden bevestigd. Er zijn geen fasen gewisseld. Controleer de verbinding en probeer het opnieuw."
+    },
+    "phase_pause_timeout": {
+      "message": "Het voertuig heeft de laadpauze niet op tijd bevestigd. Er is geen opdracht voor een fasewisseling verzonden. Controleer de laadstatus voordat je het opnieuw probeert."
+    },
+    "phase_pause_state_unknown": {
+      "message": "De laadpauze kon niet worden bevestigd. Er is geen opdracht voor een fasewisseling verzonden. Controleer de verbinding en de laadstatus voordat je het opnieuw probeert."
+    },
+    "restart_state_unknown": {
+      "message": "De huidige laadstatus kon niet worden bevestigd. Er is geen herstart aangevraagd. Controleer de verbinding en probeer het opnieuw."
+    },
+    "recovery_not_applicable": {
+      "message": "De wallbox meldt een andere storing dan heartbeatfout 200. Er zijn geen herstelopdrachten verstuurd."
+    },
+    "recovery_state_unknown": {
+      "message": "De huidige foutstatus of laadstroom kon niet worden bevestigd. Er zijn geen herstelopdrachten verstuurd."
+    },
+    "service_unavailable": {
+      "message": "De Modbus-service is niet beschikbaar of kon de opdracht niet bevestigen. Controleer de huidige status voordat je de opdracht herhaalt."
+    },
+    "connection_unavailable": {
+      "message": "De wallbox of de Modbus-dienst is nu niet bereikbaar ({error}). Home Assistant probeert het automatisch opnieuw."
+    },
+    "service_auth_failed": {
+      "message": "De Modbus-dienst heeft de authenticatie geweigerd. Vernieuw de toegang via Instellingen > Apparaten & diensten."
+    },
+    "device_identity_changed": {
+      "message": "De verbinding meldt een andere laadpaal of kan de ingestelde identiteit niet bevestigen. Controleer het apparaatadres en de configuratie van de dienst of adapter. De bediening blijft niet beschikbaar totdat de ingestelde laadpaal opnieuw kan worden bevestigd."
+    },
+    "service_version_mismatch": {
+      "message": "De Modbus-dienst voldoet niet aan de API-eisen of de minimale versie van deze integratie. Gebruik een compatibele dienstversie zoals beschreven in de releaseopmerkingen van de integratie. Als beide componenten een update nodig hebben, werk dan eerst de app of de afzonderlijk gehoste dienst bij."
+    },
+    "control_state_unknown": {
+      "message": "De huidige status van de wallbox kon niet worden bevestigd. Er is geen opdracht verstuurd om laden toe te staan, de wallbox te ontgrendelen of de fasen te wisselen. Controleer de verbinding en probeer het opnieuw."
+    },
+    "energy_goal_invalid": {
+      "message": "Voer 0 in om het energiedoel uit te schakelen, of 0,1–1000 kWh in stappen van 0,1 kWh."
+    },
+    "energy_goal_unavailable": {
+      "message": "Een energiedoel vereist een ondersteunde meter voor totale energie en een recente geldige meting. Controleer de verbinding en probeer het opnieuw."
+    },
+    "energy_goal_stop_active": {
+      "message": "Een doel is bereikt, daarom blijft het laden gepauzeerd. Verhoog of wis om verder te laden het energiedoel, het kostendoel of het laaddoel van het voertuig; sla na een meterreset het energiedoel opnieuw op. Een wijziging alleen start het laden niet."
+    },
+    "energy_goal_not_supported": {
+      "message": "Deze Modbus-dienst ondersteunt geen energiedoelen. Werk eerst de app of de zelfstandige dienst bij."
+    },
+    "soc_goal_invalid": {
+      "message": "Voer een doel van 0 tot 100% in, niet hoger dan de laadlimiet van het voertuig. 0 schakelt het laaddoel van het voertuig uit."
+    },
+    "soc_goal_unavailable": {
+      "message": "Het laaddoel van het voertuig kan nu niet worden gewijzigd. Controleer de gekozen bronnen en probeer opnieuw."
+    },
+    "soc_goal_limit_unavailable": {
+      "message": "De gekozen laadlimiet heeft nog geen geldige waarde gemeld. Wacht op een beschikbare waarde voordat je een laaddoel van het voertuig instelt. Met 0 kun je het doel nog steeds uitschakelen."
+    },
+    "soc_goal_source_changed": {
+      "message": "De voertuigbronnen zijn gewijzigd. Herlaad de integratie voordat je het laaddoel van het voertuig wijzigt."
+    },
+    "soc_goal_not_supported": {
+      "message": "De Modbus-dienst ondersteunt geen laaddoelen van het voertuig. Werk de app bij om deze optionele functie te gebruiken."
+    },
+    "loss_source_invalid": {
+      "message": "Selecteer een ondersteunde bron voor laadverliezen en stel het bijbehorende voertuig of de sensor in."
+    },
+    "loss_unavailable": {
+      "message": "Er is geen volledig waargenomen laadsessie beschikbaar om te koppelen. De verbinding met de laadpaal moet van aansluiten tot loskoppelen beschikbaar blijven."
+    },
+    "loss_energy_invalid": {
+      "message": "De voertuigenergie kan niet worden gekoppeld. Gebruik geldige accu-energie voor deze laadsessie, groter dan nul en niet hoger dan de energie van de laadpaal. Je mag de laatste koppeling corrigeren."
+    },
+    "loss_storage_unavailable": {
+      "message": "Het laadverlies kon niet worden opgeslagen. Controleer of opslag beschikbaar is en probeer het opnieuw."
+    },
+    "departure_state_invalid": {
+      "message": "De opgeslagen vertrektijd kon niet worden hersteld. Controleer het plan voordat je opnieuw laadt."
+    },
+    "departure_unavailable": {
+      "message": "Wachtende vertrekopdrachten konden niet worden gecontroleerd. De integratie probeert het opnieuw zodra de verbinding beschikbaar is."
+    },
+    "departure_vehicle_unavailable": {
+      "message": "Er is geen bruikbare komende vertrektijd gevonden voor het gekozen voertuig. Controleer de integratie, timersensoren en instellingen."
+    },
+    "gateway_authentication_failed": {
+      "message": "De adapter heeft zijn huidige webwachtwoord geweigerd. Controleer het wachtwoord voor de webinterface."
+    },
+    "vehicle_profile_invalid": {
+      "message": "Kies een bestaand voertuigprofiel dat eenduidig herkenbaar is."
+    },
+    "vehicle_selection_changed": {
+      "message": "De voertuigselectie is tijdens het instellen gewijzigd. Het instellen wordt opnieuw uitgevoerd met de huidige selectie."
+    },
+    "plug_charge_unavailable": {
+      "message": "Virtuele Plug & Charge is momenteel niet beschikbaar. Controleer de verbinding met de laadpaal of Modbus-app en probeer het opnieuw."
+    },
+    "plug_charge_blocked": {
+      "message": "Automatisch laden is momenteel geblokkeerd. Controleer voertuigtoestemming, handmatige pauze en laaddoelen."
+    },
+    "plug_charge_session_changed": {
+      "message": "De voertuigverbinding of toestemmingsinstellingen zijn gewijzigd. De laadtoestemming is niet toegepast; wacht tot de huidige sessie opnieuw is herkend."
+    },
+    "plug_charge_authorization_expired": {
+      "message": "De voertuigtoestemming is verlopen of niet meer geldig. Wacht op actuele passende voertuiggegevens voordat je opnieuw probeert."
+    },
+    "wallbox_target_required": {
+      "message": "Er zijn meerdere wallboxen ingesteld; geef aan voor welke wallbox dit geldt."
+    },
+    "guest_confirmation_required": {
+      "message": "Gastladen is onderbroken en moet opnieuw worden gestart. Start gastladen opnieuw; tot dan blijft het laden gepauzeerd."
+    },
+    "guest_start_uncertain": {
+      "message": "Start van gastladen niet bevestigd: een laadwijziging is mogelijk al toegepast. Controleer de laadstatus."
+    },
+    "guest_start_not_permitted": {
+      "message": "Gastladen start niet: sluit het voertuig aan, ontgrendel de laadpaal, verhelp fouten en wacht op een actuele status. In alleen-lezenmodus eerst schrijven inschakelen."
+    },
+    "guest_deadline_expired": {
+      "message": "Het opgeslagen tijdstip is verstreken. Kies een toekomstig tijdstip of wis het."
+    },
+    "calendar_not_configured": {
+      "message": "Stel eerst een agenda en de exacte titel van de afspraak in bij de voertuigopties."
+    },
+    "calendar_reply_invalid": {
+      "message": "De agenda gaf geen bruikbare lijst met afspraken terug."
+    },
+    "calendar_no_event": {
+      "message": "Geen afspraak met tijdstip en deze titel in de komende 14 dagen."
+    },
+    "intent_not_saved": {
+      "message": "De wallbox heeft de opdracht ontvangen, maar de service kon die niet opslaan. Na een herstart van de service kan de eerdere instelling gelden. Controleer de opslag van de service."
+    },
+    "target_time_not_future": {
+      "message": "Kies een tijdstip in de toekomst, met tijdzone."
+    },
+    "time_limit_reached": {
+      "message": "Het gekozen tijdstip is voorbij. Wijzig of wis het vóór hervatten."
+    },
+    "cost_goal_invalid": {
+      "message": "Voer 0 in om het kostendoel uit te schakelen, of een bedrag van 0,10 tot 1000."
+    },
+    "cost_goal_price_unknown": {
+      "message": "Het kostendoel heeft een actuele stroomprijs nodig. Controleer de prijsbron van de laadkosten."
+    },
+    "settings_not_writable": {
+      "message": "De Modbus-service kan geen instellingen opslaan. Wijzig ze in het optiebestand en herstart de service."
+    },
+    "busy": {
+      "message": "De Modbus-app slaat andere instellingen op. Probeer het zo opnieuw."
+    },
+    "supervisor_unavailable": {
+      "message": "Home Assistant Supervisor heeft de Modbus-app niet geantwoord. Er is niets opgeslagen."
+    },
+    "runtime_settings_invalid": {
+      "message": "De Modbus-app heeft deze instellingen geweigerd."
+    }
+  },
+  "issues": {
+    "heartbeat_unavailable": {
+      "title": "Heartbeat van de wallbox wordt niet bevestigd",
+      "description": "De controller ontvangt al minstens één minuut geen bevestiging van de heartbeat van de wallbox. Controleer de voeding van de wallbox en adapter, de USB- of LAN-verbinding en de RS485-bekabeling. Controleer in de app-modus ook het app-logboek. Deze melding verdwijnt automatisch zodra de heartbeat weer wordt bevestigd."
+    },
+    "service_unavailable": {
+      "title": "Verbinding met de Modbus-app is niet beschikbaar",
+      "description": "Home Assistant kan de verbinding met de Modbus-app al minstens één minuut niet bevestigen. De app kan onafhankelijk daarvan de heartbeat blijven verzenden. Controleer of de app actief is en de netwerkverbinding werkt. Deze melding verdwijnt automatisch zodra de verbinding is hersteld."
+    },
+    "ems_fallback_not_configured": {
+      "description": "Register 0x030E is 0. Daardoor blijft de wallbox laden met de laatst ontvangen waarden als de actieve Modbus-master geen heartbeat meer verstuurt. Stel met de MENNEKES-configuratietool het gedrag of de stroom bij uitval in, zodat de wallbox bij uitval een vooraf bepaalde toestand aanneemt.",
+      "title": "Geen gedrag bij uitval van de energiemanager ingesteld"
+    },
+    "ems_heartbeat_lost": {
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "De wallbox meldt fout 200 omdat de heartbeat is uitgebleven. Als schrijven is toegestaan, worden de bestaande besturingsinstellingen automatisch opnieuw toegepast zodra de heartbeat weer wordt ontvangen, ook als het laden is gepauzeerd. Bevestig om het handmatig opnieuw te proberen. Een bewuste laadpauze, apparaatvergrendeling, uitgeschakelde laadvrijgave en stroominstelling blijven behouden. Het laden wordt hierdoor niet hervat. Een al opgeloste melding wordt gesloten zonder opdrachten te versturen.",
+            "title": "Wallbox ontvangt geen heartbeat van de energiemanager"
+          }
+        },
+        "error": {
+          "entry_unavailable": "De integratie is niet geladen. Herstel de verbinding voordat je het opnieuw probeert.",
+          "different_error": "De wallbox meldt een andere storing. Heartbeatherstel verhelpt die storing niet.",
+          "read_only": "Schakel Alleen lezen in de app uit, sla de wijziging op en herstart de app voordat je herstel aanvraagt. Schakel bij een directe USB- of LAN-verbinding in plaats daarvan de modus Modbus-master in via de integratieopties.",
+          "write_rate_limited": "De minimale wachttijd sinds een recente opdracht is nog niet verstreken. Wacht even en probeer het opnieuw.",
+          "recovery_failed": "Het herstel kon niet worden bevestigd. Controleer de verbinding en probeer het opnieuw.",
+          "still_active": "De herstelopdrachten zijn verstuurd, maar de wallbox meldt nog steeds een storing. Wacht tot de status is bijgewerkt; controleer de verbinding als de storing blijft bestaan."
+        }
+      },
+      "title": "Wallbox ontvangt geen heartbeat van de energiemanager"
+    },
+    "unsupported_modbus_layout": {
+      "description": "De wallbox meldt registerindeling {layout}; deze integratie is getest met {validated_layout}. Er worden geen entiteiten aangemaakt voor registers die je firmware niet heeft. Een firmware-update via de MENNEKES-configuratietool maakt deze beschikbaar.",
+      "title": "Wallbox gebruikt een oudere Modbus-registerindeling"
+    },
+    "write_rejected": {
+      "description": "Een schrijfopdracht is niet bevestigd. Controleer de USB- of LAN-verbinding en of de wallbox als satelliet is ingesteld. Deze melding verdwijnt zodra de betreffende opdracht slaagt. Eerdere fouten blijven in de diagnostische teller staan.",
+      "title": "Wallbox heeft een schrijfopdracht geweigerd"
+    },
+    "service_intent_rejected": {
+      "title": "Laden geblokkeerd: opgeslagen instellingen geweigerd",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Laden geblokkeerd: opgeslagen instellingen geweigerd",
+            "description": "De opgeslagen instellingen kunnen niet worden gelezen. Het bestand blijft behouden en automatisch laden is geblokkeerd. Bevestig veilige beginwaarden: pauze aan, laadvrijgave uit, hervatstroom 6 A, geen doelen. Laden start niet. Controleer daarna profielen, doelen en Plug & Charge voordat je vrijgeeft en hervat. In alleen-lezenmodus kan het laden van hieruit niet worden gestopt; controleer eerst de wallbox."
+          }
+        },
+        "error": {
+          "entry_unavailable": "De integratie is niet geladen. Herstel de verbinding voordat je het opnieuw probeert.",
+          "recovery_failed": "Het herstel kon niet worden bevestigd. Controleer de verbinding en probeer het opnieuw."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Instellingen",
+        "menu_options": {
+          "wallbox": "Wallbox",
+          "vehicle": "Voertuigen",
+          "costs": "Laadkosten"
+        },
+        "description": "Begin met Wallbox. Onder Voertuigen heeft elke auto een eigen profiel met alles wat erbij hoort: laadniveau, vertrekplanning, laadverliezen, detectie en Plug & Charge. De laadkosten gelden voor elke auto. Elk onderdeel wordt apart opgeslagen op het laatste formulier; alleen de instellingen van de gekozen functies worden getoond."
+      },
+      "wallbox": {
+        "title": "Wallbox",
+        "menu_options": {
+          "wallbox_basic": "Stroomlimiet en uitlezen",
+          "wallbox_advanced": "Metingen en wachttijden",
+          "back": "Terug zonder opslaan"
+        },
+        "description": "Stel in welke stroom Home Assistant maximaal mag aanvragen, hoe vaak de status wordt gelezen en of er geschreven mag worden. Wijzig USB/LAN via Opnieuw configureren."
+      },
+      "wallbox_service": {
+        "title": "Wallbox-instellingen van de app",
+        "description": "Deze wallbox loopt via de Modbus-app. De instellingen staan daarom daar en gelden ook voor Home Assistant.\n\nStroomlimiet: {current_cap} A\nMinimale tijd tussen statuswijzigingen: {state_change_interval} s\n\nWijzig deze waarden, de uitleesintervallen en de verbinding in de app onder Open webinterface. De schrijftoestemming staat op het tabblad Configuratie van de app. De instellingen voor de fasewisseling, als ze hieronder staan, worden in de app opgeslagen en gelden meteen.",
+        "data": {
+          "minimal_diagnostics": "Minimale diagnostiek",
+          "release_off_on_unplug": "Laadvrijgave uitschakelen bij loskoppelen",
+          "pause_before_phase_switch": "Pauzeren vóór fasewisseling",
+          "phase_switch_grace_seconds": "Extra wachttijd vóór fasewisselingen"
+        },
+        "data_description": {
+          "minimal_diagnostics": "Exporteer alleen de verbindingsstatus, registerversie en foutentellers. Aanwezigheid, identificatiegegevens, metingen en geschiedenis blijven privé.",
+          "release_off_on_unplug": "Na een bevestigde ontkoppeling wordt de laadvrijgave uitgeschakeld; de volgende auto heeft een expliciete vrijgave nodig. Genegeerd zolang Virtual Plug & Charge aan staat.",
+          "pause_before_phase_switch": "Schakel dit in als een voertuig vóór de fasewisseling moet pauzeren. Zet dit alleen uit als alle voertuigen direct kunnen omschakelen.",
+          "phase_switch_grace_seconds": "Extra seconden wachttijd nadat het voertuig de laadpauze heeft bevestigd, voordat de fasen worden gewisseld (standaard 5, bereik 0–30). Met 0 vervalt alleen deze extra wachttijd; bevestiging van de laadpauze blijft vereist."
+        }
+      },
+      "wallbox_basic": {
+        "title": "Stroomlimiet en uitlezen",
+        "data": {
+          "control_mode": "Besturingsmodus",
+          "current_limit": "Maximale laadstroom",
+          "scan_interval_seconds": "Statusinterval",
+          "minimal_diagnostics": "Minimale diagnostiek",
+          "release_off_on_unplug": "Laadvrijgave uitschakelen bij loskoppelen"
+        },
+        "data_description": {
+          "control_mode": "Beide modi versturen leesverzoeken en vereisen exclusieve toegang tot de bus. Alleen lezen schrijft niet naar registers. Modbus-master verstuurt daarnaast de heartbeat en schakelt bedieningselementen in. Deel deze bus niet met een andere master.",
+          "current_limit": "Bovengrens van de laadstroomregeling, in ampère per fase. Dit is geen laaddoel van het voertuig of pauzeopdracht. De limiet van de wallbox blijft ook gelden. Leeg: het maximum van de laadpaal, zodra die bereikbaar is.",
+          "scan_interval_seconds": "Hoe vaak laadstatus, storingen en besturingsinstellingen worden uitgelezen. De heartbeat loopt onafhankelijk.",
+          "minimal_diagnostics": "Exporteer alleen de verbindingsstatus, registerversie en foutentellers. Aanwezigheid, identificatiegegevens, metingen en geschiedenis blijven privé.",
+          "release_off_on_unplug": "Na een bevestigde ontkoppeling wordt de laadvrijgave uitgeschakeld; de volgende auto heeft een expliciete vrijgave nodig. Genegeerd zolang Virtual Plug & Charge aan staat."
+        },
+        "description": "De stroomlimiet begrenst wat hier kan worden aangevraagd; de limiet van de wallbox blijft gelden."
+      },
+      "wallbox_advanced": {
+        "title": "Metingen en wachttijden",
+        "data": {
+          "measurement_interval_seconds": "Meetinterval",
+          "state_change_interval_seconds": "Minimale tijd tussen statuswijzigingen",
+          "pause_before_phase_switch": "Pauzeren vóór fasewisseling",
+          "phase_switch_grace_seconds": "Extra wachttijd vóór fasewisselingen"
+        },
+        "data_description": {
+          "measurement_interval_seconds": "Vermogen, spanning, stroom en sessiewaarden: 30 seconden vermindert de databasebelasting. Bij statuswijzigingen worden metingen direct vernieuwd. Zonder voertuig geldt minimaal 60 seconden. Het statusinterval bepaalt de kortst mogelijke tijd tussen uitlezingen.",
+          "state_change_interval_seconds": "Minimaal aantal seconden tussen starten, pauzeren en wijzigingen van de laadtoestemming, vergrendeling of fasen (standaard 300). Te vroege opdrachten worden ingepland; de nieuwste vervangt de vorige. Het schrijfinterval van vijf seconden voor de laadstroom blijft gelden. Stel 0 in om het langere interval uit te schakelen.",
+          "pause_before_phase_switch": "Schakel dit in als een voertuig vóór de fasewisseling moet pauzeren. Zet dit alleen uit als alle voertuigen direct kunnen omschakelen.",
+          "phase_switch_grace_seconds": "Extra seconden wachttijd nadat het voertuig de laadpauze heeft bevestigd, voordat de fasen worden gewisseld (standaard 5, bereik 0–30). Met 0 vervalt alleen deze extra wachttijd; bevestiging van de laadpauze blijft vereist."
+        },
+        "description": "De standaardwaarden combineren snelle statusupdates, minder opgeslagen metingen en rustige toestandswisselingen. Home Assistant toont de resterende wachttijd van geplande opdrachten. Deze intervallen vertragen de onafhankelijke heartbeat niet."
+      },
+      "vehicle": {
+        "title": "Voertuigen",
+        "description": "Geselecteerd voertuig: **{vehicle}**.\n\nOpen een profiel om alles voor die auto op één plek in te stellen. Met Voertuig selecteren bepaal je welke auto nu laadt. Wil je dat kabel- en thuissignalen de auto kiezen, stel dan per profiel de Detectiesignalen in en kies **Automatische keuze** in de entiteit **Actief voertuig** op de apparaatpagina van de wallbox. Een profiel toevoegen schakelt geen laadfunctie in.\n\nZonder profielen gelden de voertuiginstellingen voor elke auto. Het eerste profiel vervangt deze gedeelde instellingen. Stel de gewenste bronnen en functies opnieuw per profiel in; oude instellingen worden niet geïmporteerd.",
+        "menu_options": {
+          "vehicle_profile_add": "Profiel toevoegen",
+          "vehicle_settings": "Voertuiginstellingen zonder profiel",
+          "vehicle_profile_open": "Instellingen van een profiel openen",
+          "vehicle_profile_select": "Voertuig selecteren",
+          "vehicle_profile_reset": "Geleerde laadgegevens wissen",
+          "vehicle_profile_remove": "Profiel verwijderen",
+          "vehicle_profile_clear": "Geen voertuig selecteren",
+          "back": "Terug zonder opslaan"
+        }
+      },
+      "vehicle_soc": {
+        "title": "Laadniveau instellen",
+        "data": {
+          "vehicle_soc_entity": "Entiteit voor laadniveau van voertuig",
+          "use_vehicle_limit": "Ook de laadlimiet van het voertuig gebruiken"
+        },
+        "data_description": {
+          "vehicle_soc_entity": "Kies de sensor voor het werkelijke laadniveau in %. Ontbrekende gegevens laten het laden ongewijzigd totdat geldige waarden terugkeren. Een andere bron wist het laaddoel van het voertuig zonder het laden te starten. Uitschakelen kan via het vorige menu.",
+          "use_vehicle_limit": "Schakel dit in om de laadlimiet van het voertuig als extra maximum te kiezen. Er wordt niets naar het voertuig geschreven."
+        },
+        "description": "Profiel: **{vehicle}**.\n\nHiermee stel je het optionele laaddoel van het voertuig in via een bestaande laadtoestandsensor. Stel daarna het gewenste percentage in op de apparaatpagina van de laadpaal. Een doel begrenst alleen het laden en heft een handmatige pauze niet op."
+      },
+      "vehicle_limit": {
+        "title": "Laadlimiet van het voertuig",
+        "data": {
+          "vehicle_charge_limit_entity": "Entiteit voor laadlimiet van voertuig"
+        },
+        "data_description": {
+          "vehicle_charge_limit_entity": "Optioneel: begrens het laaddoel van het voertuig ook met de laadlimietentiteit van het voertuig. Zonder deze entiteit zijn doelen tot 100% mogelijk. Een lagere limiet verlaagt een bestaand doel; een hogere verhoogt het niet. Bij een onbeschikbare entiteit blijft de laatste geldige limiet gelden. Er worden geen instellingen in het voertuig gewijzigd."
+        },
+        "description": "Profiel: **{vehicle}**.\n\nGebruik de laadlimiet van het voertuig als extra maximum voor het Home Assistant-laaddoel. Selecteer de ingestelde doellimiet van de auto, niet de actuele laadtoestand."
+      },
+      "departure": {
+        "title": "Volgend vertrek",
+        "menu_options": {
+          "departure_configure": "Vertrekplanning instellen",
+          "departure_disable": "Vertrekplanning uitschakelen",
+          "vehicle_profile": "Terug naar profiel",
+          "wizard_next": "Volgende",
+          "wizard_finish": "Opslaan en afsluiten"
+        },
+        "description": "Profiel: **{vehicle}**.\n\nIn gebruik: vertrek **{departure_entity}**, accucapaciteit **{capacity_entity}**.\n\nMet vertrekplanning start Home Assistant het laden vroeg genoeg om het laaddoel van het voertuig bij de vertrektijd te halen in plaats van meteen te laden.\n\nPlan één volgende rit met een laaddoel van het voertuig, bruikbare accucapaciteit en vertrektijd. Kies daarna het tijdstip op de apparaatpagina of neem het over uit een optionele bron. Dit is geen dagelijks schema. Uitschakelen wist de rit en geplande opdrachten; het laaddoel van het voertuig blijft behouden."
+      },
+      "departure_requires_vehicle": {
+        "title": "Laadniveau vereist",
+        "menu_options": {
+          "vehicle_battery": "Laadniveau en laadlimiet",
+          "vehicle_profile": "Terug naar profiel",
+          "wizard_next": "Volgende",
+          "wizard_finish": "Opslaan en afsluiten"
+        },
+        "description": "Profiel: **{vehicle}**.\n\nDe vertrekplanning moet weten hoe vol de accu van deze auto is. Stel eerst het laadniveau in en ga daarna terug naar Volgend vertrek."
+      },
+      "departure_configure": {
+        "title": "Vertrekplanning instellen",
+        "data": {
+          "capacity_source": "Bron van accucapaciteit",
+          "use_calendar": "Kalender gebruiken",
+          "use_departure_entity": "Entiteit voor vertrektijd gebruiken",
+          "departure_minimum_soc": "Minimaal laadniveau (%)",
+          "departure_reserve_minutes": "Reserve vóór de start (min)",
+          "use_vehicle_timer": "Vertrektijden van het voertuig gebruiken"
+        },
+        "description": "Profiel: **{vehicle}**.\n\nDatum en tijd kun je altijd handmatig invoeren. Kies alleen gewenste extra bronnen; hun instellingen volgen hierna. Een actief plan kan een handmatige pauze opheffen om het vertrekdoel te halen.",
+        "data_description": {
+          "capacity_source": "Gebruik de bruikbare capaciteit: een vaste waarde, kWh/Wh-sensor of ondersteunde profielwaarde. De planning wacht als de gekozen capaciteit of laadtoestand ontbreekt.",
+          "use_calendar": "Voegt een knop toe om de volgende passende kalenderafspraak over te nemen. Elke druk kiest één rit; gebruik de meegeleverde blauwdruk voor geplande kalenderimports.",
+          "use_departure_entity": "Neemt automatisch een nieuwe toekomstige datum en tijd over uit de gekozen entiteit. Handmatige selectie blijft mogelijk; een ander toekomstig tijdstip uit deze bron kan die vervangen.",
+          "departure_minimum_soc": "Onder dit laadniveau laadt de auto meteen op volle stroom en wacht daarna op de geplande start. 0 schakelt dit uit.",
+          "departure_reserve_minutes": "Het plan start zoveel eerder dan berekend, voor het geval het laden trager gaat dan geschat. De auto is dan tot zoveel eerder klaar. 0 start precies op tijd.",
+          "use_vehicle_timer": "Voegt een knop toe om een actieve vertrek-/klimaattimer uit de voertuigintegratie over te nemen. De knop leest de gemelde timer en schakelt de klimaatregeling niet in."
+        }
+      },
+      "departure_capacity_fixed": {
+        "title": "Bruikbare accucapaciteit",
+        "data": {
+          "departure_capacity_kwh": "Bruikbare accucapaciteit (kWh)"
+        },
+        "data_description": {
+          "departure_capacity_kwh": "Voer de bruikbare accucapaciteit in, niet de nominale capaciteit."
+        },
+        "description": "Profiel: **{vehicle}**.\n\nVul de energie in die de accu daadwerkelijk voor het rijden kan opslaan. Hiermee wordt de benodigde laadtijd geschat; de accu-instellingen van de auto veranderen niet."
+      },
+      "departure_capacity_entity": {
+        "title": "Entiteit voor accucapaciteit",
+        "data": {
+          "departure_capacity_entity": "Entiteit voor bruikbare capaciteit"
+        },
+        "data_description": {
+          "departure_capacity_entity": "Kies een sensor voor bruikbare capaciteit in kWh of Wh."
+        },
+        "description": "Profiel: **{vehicle}**.\n\nKies een sensor voor de bruikbare capaciteit, niet voor resterende energie of laadpercentage. De eenheid moet kWh of Wh zijn. Zonder geldige waarde wacht de planning op capaciteit in plaats van die te raden."
+      },
+      "departure_calendar": {
+        "title": "Vertrekkalender",
+        "data": {
+          "departure_calendar_entity": "Vertrekkalender",
+          "departure_calendar_title": "Exacte titel van agenda-afspraak"
+        },
+        "data_description": {
+          "departure_calendar_entity": "Kies een kalender en kopieer één afspraak met de bijbehorende knop.",
+          "departure_calendar_title": "Alleen afspraken met precies deze titel tellen mee. Afspraken voor de hele dag worden genegeerd."
+        },
+        "description": "Profiel: **{vehicle}**.\n\nKies een kalender en een exacte afspraaktitel, bijvoorbeeld ‘Naar het werk’. Het begin van de afspraak wordt de vertrektijd. De knop zoekt 14 dagen vooruit en negeert afspraken die de hele dag duren."
+      },
+      "departure_entity": {
+        "title": "Entiteit voor vertrektijd",
+        "data": {
+          "departure_entity": "Entiteit voor vertrektijd"
+        },
+        "data_description": {
+          "departure_entity": "Kies een tijdstempel met datum en tijd of een volledige input_datetime. Alleen een tijdstip is onvoldoende."
+        },
+        "description": "Profiel: **{vehicle}**.\n\nKies een bron met datum en tijd. Een nieuw geldig toekomstig tijdstip wordt automatisch overgenomen. Stel hiervoor één bron in; handmatige invoer en kalender-/voertuigknoppen blijven beschikbaar."
+      },
+      "departure_vehicle": {
+        "title": "Voertuigintegratie",
+        "data": {
+          "departure_vehicle_provider": "Voertuigintegratie"
+        },
+        "data_description": {
+          "departure_vehicle_provider": "De integratie die de gegevens van deze auto al in Home Assistant levert."
+        },
+        "description": "Kies een geïnstalleerde integratie met een ondersteunde adapter. Algemene HA-entiteiten werken zonder adapter. Alleen bestaande lokale voertuiggegevens worden gelezen."
+      },
+      "departure_vehicle_details": {
+        "title": "Vertrektijden van het voertuig",
+        "data": {
+          "departure_vehicle_device": "Voertuig",
+          "departure_vehicle_time_zone": "Tijdzone van het voertuig (optioneel)",
+          "departure_timer1_days": "Weekdagen BMW-timer 1 (optioneel)",
+          "departure_timer2_days": "Weekdagen BMW-timer 2 (optioneel)"
+        },
+        "data_description": {
+          "departure_vehicle_time_zone": "Tijdzone van het voertuig, bijvoorbeeld Europe/Amsterdam. Leeg gebruikt de Home Assistant-tijdzone. BMW-tijden bevatten geen tijdzone.",
+          "departure_timer1_days": "Kies de in de BMW ingestelde dagen voor klimaattimer 1. BavarianData levert deze dagen niet. Laat leeg om deze timer te negeren.",
+          "departure_timer2_days": "Kies de in de BMW ingestelde dagen voor timer 2. Laat leeg om deze timer te negeren.",
+          "departure_vehicle_device": "De auto in die integratie waarvan de entiteiten worden gelezen."
+        },
+        "description": "Profiel: **{vehicle}**.\n\nGebruik de vertrekknop om één actieve timer van het gekozen voertuig over te nemen. Bij een profiel is het voertuig al gekozen. Schakel in BavarianData de sensoren voor actie, uur en minuut in; geef hier terugkerende weekdagen op, omdat de integratie die niet publiceert."
+      },
+      "costs": {
+        "title": "Bron van de stroomprijs",
+        "description": "Kies een vaste stroomprijs of een bestaande prijssensor. Uitgeschakeld zet de kostenschatting uit. Extra stappen voor nettarieven verschijnen als het land van Home Assistant Duitsland is. De kosten zijn schattingen op basis van een niet-geijkte meter en niet geschikt voor afrekening met derden.",
+        "data": {
+          "charging_cost_source": "Bron van de stroomprijs"
+        },
+        "data_description": {
+          "charging_cost_source": "Een vaste prijs past bij een constant contracttarief; een sensor kan een dynamisch tarief zoals Tibber volgen. Dit schat alleen laadkosten en kiest geen goedkope laadtijden."
+        }
+      },
+      "cost_fixed": {
+        "title": "Vaste stroomprijs",
+        "data": {
+          "charging_price": "Stroomprijs inclusief belastingen"
+        },
+        "description": "Voer de prijs per kWh inclusief belastingen in. Negatieve prijzen zijn toegestaan. Zonder aanpassing van netkosten moet dit je eindprijs inclusief netkosten zijn. Vaste kosten en jaarlijkse kortingen worden niet meegenomen. Het eerste voorstel is 0,40 per kWh; gebruik je eigen contractprijs.",
+        "data_description": {
+          "charging_price": "Vul de prijs per kWh in de valuta van Home Assistant in, inclusief belastingen: 0,40 betekent 40 honderdsten per kWh. Gebruik de energieprijs van je contract; een eventuele aanpassing van netkosten stel je apart in."
+        }
+      },
+      "cost_sensor": {
+        "title": "Stroomprijssensor",
+        "data": {
+          "charging_price_entity": "Stroomprijssensor"
+        },
+        "description": "Selecteer een sensor met de actuele stroomprijs inclusief belastingen per kWh of MWh in de valuta van Home Assistant, bijvoorbeeld EUR/kWh (bij euro’s werken ook ct/kWh en het €-teken). Negatieve prijzen zijn toegestaan. Zonder netaanpassing moet de prijs netkosten bevatten. Een gemelde waarde blijft 90 minuten geldig; dezelfde waarde opnieuw melden verlengt dit. Bij ontbrekende of verlopen prijzen krijgt die energie geen prijs. Vaste kosten en jaarlijkse kortingen worden niet meegenomen.",
+        "data_description": {
+          "charging_price_entity": "Kies de prijs voor stroom die je nu afneemt, niet een daggemiddelde, voorspellijst of terugleverprijs. De eenheid moet de valuta van Home Assistant per kWh of MWh noemen."
+        }
+      },
+      "cost_module2": {
+        "title": "Module 2: verlaagd nettarief",
+        "data": {
+          "regular_network": "Normaal nettarief (standaardtarief)",
+          "price_includes_network": "De stroomprijs bevat al het normale nettarief"
+        },
+        "data_description": {
+          "price_includes_network": "Ingeschakeld: trek het normale nettarief af voordat het gekozen nettarief wordt toegevoegd. Uitgeschakeld: de stroomprijsbron bevat geen netkosten, dus voeg het nettarief toe. Kies volgens je bron om dubbele netkosten te voorkomen.",
+          "regular_network": "Reguliere bruto netprijs volgens het tariefblad van de netbeheerder, in EUR/kWh. Vul het onverminderde bedrag in; de integratie berekent de verlaging voor module 2."
+        },
+        "description": "Voer het reguliere bruto nettarief in. Module 2 gebruikt 40% van dit onderdeel, niet 40% van de totale stroomprijs."
+      },
+      "cost_module3_prices": {
+        "title": "Module 3: prijzen en tijdvensters",
+        "data": {
+          "regular_network": "Normaal nettarief (standaardtarief)",
+          "high_network": "Hoog nettarief (HT)",
+          "low_network": "Laag nettarief (NT)",
+          "price_includes_network": "De stroomprijs bevat al het normale nettarief",
+          "tariff_year": "Jaar van de prijslijst",
+          "high_periods": "Hoogtariefperioden",
+          "low_periods": "Laagtariefperioden",
+          "active_quarters": "Kwartalen met tijdsafhankelijke nettarieven"
+        },
+        "data_description": {
+          "price_includes_network": "Ingeschakeld: trek het normale nettarief af voordat het gekozen nettarief wordt toegevoegd. Uitgeschakeld: de stroomprijsbron bevat geen netkosten, dus voeg het nettarief toe. Kies volgens je bron om dubbele netkosten te voorkomen.",
+          "high_periods": "Eén periode HH:MM-HH:MM per regel, op kwartiergrenzen. Over middernacht heen is toegestaan.",
+          "low_periods": "Eén periode HH:MM-HH:MM per regel, op kwartiergrenzen. Over middernacht heen is toegestaan.",
+          "regular_network": "Bruto standaardnettarief in EUR/kWh. Dit geldt buiten de ingestelde hoge/lage perioden en buiten de gekozen kwartalen.",
+          "high_network": "Bruto netprijs tijdens het hoge tarief (HT), in EUR/kWh. Vul alleen het netdeel in, niet de totale stroomprijs.",
+          "low_network": "Bruto netprijs tijdens het lage tarief (NT), in EUR/kWh. Gebruik hetzelfde tariefjaar als voor het standaard- en hoge tarief.",
+          "tariff_year": "Vul het jaar van het tariefblad in. Werk de waarden elk jaar in januari bij. De kostenraming werkt alleen met een tarief voor het lopende jaar.",
+          "active_quarters": "Kies de kwartalen waarin deze tijdsafhankelijke prijzen gelden. In de overige kwartalen geldt het standaardtarief. Q1 = jan–mrt, Q2 = apr–jun, Q3 = jul–sep, Q4 = okt–dec."
+        },
+        "description": "Neem de drie netwerktarieven inclusief btw, de tijdvakken en de actieve kwartalen over van het tariefblad van je netbeheerder. Gebruik de Duitse lokale tijd (Europe/Berlin). Op alle andere tijden geldt het standaardtarief. Bevestig om op te slaan."
+      },
+      "losses": {
+        "title": "Laadverliezen",
+        "menu_options": {
+          "loss_sensor": "Laadverliezen via een sensor",
+          "loss_vehicle": "Laadgeschiedenis van het voertuig",
+          "loss_profile": "Laadgeschiedenis van dit profiel gebruiken",
+          "loss_disable": "Verliesraming uitschakelen",
+          "vehicle_profile": "Terug naar profiel",
+          "wizard_next": "Volgende",
+          "wizard_finish": "Opslaan en afsluiten"
+        },
+        "description": "Profiel: **{vehicle}**.\n\nIn gebruik: **{loss_entity}**.\n\nLaadverliezen tonen hoeveel van de door de wallbox gemeten energie echt in de accu van deze auto is aangekomen.\n\nVergelijk de door de laadpaal gemeten energie met de energie die tijdens dezelfde voltooide laadsessie in de accu is gekomen. Het laatste verlies en gemiddelde zijn schattingen. Kies het voertuig vóór het laden; ontbrekende of onduidelijke koppelingen blijven onbekend.\n\nIs de laadgeschiedenis van deze auto niet beschikbaar, controleer dan de voertuigbron onder Naam en voertuigbron of kies een energiesensor."
+      },
+      "loss_sensor": {
+        "title": "Laadverliezen via een sensor",
+        "description": "Profiel: **{vehicle}**.\n\nSelecteer een sensor voor de energie die tijdens de laatste laadsessie aan de voertuigaccu is toegevoegd, in kWh of Wh. Gebruik geen energie gemeten aan de laadpaal of een totaalteller. Zonder laadtijden is het resultaat een schatting. Bevestig standaard de bijpassende laadsessie met de knop ‘Laadenergie van voertuig koppelen’.",
+        "data": {
+          "vehicle_last_charge_energy_entity": "Accu-energie van het voertuig, laatste laadsessie",
+          "charge_loss_auto_match": "Gewijzigde energiewaarde automatisch koppelen"
+        },
+        "data_description": {
+          "charge_loss_auto_match": "Optioneel: koppel een gewijzigde sensorwaarde die binnen 30 minuten na het loskoppelen wordt ontvangen, als deze integratie de hele laadsessie heeft waargenomen. Een gewijzigde waarde bewijst niet dat beide metingen bij dezelfde laadsessie horen. Laat dit uitgeschakeld om elke koppeling zelf te bevestigen.",
+          "vehicle_last_charge_energy_entity": "Kies de accu-energie van de laatste voltooide laadsessie in kWh of Wh. Een laadpercentage, laadpaalmeter of totaal over de levensduur is hiervoor niet geschikt."
+        }
+      },
+      "loss_vehicle": {
+        "title": "Laadgeschiedenis van het voertuig",
+        "data": {
+          "charge_loss_vehicle_provider": "Voertuigintegratie"
+        },
+        "data_description": {
+          "charge_loss_vehicle_provider": "De integratie die de gegevens van deze auto al in Home Assistant levert."
+        },
+        "description": "Profiel: **{vehicle}**.\n\nKies een geïnstalleerde integratie met een ondersteunde adapter. Algemene HA-entiteiten werken zonder adapter. Alleen bestaande lokale voertuiggegevens worden gelezen."
+      },
+      "loss_vehicle_details": {
+        "title": "Voertuig voor laadgeschiedenis",
+        "data": {
+          "charge_loss_vehicle_device": "Voertuig"
+        },
+        "data_description": {
+          "charge_loss_vehicle_device": "De auto in die integratie waarvan de entiteiten worden gelezen."
+        },
+        "description": "Profiel: **{vehicle}**.\n\nKies het voertuig aan deze wallbox. Alleen bestaande lokale laadgeschiedenis wordt gelezen; er wordt geen voertuigupdate gevraagd. Ontbrekende of onduidelijke overeenkomsten blijven onbekend."
+      },
+      "options_changed": {
+        "title": "Instellingen zijn gewijzigd",
+        "description": "Deze instellingen of het actieve voertuig zijn gewijzigd terwijl het formulier openstond. Niets uit dit formulier is opgeslagen. Ga verder om de sectie met de huidige instellingen opnieuw te openen."
+      },
+      "cost_network": {
+        "title": "Aanpassing van netwerktarieven",
+        "description": "De stroomprijs is al gekozen. Kies geen aanpassing als dit de eindprijs is; kies anders de overeengekomen netwerktariefmodule.",
+        "data": {
+          "charging_network_module": "Aanpassing van netwerktarieven"
+        },
+        "data_description": {
+          "charging_network_module": "Deze opties verschijnen wanneer het land van Home Assistant op Duitsland staat. Kies de module die voor deze aansluiting is afgesproken. De integratie maakt een schatting en vraagt geen tarief aan of wijzigt je stroomcontract."
+        }
+      },
+      "vehicle_profile_add": {
+        "title": "Profiel toevoegen",
+        "description": "Geef het profiel een herkenbare naam en kies BavarianData of handmatige entiteitskeuze. Laadniveau, laadlimiet, accucapaciteit, laadgeschiedenis en detectiesignalen van een gekoppelde auto worden direct gebruikt; vertrekplanning blijft uit.\n\nDe voertuigbron koppelt dit profiel aan de auto in een voertuigintegratie, zodat laadniveau, laadlimiet, capaciteit, vertrektimers, laadgeschiedenis en detectiesignalen daaruit gelezen kunnen worden. Kies Geen om Home Assistant-entiteiten handmatig te selecteren.\n\nAlleen geïnstalleerde integraties met een ondersteund voertuig worden aangeboden. Handmatig gekozen entiteiten blijven altijd mogelijk. Als een opgeslagen voertuigintegratie tijdelijk ontbreekt, blijven bij het hernoemen van het profiel het bestaande voertuig en zijn instellingen behouden.\n\nDaarna leidt de configuratie je door laadniveau en laadlimiet, volgend vertrek, laadverliezen en detectiesignalen. Kies **Volgende** om een onderdeel over te slaan. Er wordt niets opgeslagen vóór **Opslaan en afsluiten** of de laatste stap.",
+        "data": {
+          "vehicle_profile_name": "Profielnaam",
+          "vehicle_provider": "Voertuigintegratie"
+        },
+        "data_description": {
+          "vehicle_profile_name": "Voer een unieke profielnaam van 1 tot 80 tekens in.",
+          "vehicle_provider": "Kies BavarianData als die integratie al is geïnstalleerd en deze auto in Home Assistant aanbiedt. Handmatige bronnen werken met andere voertuigintegraties of helpers; kies hun entiteiten per optionele functie."
+        }
+      },
+      "vehicle_profile_edit": {
+        "title": "Profiel bewerken",
+        "description": "Bij hernoemen blijven instellingen behouden. Een andere integratie of ander voertuig kiezen wist de functie-instellingen van dit profiel, zodat gegevens van de vorige auto niet worden hergebruikt; de gegevens van de nieuwe auto worden direct gebruikt.\n\nDe voertuigbron koppelt dit profiel aan de auto in een voertuigintegratie, zodat laadniveau, laadlimiet, capaciteit, vertrektimers, laadgeschiedenis en detectiesignalen daaruit gelezen kunnen worden. Kies Geen om Home Assistant-entiteiten handmatig te selecteren.\n\nAlleen geïnstalleerde integraties met een ondersteund voertuig worden aangeboden. Handmatig gekozen entiteiten blijven altijd mogelijk. Als een opgeslagen voertuigintegratie tijdelijk ontbreekt, blijven bij het hernoemen van het profiel het bestaande voertuig en zijn instellingen behouden.\n\nDaarna leidt de configuratie je door laadniveau en laadlimiet, volgend vertrek, laadverliezen en detectiesignalen. Kies **Volgende** om een onderdeel over te slaan. Er wordt niets opgeslagen vóór **Opslaan en afsluiten** of de laatste stap.",
+        "data": {
+          "vehicle_profile_name": "Profielnaam",
+          "vehicle_provider": "Voertuigintegratie"
+        },
+        "data_description": {
+          "vehicle_profile_name": "Voer een unieke profielnaam van 1 tot 80 tekens in.",
+          "vehicle_provider": "Kies BavarianData als die integratie al is geïnstalleerd en deze auto in Home Assistant aanbiedt. Handmatige bronnen werken met andere voertuigintegraties of helpers; kies hun entiteiten per optionele functie."
+        }
+      },
+      "vehicle_profile_select": {
+        "title": "Voertuig kiezen",
+        "data": {
+          "vehicle_profile_id": "Voertuigprofiel"
+        },
+        "description": "Kies het voertuig dat op deze laadpaal is aangesloten. Wisselen start het laden niet. Elke auto behoudt zijn eigen laaddoel van het voertuig en zijn eigen gepland vertrek; een auto zonder eigen vertrek begint zonder vertrek. Elk profiel behoudt zijn instellingen en gemiddelde laadverlies.",
+        "data_description": {
+          "vehicle_profile_id": "Selecteer de daadwerkelijk aangesloten auto vóór het laden, vooral voor het vergelijken van laadverliezen. Deze handmatige keuze schakelt automatische voertuigselectie uit."
+        }
+      },
+      "vehicle_profile_reset": {
+        "title": "Geleerde laadgegevens wissen",
+        "description": "Wist het geleerde aantal fasen, laadvermogen en rendement van één voertuig. Het profiel, laaddoel en volgende vertrek blijven behouden. Tijdens het laden leert de planning opnieuw.",
+        "data": {
+          "vehicle_profile_id": "Voertuigprofiel",
+          "confirm": "Geleerde waarden wissen"
+        }
+      },
+      "vehicle_profile_remove": {
+        "title": "Profiel verwijderen",
+        "description": "Verwijdert het gekozen profiel en zijn functie-instellingen. Het actieve profiel verwijderen wist ook het laaddoel van het voertuig en vertrekplan zonder het laden te starten. Ook het opgeslagen laaddoel, het aantal fasen en de geleerde laadgegevens worden gewist.",
+        "data": {
+          "vehicle_profile_id": "Voertuigprofiel",
+          "confirm": "Dit profiel verwijderen"
+        },
+        "data_description": {
+          "vehicle_profile_id": "Het profiel dat wordt verwijderd.",
+          "confirm": "Vereist: verwijderen kan niet ongedaan worden gemaakt."
+        }
+      },
+      "vehicle_profile_device": {
+        "title": "Voertuig",
+        "description": "Kies het apparaat van de auto in BavarianData. Laadniveau, laadlimiet, capaciteit, vertrektijden en geschiedenis kunnen vervolgens dezelfde auto gebruiken. Schakel elke functie afzonderlijk in.",
+        "data": {
+          "vehicle_device": "Voertuig"
+        },
+        "data_description": {
+          "vehicle_device": "Kies de auto zelf, niet de laadpaal. Ondersteunde gegevens komen uitsluitend van dit apparaat. Ontbrekende waarden worden niet vervangen door gegevens van een andere auto."
+        }
+      },
+      "vehicle_source": {
+        "title": "Laadniveau instellen",
+        "description": "Profiel: **{vehicle}**.\n\nGebruik het gemelde laadniveau van dit profiel of kies handmatig een entiteit. Daarna verschijnen alleen de instellingen van de gekozen bron.",
+        "data": {
+          "vehicle_soc_source": "Bron van het laadniveau"
+        },
+        "data_description": {
+          "vehicle_soc_source": "De profielbron gebruikt de eerder gekozen voertuigintegratie. Met handmatige selectie kies je een andere percentagesensor voor dit profiel zonder de overige optionele bronnen te wijzigen."
+        }
+      },
+      "vehicle_profile_soc": {
+        "title": "Laadniveau instellen",
+        "description": "Profiel: **{vehicle}**.\n\nGebruik het gemelde laadniveau van dit profiel voor het optionele laaddoel van het voertuig. De laadlimiet van dezelfde auto kan ook als extra maximum dienen. Er wordt geen instelling in het voertuig gewijzigd.",
+        "data": {
+          "use_vehicle_limit": "Ook de laadlimiet van het voertuig gebruiken"
+        },
+        "data_description": {
+          "use_vehicle_limit": "Optioneel en onafhankelijk van de laadtoestandbron. Een lagere voertuiglimiet verlaagt het doel; een hogere verhoogt het niet. Bij ontbrekende gegevens blijft de laatste geldige limiet gelden."
+        }
+      },
+      "loss_profile": {
+        "title": "Laadgeschiedenis van het voertuig",
+        "description": "Gebruikt de lokale laadgeschiedenis van dit profiel zonder een voertuigverversing aan te vragen. Ontbrekende of onduidelijke overeenkomsten blijven onbekend."
+      },
+      "vehicle_detection_source": {
+        "title": "Herkenningssignalen",
+        "description": "Profiel: **{vehicle}**.\n\nIn gebruik: stekker **{plug_entity}**, locatie **{location_entity}**.\n\nDetectiesignalen melden dat deze auto is aangesloten en thuis is. Automatische voertuigselectie en virtueel Plug & Charge gebruiken ze.\n\nGebruik ondersteunde lokale entiteiten van de voertuigintegratie, kies bestaande Home Assistant-entiteiten of schakel herkenning voor dit profiel uit. Zowel de kabelverbinding als aanwezigheid thuis is nodig. Er worden geen extra cloudverzoeken gedaan.",
+        "data": {
+          "vehicle_detection_source": "Bron voor herkenning"
+        },
+        "data_description": {
+          "vehicle_detection_source": "Waar de kabel- en thuissignalen van deze auto vandaan komen, of geen herkenning."
+        }
+      },
+      "vehicle_detection_entities": {
+        "title": "Kabel- en thuissignalen",
+        "description": "Profiel: **{vehicle}**.\n\nKies aparte signalen voor deze auto. Gebruik voor de kabel een binaire sensor met on = aangesloten, of een sensor waarvan je in de volgende stap de statussen ‘aangesloten’ kiest. Thuis vereist een binaire sensor met on = thuis, of een persoon/apparaattracker met home = thuis. De signalen moeten binnen 30 minuten aan Home Assistant worden gemeld. Een melding bewijst niet wanneer de auto zijn locatie heeft gemeten.",
+        "data": {
+          "vehicle_connected_entity": "Laadkabel aangesloten",
+          "vehicle_home_entity": "Voertuig thuis"
+        },
+        "data_description": {
+          "vehicle_connected_entity": "Gebruik het signaal ‘laadkabel aangesloten’ van deze auto, niet ‘bezig met laden’: de auto moet ook tijdens een pauze of met volle accu herkenbaar blijven.",
+          "vehicle_home_entity": "Gebruik bij voorkeur de locatie van de auto zelf. De aanwezigheid van een persoon is alleen geschikt als deze betrouwbaar aangeeft dat de auto thuis is. Twee passende auto’s of onzekere signalen verhinderen automatische selectie."
+        }
+      },
+      "vehicle_detection_connected_states": {
+        "title": "Statussen ‘kabel aangesloten’",
+        "description": "Profiel: **{vehicle}**.\n\nKies welke statussen van `{entity}` betekenen dat de laadkabel op deze auto is aangesloten. Elke andere gemelde status telt als losgekoppeld; onbekend of niet beschikbaar voorkomt automatische selectie.",
+        "data": {
+          "vehicle_connected_states": "Statussen aangesloten"
+        },
+        "data_description": {
+          "vehicle_connected_states": "Kies de statussen die de sensor bij een aangesloten kabel meldt, of typ er een precies zoals de sensor hem toont."
+        }
+      },
+      "vehicle_profile_open": {
+        "title": "Profiel openen",
+        "description": "Kies de auto waarvan je de instellingen wilt wijzigen. Een profiel openen selecteert die auto niet om te laden.",
+        "data": {
+          "vehicle_profile_id": "Voertuigprofiel"
+        },
+        "data_description": {
+          "vehicle_profile_id": "De auto waarvan de instellingen daarna worden geopend."
+        }
+      },
+      "vehicle_profile": {
+        "title": "Voertuigprofiel",
+        "description": "Profiel: **{vehicle}**.\n\nAlles hier hoort alleen bij deze auto en blijft bewaard, ook als er een andere auto geselecteerd is. Elk onderdeel is optioneel:\n\n- **Naam en voertuigbron:** het profiel hernoemen of koppelen aan de auto in een voertuigintegratie zoals BavarianData, zodat de gegevens automatisch worden gelezen.\n- **Laadniveau en laadlimiet:** laat Home Assistant stoppen bij een laaddoel van het voertuig, bijvoorbeeld 80 %. Nodig voor vertrekplanning.\n- **Volgend vertrek:** start het laden op tijd om het doel bij de vertrektijd te halen in plaats van meteen te laden.\n- **Laadverliezen:** toont hoeveel van de energie uit de wallbox echt in de accu is aangekomen.\n- **Detectiesignalen:** kabel- en thuissignalen die deze auto herkennen. **Automatische keuze** in de entiteit **Actief voertuig** gebruikt ze, en staat de wallboxschakelaar **Virtueel Plug & Charge** aan, dan begint de herkende auto te laden zodra hij wordt aangesloten. Met een gepland vertrek wordt eerst gepauzeerd en op tijd gestart; is de tijd anders te kort, dan wordt meteen geladen.",
+        "menu_options": {
+          "vehicle_profile_edit": "Naam en voertuigbron",
+          "vehicle_battery": "Laadniveau en laadlimiet",
+          "departure": "Volgend vertrek",
+          "losses": "Laadverliezen",
+          "vehicle_detection_signals": "Detectiesignalen",
+          "vehicle": "Terug naar voertuigen"
+        }
+      },
+      "vehicle_settings": {
+        "title": "Voertuiginstellingen",
+        "description": "Er zijn nog geen voertuigprofielen, dus deze instellingen gelden voor elke auto. Elk onderdeel is optioneel:\n\n- **Laadniveau en laadlimiet:** laat Home Assistant stoppen bij een laaddoel van het voertuig, bijvoorbeeld 80 %. Nodig voor vertrekplanning.\n- **Volgend vertrek:** start het laden op tijd om het doel bij de vertrektijd te halen in plaats van meteen te laden.\n- **Laadverliezen:** toont hoeveel van de energie uit de wallbox echt in de accu is aangekomen.\n\nVoeg onder Voertuigen een profiel toe om per auto eigen instellingen te hebben.",
+        "menu_options": {
+          "vehicle_battery": "Laadniveau en laadlimiet",
+          "departure": "Volgend vertrek",
+          "losses": "Laadverliezen",
+          "vehicle": "Terug naar voertuigen"
+        }
+      },
+      "vehicle_battery": {
+        "title": "Laadniveau en laadlimiet",
+        "description": "Profiel: **{vehicle}**.\n\nIn gebruik: laadniveau **{soc_entity}**, laadlimiet **{limit_entity}**.\n\nMet het laadniveau stopt Home Assistant bij een laaddoel van het voertuig, bijvoorbeeld 80 %, en de vertrekplanning berekent er de laadtijd mee. De laadlimiet van de auto kan als extra maximum worden gebruikt. Stel het gewenste percentage daarna in op de apparaatpagina van de wallbox.\n\nOm alleen het huidige laaddoel van het voertuig te annuleren, zet je Voertuiglaaddoel op 0. Laadniveau niet meer gebruiken verwijdert hier de bronkoppelingen van dit profiel, inclusief het optionele maximum, en schakelt de vertrekplanning uit; bij de geselecteerde auto worden ook het laaddoel van het voertuig en de geplande rit gewist. De bronentiteiten in de voertuigintegratie blijven ongewijzigd, net als voertuigtoestemming, kWh-doel en laadstatus.",
+        "menu_options": {
+          "vehicle_soc": "Laadniveau instellen",
+          "vehicle_source": "Laadniveau instellen",
+          "vehicle_disable": "Laadniveau niet meer gebruiken",
+          "vehicle_profile": "Terug naar profiel",
+          "wizard_next": "Volgende",
+          "wizard_finish": "Opslaan en afsluiten"
+        }
+      }
+    },
+    "error": {
+      "vehicle_soc_required": "Stel een bron voor het laadniveau van het voertuig in voordat u zijn optionele laadlimiet toevoegt.",
+      "invalid_vehicle_entity": "Selecteer een entiteit van het ondersteunde type.",
+      "loss_source_invalid": "Selecteer een ondersteunde bron voor laadverliezen en stel het bijbehorende voertuig of de sensor in.",
+      "cost_source_invalid": "Selecteer een ondersteunde kostenbron en een sensorentiteit voor een prijs uit een sensor.",
+      "cost_price_invalid": "Voer een eindige prijs inclusief belastingen tussen −1000 en 1000 per kWh in. Negatieve prijzen zijn toegestaan.",
+      "network_tariff_invalid": "Controleer brutoprijzen, tariefjaar, twee tot vier actieve kwartalen en hoog/laagperioden. Eén HH:MM-HH:MM per regel op kwartiergrenzen, zonder overlap en met ruimte voor het standaardtarief.",
+      "departure_source_invalid": "Ongeldige tijdbron",
+      "departure_calendar_required": "Kies een kalender",
+      "departure_calendar_title_required": "Voer de exacte titel in",
+      "departure_capacity_invalid": "Voer een bruikbare capaciteit in van 1 tot 250 kWh",
+      "departure_weekdays_invalid": "Kies geldige weekdagen",
+      "departure_timezone_invalid": "Vul een geldige tijdzone in, bijvoorbeeld Europe/Amsterdam",
+      "options_changed": "Deze sectie is tijdens het bewerken gewijzigd. Ga terug en open haar opnieuw met de actuele waarden; je concept is niet opgeslagen.",
+      "vehicle_provider_invalid": "Kies een ondersteunde voertuigintegratie.",
+      "vehicle_device_invalid": "Kies een voertuig van de gekozen integratie.",
+      "capacity_source_invalid": "Kies een vaste capaciteit, een capaciteitsentiteit of het voertuigprofiel.",
+      "vehicle_profile_invalid": "Kies een bestaand voertuigprofiel dat eenduidig herkenbaar is.",
+      "vehicle_profile_limit": "Er kunnen maximaal acht voertuigprofielen worden ingesteld.",
+      "vehicle_profile_required": "Kies eerst een voertuigprofiel.",
+      "vehicle_capability_unavailable": "Het gekozen voertuig levert de vereiste gegevens niet. Schakel de bijbehorende entiteit in zijn integratie in of kies een handmatige bron.",
+      "vehicle_profile_name_invalid": "Voer een unieke profielnaam van 1 tot 80 tekens in.",
+      "vehicle_profile_confirm_required": "Bevestig deze actie.",
+      "vehicle_detection_source_invalid": "Kies een van de beschikbare herkenningsbronnen.",
+      "vehicle_detection_entity_invalid": "Kies een bestaande binaire kabelsensor en een ondersteunde entiteit voor aanwezigheid thuis.",
+      "vehicle_detection_entities_distinct": "Kies verschillende entiteiten voor de kabelverbinding en aanwezigheid thuis.",
+      "vehicle_connected_states_invalid": "Kies één tot acht statussen voor aangesloten, elk precies zoals de sensor ze meldt.",
+      "service_settings_invalid": "De app heeft deze waarden geweigerd.",
+      "service_settings_failed": "De app kon de instelling niet zeker opslaan. Controleer deze in de app onder Bedrijfsinstellingen."
+    }
+  },
+  "selector": {
+    "control_mode": {
+      "options": {
+        "master": "Modbus-master",
+        "read_only": "Alleen lezen"
+      }
+    },
+    "frame": {
+      "options": {
+        "8e1": "8E1 - 8 databits, even pariteit, 1 stopbit",
+        "8n2": "8N2 - 8 databits, geen pariteit, 2 stopbits (standaard)",
+        "8o1": "8O1 - 8 databits, oneven pariteit, 1 stopbit"
+      }
+    },
+    "search": {
+      "options": {
+        "addresses": "Elk apparaatadres doorzoeken, ongeveer 20 seconden",
+        "full": "Elk adres, elke baudrate en elk frame doorzoeken, enkele minuten",
+        "off": "Niet zoeken, alleen de fout melden"
+      }
+    },
+    "recorder_profile": {
+      "options": {
+        "full": "Volledige geschiedenis",
+        "detail": "Minder detail",
+        "lean": "Alleen energie- en vermogensstatistieken"
+      }
+    },
+    "connection_type": {
+      "options": {
+        "rtu_over_tcp": "RTU over TCP (transparante adapter)",
+        "modbus_tcp": "Modbus TCP (vertalende gateway)"
+      }
+    },
+    "charging_network_module": {
+      "options": {
+        "none": "Geen; de bron geeft de eindprijs",
+        "module_2": "Module 2; verlaagd nettarief",
+        "module_3": "Module 3; tijdsafhankelijk nettarief"
+      }
+    },
+    "charging_tariff_quarter": {
+      "options": {
+        "1": "K1: januari–maart",
+        "2": "K2: april–juni",
+        "3": "K3: juli–september",
+        "4": "K4: oktober–december"
+      }
+    },
+    "departure_weekdays": {
+      "options": {
+        "mon": "Maandag",
+        "tue": "Dinsdag",
+        "wed": "Woensdag",
+        "thu": "Donderdag",
+        "fri": "Vrijdag",
+        "sat": "Zaterdag",
+        "sun": "Zondag"
+      }
+    },
+    "capacity_source": {
+      "options": {
+        "fixed": "Vaste capaciteit in kWh",
+        "entity": "Capaciteit uit een entiteit",
+        "profile": "Bruikbare capaciteit uit het voertuigprofiel"
+      }
+    },
+    "vehicle_provider": {
+      "options": {
+        "bavariandata": "BavarianData",
+        "none": "Entiteiten handmatig kiezen"
+      }
+    },
+    "charging_cost_source": {
+      "options": {
+        "fixed": "Vaste stroomprijs",
+        "sensor": "Stroomprijssensor",
+        "disabled": "Kostenraming uitschakelen"
+      }
+    },
+    "vehicle_soc_source": {
+      "options": {
+        "profile": "Uit het actieve voertuigprofiel",
+        "entity": "Handmatig een entiteit kiezen"
+      }
+    },
+    "vehicle_detection_source": {
+      "options": {
+        "disabled": "Herkenning voor dit profiel uitgeschakeld",
+        "profile": "Voertuigintegratie gebruiken",
+        "entities": "Home Assistant-entiteiten selecteren"
+      }
+    }
+  },
+  "services": {
+    "set_charging_current": {
+      "description": "Stelt de laadstroomlimiet van de energiemanager voor een wallbox in. 0 A betekent geen limiet en stopt het laden niet. Daarom moet je dit hieronder uitdrukkelijk toestaan.",
+      "fields": {
+        "allow_unlimited": {
+          "description": "Staat toe om 0 A te schrijven. Dit verwijdert de limiet en laat de wallbox de maximale stroom aanbieden.",
+          "name": "Onbeperkt toestaan"
+        },
+        "current": {
+          "description": "Laadstroomlimiet in ampère. Gebruik 0 A alleen samen met \"Onbeperkt toestaan\"; waarden tussen 0,01 A en 5,99 A worden geweigerd omdat de wallbox dan 0 A zou aanbieden.",
+          "name": "Laadstroom"
+        },
+        "device_id": {
+          "description": "De wallbox waarvoor de laadstroomlimiet wordt ingesteld.",
+          "name": "Wallbox"
+        }
+      },
+      "name": "Laadstroom instellen"
+    },
+    "get_recorder_exclusions": {
+      "name": "Recorder-uitsluitingen voorstellen",
+      "description": "Geeft een YAML-voorstel met de werkelijke entiteits-ID's. Wijzigt Recorder niet en verwijdert geen geschiedenis. Voeg de lijst samen met je bestaande configuratie.",
+      "fields": {
+        "device_id": {
+          "name": "Wallboxen",
+          "description": "Wallboxen om in het voorstel op te nemen."
+        },
+        "profile": {
+          "name": "Geschiedenisprofiel",
+          "description": "Bewaar alle geschiedenis, verminder de details of bewaar alleen energie- en vermogensstatistieken."
+        }
+      }
+    },
+    "start_guest_charging": {
+      "name": "Gastladen starten",
+      "description": "Start direct voor deze aansluiting. Het opgeslagen energiedoel, kostendoel en de doeltijd beëindigen het laden; het laaddoel van het voertuig geldt niet voor gasten.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "De wallbox waarvoor dit geldt. Mag weggelaten worden als er maar één is ingesteld."
+        }
+      }
+    },
+    "clear_target_time": {
+      "name": "Doeltijd wissen",
+      "description": "Wist de doeltijd zonder de andere doelen te wijzigen."
+    },
+    "use_calendar_departure": {
+      "name": "Volgende agenda-afspraak gebruiken",
+      "description": "Neemt de volgende passende agenda-afspraak over als doeltijd.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "De wallbox waarvoor dit geldt. Mag weggelaten worden als er maar één is ingesteld."
+        }
+      }
+    },
+    "use_vehicle_departure": {
+      "name": "Vertrektijd van voertuig overnemen",
+      "description": "Neemt het volgende vertrek van het voertuig over als doeltijd.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "De wallbox waarvoor dit geldt. Mag weggelaten worden als er maar één is ingesteld."
+        }
+      }
+    },
+    "assign_vehicle_charge": {
+      "name": "Laadenergie van voertuig koppelen",
+      "description": "Wijst de door het voertuig gemelde energie toe aan de laatste laadbeurt.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "De wallbox waarvoor dit geldt. Mag weggelaten worden als er maar één is ingesteld."
+        }
+      }
+    }
+  }
+}

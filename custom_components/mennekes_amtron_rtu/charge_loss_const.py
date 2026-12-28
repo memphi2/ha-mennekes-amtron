@@ -1,0 +1,11 @@
+"""Optional external vehicle energy used for estimated charging losses."""
+
+from typing import Final
+
+CONF_VEHICLE_LAST_CHARGE_ENERGY: Final = "vehicle_last_charge_energy_entity"
+CONF_CHARGE_LOSS_SOURCE: Final = "charge_loss_source"
+CONF_LOSS_AUTO_MATCH: Final = "charge_loss_auto_match"
+LOSS_SOURCE_DISABLED: Final = "disabled"
+LOSS_SOURCE_VEHICLE_HISTORY: Final = "vehicle_history"
+LOSS_SOURCE_SENSOR: Final = "sensor"
+LOSS_MATCH_WINDOW_SECONDS: Final = 30 * 60

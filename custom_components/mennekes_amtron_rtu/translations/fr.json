@@ -1,0 +1,2018 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Cette borne de recharge est déjà configurée.",
+      "reconfigure_successful": "La connexion a été mise à jour.",
+      "reauth_successful": "La connexion a été mise à jour.",
+      "unique_id_mismatch": "Cette connexion correspond à une autre borne.",
+      "invalid_service_discovery": "L’application a fourni des informations de connexion non valides.",
+      "service_identity_changed": "La borne détectée a changé. Recommencez la configuration.",
+      "service_discovery_updated": "L’intégration existante utilise désormais la connexion de l’application détectée.",
+      "multiple_service_apps": "Plusieurs applications Modbus ont été trouvées. Sélectionnez l’application détectée correspondante dans Appareils et services.",
+      "connection_settings_changed": "Les paramètres de connexion ont changé pendant l’authentification. Les identifiants vérifiés n’ont pas été enregistrés. Vérifiez la connexion actuelle avant de réessayer.",
+      "reauth_not_supported": "Cette connexion n’utilise pas l’authentification TCP de l’adaptateur. Modifiez ses réglages via « Changer la connexion »."
+    },
+    "error": {
+      "cannot_connect": "Impossible d’ouvrir le port série ou la borne n’a pas répondu. Vérifiez le câblage (Modbus A est +, B est -), le port et les paramètres du bus.",
+      "invalid_response": "L’appareil a répondu sans indiquer de version de la table de registres Modbus. Vérifiez l’adresse de l’appareil et que les interrupteurs DIP 4 et 5 du bloc S1 sont activés.",
+      "not_found": "Aucune borne n’a répondu sur ce port. Vérifiez le câblage (Modbus A est +, B est -, GND est raccordé) et que les interrupteurs DIP 4 et 5 du bloc S1 sont activés, puis que la borne a été redémarrée.",
+      "cannot_connect_service": "L’application est inaccessible sur le réseau. Vérifiez qu’elle fonctionne et accepte les connexions sur le port 8765.",
+      "service_discovery_requires_serial": "L’application n’a pas encore lu de numéro de série. Vérifiez sa connexion à la borne et réessayez.",
+      "service_auth_failed": "Le service Modbus a refusé l’authentification. Pour une application du Supervisor, confirmez à nouveau pour récupérer ses identifiants actuels. Pour un service hébergé séparément, saisissez son jeton d’accès actuel.",
+      "service_not_ready": "L’authentification auprès de l’application a réussi, mais les données de la borne ne sont pas encore disponibles. Consultez le journal de l’application et réessayez.",
+      "service_invalid_response": "L’application répond, mais ses données n’ont pas été acceptées. Le journal de Home Assistant indique la section concernée. Consultez le journal et téléchargez les diagnostics avant de redémarrer l’application.",
+      "invalid_network_config": "Saisissez un nom d’hôte ou une adresse IP sans schéma d’URL, un port TCP de 1 à 65535 et le protocole de connexion approprié.",
+      "cannot_connect_network": "L’adaptateur réseau est inaccessible ou la borne n’a pas répondu. Vérifiez l’hôte, le port, le protocole et les paramètres série de l’adaptateur.",
+      "invalid_network_response": "L’adaptateur a répondu, mais aucune table de registres Modbus valide n’a été indiquée. Vérifiez l’adresse de la borne, le protocole de l’adaptateur et le mode satellite.",
+      "service_discovery_unavailable": "Les identifiants actuels de cette application n’ont pas pu être récupérés. Vérifiez l’application et le Supervisor, démarrez ou redémarrez l’application si nécessaire, puis confirmez à nouveau.",
+      "service_version_mismatch": "Le service Modbus ne respecte pas les exigences d’API ou de version minimale de cette intégration. Utilisez une version compatible du service, conformément aux notes de version de l’intégration. Si les deux composants doivent être mis à jour, commencez par l’application ou le service hébergé séparément.",
+      "invalid_tcp_auth_password": "Saisissez le mot de passe web actuel : 1 à 9 caractères ASCII imprimables, sans espaces.",
+      "invalid_gateway_config": "Vérifiez le débit pris en charge, la trame et le mot de passe web actuel. L’authentification TCP exige un mot de passe valide.",
+      "gateway_unsupported": "Ce modèle, firmware ou mode ne peut pas être configuré automatiquement. Configurez l’adaptateur manuellement et désactivez « Configurer l’adaptateur LAN ».",
+      "gateway_unreachable": "Impossible de lire les réglages. Vérifiez l’adresse et l’accès au réseau local ou utilisez la configuration manuelle.",
+      "gateway_changed": "Les réglages ont changé depuis cet aperçu. Recommencez la configuration de la connexion pour lire les valeurs actuelles.",
+      "gateway_apply_failed": "Les réglages n’ont pas pu être appliqués et vérifiés. Vérifiez le mot de passe web actuel et la connexion à l’adaptateur.",
+      "gateway_rollback_failed": "Impossible de confirmer les anciens réglages après l’échec. L’ancienne connexion de l’intégration reste arrêtée. Vérifiez manuellement l’adaptateur avant de vous reconnecter.",
+      "gateway_authentication_failed": "L’adaptateur a refusé son mot de passe web actuel. Vérifiez le mot de passe de son interface web."
+    },
+    "progress": {
+      "searching": "Recherche d’une borne sur le bus : jusqu’à {candidates} combinaisons, soit environ {minutes} minutes, auxquelles s’ajoutent les vérifications de connexion. Aucun registre n’est modifié. Pendant la reconfiguration, la connexion existante et le signal de présence sont interrompus ; le comportement de repli configuré sur la borne s’applique."
+    },
+    "step": {
+      "reconfigure": {
+        "title": "Modifier la connexion",
+        "menu_options": {
+          "server": "Se connecter au service Modbus",
+          "serial_reconfigure": "Modifier la connexion série",
+          "network_reconfigure": "Modifier la connexion à l’adaptateur réseau"
+        },
+        "description": "Choisissez la nouvelle connexion de cette borne. Si l’application Modbus gère la connexion, modifiez ses réglages USB ou LAN dans l’application. Gardez une seule connexion Modbus active vers la borne."
+      },
+      "search_result": {
+        "description": "Une borne a répondu après {attempts} tentatives :\n\n- Adresse de l’appareil : **{device_id}**\n- Bus : **{baudrate} bauds, {frame}**\n- Table de registres Modbus : **{layout}**\n- Numéro de série : **{serial_number}**\n\nValidez pour configurer la borne avec ces valeurs.",
+        "title": "Borne détectée"
+      },
+      "user": {
+        "title": "Se connecter à votre borne",
+        "menu_options": {
+          "server": "Service Modbus (reste actif lors des redémarrages de HA)",
+          "serial": "Connexion série directe",
+          "network": "Connexion directe par adaptateur réseau"
+        },
+        "description": "Choisissez comment Home Assistant accède à la borne. L’application Modbus facultative est recommandée : elle maintient le heartbeat pendant un redémarrage de Home Assistant. Une application Supervisor en cours est détectée automatiquement. Les connexions directes USB ou LAN ne nécessitent pas l’application."
+      },
+      "serial": {
+        "data": {
+          "baudrate": "Vitesse série (débit en bauds)",
+          "device_id": "Adresse Modbus de l’appareil",
+          "frame": "Format des données série",
+          "port": "Port série",
+          "search": "Si ces paramètres ne fonctionnent pas"
+        },
+        "data_description": {
+          "baudrate": "Doit correspondre au réglage de la borne. La valeur d’usine est de 57600 bauds.",
+          "device_id": "L’adresse d’usine est 50. L’outil de configuration MENNEKES permet de définir une adresse de 10 à 50.",
+          "frame": "Les bits de données, la parité et les bits d’arrêt doivent correspondre à la borne. Le réglage d’usine est 8N2.",
+          "port": "Chemin de l’adaptateur USB RS-485. Préférez un chemin /dev/serial/by-id : /dev/ttyUSB0 peut changer après un redémarrage.",
+          "search": "L’adresse de l’appareil et les paramètres du bus peuvent être modifiés avec l’outil de configuration MENNEKES. Une installation existante peut donc utiliser d’autres valeurs. La recherche envoie des requêtes de lecture. Utilisez-la uniquement sur un bus sans autre maître Modbus."
+        },
+        "description": "La borne doit être configurée comme satellite Modbus : activez les interrupteurs DIP 4 et 5 du bloc S1, puis redémarrez la borne. Cette intégration a été validée avec la table de registres {validated_layout}.",
+        "title": "Mennekes Amtron RTU"
+      },
+      "serial_reconfigure": {
+        "data": {
+          "baudrate": "Vitesse série (débit en bauds)",
+          "device_id": "Adresse Modbus de l’appareil",
+          "frame": "Format des données série",
+          "port": "Port série",
+          "search": "Si ces paramètres ne fonctionnent pas"
+        },
+        "data_description": {
+          "baudrate": "Doit correspondre au réglage de la borne. La valeur d’usine est de 57600 bauds.",
+          "device_id": "L’adresse d’usine est 50. L’outil de configuration MENNEKES permet de définir une adresse de 10 à 50.",
+          "frame": "Les bits de données, la parité et les bits d’arrêt doivent correspondre à la borne. Le réglage d’usine est 8N2.",
+          "port": "Chemin de l’adaptateur USB RS-485. Préférez un chemin /dev/serial/by-id : /dev/ttyUSB0 peut changer après un redémarrage.",
+          "search": "L’adresse de l’appareil et les paramètres du bus peuvent être modifiés avec l’outil de configuration MENNEKES. Une installation existante peut donc utiliser d’autres valeurs. La recherche envoie des requêtes de lecture. Utilisez-la uniquement sur un bus sans autre maître Modbus."
+        },
+        "description": "La borne doit être configurée comme satellite Modbus : activez les interrupteurs DIP 4 et 5 du bloc S1, puis redémarrez la borne. Cette intégration a été validée avec la table de registres {validated_layout}.",
+        "title": "Mennekes Amtron RTU"
+      },
+      "server": {
+        "title": "Se connecter au service Modbus",
+        "description": "Les applications Supervisor se connectent automatiquement, sans saisir d’URL ni de jeton. Ce formulaire est destiné à un service hébergé séparément.",
+        "data": {
+          "server_url": "URL du service",
+          "server_token": "Jeton d’accès"
+        },
+        "data_description": {
+          "server_url": "Adresse HTTP du service Modbus indépendant, normalement sur le port 8765. Ne saisissez pas ici l’adresse de l’adaptateur Modbus réseau.",
+          "server_token": "Utilisez le jeton d’accès configuré dans le service hébergé séparément. L’application Supervisor fournit automatiquement son jeton ; ce formulaire n’est pas nécessaire pour elle."
+        }
+      },
+      "hassio_confirm": {
+        "title": "Connecter l’application Modbus",
+        "description": "L’application Modbus a été détectée automatiquement. Son adresse et son jeton d’accès sont fournis automatiquement. Confirmez la connexion. Si une entrée existe déjà pour cette borne, les identifiants de l’appareil et de ses entités sont conservés. Une entrée désactivée le reste jusqu’à ce que vous la réactiviez."
+      },
+      "network": {
+        "title": "Connexion par adaptateur réseau",
+        "description": "Connectez une borne RTU compatible via un adaptateur Ethernet-RS-485. Choisissez RTU over TCP transparent ou une passerelle qui traduit Modbus TCP en RTU. Réglez le débit et la trame sur l’adaptateur. Utilisez un réseau privé de confiance et un accès exclusif au bus. Table de registres validée : {validated_layout}.",
+        "data": {
+          "connection_type": "Protocole de connexion",
+          "host": "Adresse IP ou nom d’hôte de l’adaptateur",
+          "tcp_port": "Port TCP de l’adaptateur",
+          "device_id": "Adresse Modbus de la borne",
+          "tcp_authentication": "Se connecter avec l’authentification TCP",
+          "configure_gateway": "Configurer l’adaptateur LAN"
+        },
+        "data_description": {
+          "connection_type": "Doit correspondre au mode de l’adaptateur : RTU over TCP transparent ou traduction de Modbus TCP en RTU.",
+          "host": "Nom d’hôte ou adresse IP de l’adaptateur réseau, sans http:// ni chemin d’URL.",
+          "tcp_port": "Port TCP configuré sur l’adaptateur ; 502 par défaut. Il ne s’agit pas du port HTTP 8765 du service indépendant.",
+          "device_id": "Adresse de la borne derrière l’adaptateur ; 50 par défaut, plage prise en charge de 10 à 50.",
+          "tcp_authentication": "Utilise l’authentification déjà activée sur l’adaptateur. Ce bouton seul ne l’active pas sur l’adaptateur ; choisissez « Configurer l’adaptateur LAN » pour modifier ce réglage. L’authentification ne chiffre pas les données. Elle peut être contournée avec le firmware 1.523 ; utilisez un réseau local protégé.",
+          "configure_gateway": "Détecte un adaptateur compatible, puis permet de régler son authentification TCP, sa vitesse série, son format de données, son protocole et son port TCP. Vérifiez les valeurs à la page suivante avant de les enregistrer."
+        }
+      },
+      "network_reconfigure": {
+        "title": "Connexion par adaptateur réseau",
+        "description": "Connectez une borne RTU compatible via un adaptateur Ethernet-RS-485. Choisissez RTU over TCP transparent ou une passerelle qui traduit Modbus TCP en RTU. Réglez le débit et la trame sur l’adaptateur. Utilisez un réseau privé de confiance et un accès exclusif au bus. Table de registres validée : {validated_layout}.",
+        "data": {
+          "connection_type": "Protocole de connexion",
+          "host": "Adresse IP ou nom d’hôte de l’adaptateur",
+          "tcp_port": "Port TCP de l’adaptateur",
+          "device_id": "Adresse Modbus de la borne",
+          "tcp_authentication": "Se connecter avec l’authentification TCP",
+          "configure_gateway": "Configurer l’adaptateur LAN"
+        },
+        "data_description": {
+          "connection_type": "Doit correspondre au mode de l’adaptateur : RTU over TCP transparent ou traduction de Modbus TCP en RTU.",
+          "host": "Nom d’hôte ou adresse IP de l’adaptateur réseau, sans http:// ni chemin d’URL.",
+          "tcp_port": "Port TCP configuré sur l’adaptateur ; 502 par défaut. Il ne s’agit pas du port HTTP 8765 du service indépendant.",
+          "device_id": "Adresse de la borne derrière l’adaptateur ; 50 par défaut, plage prise en charge de 10 à 50.",
+          "tcp_authentication": "Utilise l’authentification déjà activée sur l’adaptateur. Ce bouton seul ne l’active pas sur l’adaptateur ; choisissez « Configurer l’adaptateur LAN » pour modifier ce réglage. L’authentification ne chiffre pas les données. Elle peut être contournée avec le firmware 1.523 ; utilisez un réseau local protégé.",
+          "configure_gateway": "Détecte un adaptateur compatible, puis permet de régler son authentification TCP, sa vitesse série, son format de données, son protocole et son port TCP. Vérifiez les valeurs à la page suivante avant de les enregistrer."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Renouveler l’accès au service",
+        "description": "Saisissez le jeton d’accès actuel de votre service Modbus hébergé séparément. L’URL du service et l’entrée existante de la borne sont conservées.",
+        "data": {
+          "server_token": "Jeton d’accès"
+        },
+        "data_description": {
+          "server_token": "Le jeton d’accès que le service Modbus accepte actuellement."
+        }
+      },
+      "reauth_app": {
+        "title": "Renouveler l’accès à l’application",
+        "description": "Confirmez pour récupérer les identifiants actuels de cette application Modbus auprès du Supervisor. L’application doit être en cours d’exécution. Vous n’avez pas de jeton à saisir."
+      },
+      "network_auth": {
+        "title": "Se connecter à l’adaptateur LAN",
+        "description": "Saisissez le mot de passe web actuel de votre adaptateur compatible. La connexion est vérifiée sans modifier les réglages ni le mot de passe. Utilisez 1 à 9 caractères ASCII imprimables, sans espaces. L’authentification ne chiffre pas les données. Elle peut être contournée avec le firmware 1.523 ; utilisez un réseau local protégé.",
+        "data": {
+          "tcp_auth_password": "Mot de passe web actuel de l’adaptateur"
+        },
+        "data_description": {
+          "tcp_auth_password": "Le mot de passe de l’interface web de l’adaptateur, et non un mot de passe Home Assistant ou un jeton d’accès à l’application. L’authentification TCP accepte 1 à 9 caractères ASCII imprimables sans espaces."
+        }
+      },
+      "network_adapter": {
+        "title": "Configurer l’adaptateur LAN",
+        "description": "Détecté : **{model}**, firmware **{firmware}**. Réglages actuels : **{baudrate} bauds, {frame}**, port TCP **{tcp_port}**.\n\nValider applique le protocole et le port TCP choisis à la page précédente ainsi que les réglages ci-dessous, puis vérifie l’identité de la borne. En cas d’échec, les anciens réglages sont restaurés si l’adaptateur reste accessible. Le mot de passe web actuel n’est pas modifié. Le mode serveur TCP passif est également activé : interrogation/cache Modbus interne, contrôle de flux, préambules de connexion, répétition des données série mémorisées, envoi automatique des paramètres et redémarrages déclenchés par les données sont désactivés.",
+        "data": {
+          "baudrate": "Vitesse série (débit en bauds)",
+          "frame": "Format des données série",
+          "tcp_authentication": "Activer l’authentification TCP sur l’adaptateur",
+          "tcp_auth_password": "Mot de passe web actuel de l’adaptateur"
+        },
+        "data_description": {
+          "tcp_authentication": "L’enregistrement active ou désactive l’authentification sur l’adaptateur et adapte la connexion de cette intégration. Le mot de passe web actuel de l’adaptateur est utilisé ; aucun mot de passe n’est créé ni modifié. L’authentification ne chiffre pas les données. Elle peut être contournée avec le firmware 1.523 ; utilisez un réseau local protégé.",
+          "tcp_auth_password": "Saisissez le mot de passe web actuel, s’il est défini. L’authentification TCP exige 1 à 9 caractères ASCII imprimables, sans espaces. Le mot de passe n’est enregistré que si cette authentification est activée.",
+          "baudrate": "Doit correspondre au réglage de la borne. La valeur d’usine est de 57600 bauds.",
+          "frame": "Les bits de données, la parité et les bits d’arrêt doivent correspondre à la borne. Le réglage d’usine est 8N2."
+        }
+      },
+      "network_reauth": {
+        "title": "Se connecter à l’adaptateur LAN",
+        "description": "Saisissez le mot de passe web actuel de votre adaptateur compatible. La connexion est vérifiée sans modifier les réglages ni le mot de passe. Utilisez 1 à 9 caractères ASCII imprimables, sans espaces. L’authentification ne chiffre pas les données. Elle peut être contournée avec le firmware 1.523 ; utilisez un réseau local protégé.",
+        "data": {
+          "tcp_auth_password": "Mot de passe web actuel de l’adaptateur"
+        },
+        "data_description": {
+          "tcp_auth_password": "Le mot de passe de l’interface web de l’adaptateur, et non un mot de passe Home Assistant ou un jeton d’accès à l’application. L’authentification TCP accepte 1 à 9 caractères ASCII imprimables sans espaces."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "charging": {
+        "name": "Charge en cours"
+      },
+      "error": {
+        "name": "Erreur",
+        "state_attributes": {
+          "heartbeat_lost": {
+            "name": "Repli du gestionnaire d’énergie actif"
+          },
+          "code": {
+            "name": "Code d’erreur"
+          },
+          "category": {
+            "name": "Catégorie",
+            "state": {
+              "connected_phases_mismatch": "Phases raccordées incohérentes",
+              "energy_manager_unavailable": "Gestionnaire d’énergie indisponible",
+              "ev_overcurrent": "Surintensité du véhicule",
+              "no_error": "Aucune erreur",
+              "other": "Autre erreur",
+              "voltage_out_of_range": "Tension hors plage"
+            }
+          },
+          "fallback": {
+            "name": "Comportement de repli",
+            "state": {
+              "disabled": "Désactivé, la recharge continue",
+              "fallback_current": "Courant de repli",
+              "pause_on_timeout": "Pause en cas de perte du heartbeat"
+            }
+          },
+          "fallback_current": {
+            "name": "Courant de repli"
+          }
+        }
+      },
+      "vehicle_connected": {
+        "name": "Véhicule connecté"
+      },
+      "guest_charging": {
+        "name": "Recharge invité"
+      }
+    },
+    "button": {
+      "recover_from_error": {
+        "name": "Rétablir le fonctionnement"
+      },
+      "restart": {
+        "name": "Redémarrer"
+      },
+      "cancel_pending_change": {
+        "name": "Annuler la modification en attente"
+      },
+      "clear_targets": {
+        "name": "Effacer les objectifs"
+      },
+      "guest_start": {
+        "name": "Démarrer la recharge invité"
+      }
+    },
+    "number": {
+      "charging_current_limit": {
+        "name": "Limite du courant de charge"
+      },
+      "energy_goal": {
+        "name": "Objectif énergétique"
+      },
+      "cost_goal": {
+        "name": "Objectif de coût"
+      },
+      "soc_goal": {
+        "name": "Objectif de charge du véhicule"
+      }
+    },
+    "select": {
+      "requested_phases": {
+        "name": "Phases demandées",
+        "state": {
+          "all_available": "Toutes les phases disponibles",
+          "single_phase": "Une seule phase"
+        },
+        "state_attributes": {
+          "switched": {
+            "name": "Phases que la borne utilisera",
+            "state": {
+              "all_available": "Toutes les phases disponibles",
+              "single_phase": "Une seule phase"
+            }
+          }
+        }
+      },
+      "solar_charging_mode": {
+        "name": "Mode d’affichage solaire",
+        "state": {
+          "fast": "Charge rapide",
+          "not_active": "Inactif",
+          "sunshine": "Sunshine",
+          "sunshine_plus": "Sunshine+"
+        }
+      },
+      "active_vehicle": {
+        "name": "Véhicule actif",
+        "state": {
+          "none": "Aucun véhicule sélectionné",
+          "automatic": "Sélection automatique"
+        },
+        "state_attributes": {
+          "active_vehicle": {
+            "name": "Profil sélectionné"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "authorization_status": {
+        "name": "Autorisation",
+        "state": {
+          "authorized": "Autorisée",
+          "not_authorized": "Non autorisée",
+          "not_used": "Non utilisée"
+        },
+        "state_attributes": {
+          "enabled": {
+            "name": "Autorisation requise"
+          }
+        }
+      },
+      "cable_lock_status": {
+        "name": "Verrouillage du câble",
+        "state": {
+          "fixed_cable": "Câble fixe",
+          "locked": "Verrouillé",
+          "undetermined": "Indéterminé",
+          "unlocked": "Déverrouillé"
+        },
+        "state_attributes": {
+          "permanent": {
+            "name": "Verrouillage permanent"
+          }
+        }
+      },
+      "detected_ev_phases": {
+        "name": "Phases détectées du véhicule",
+        "state": {
+          "not_initialized": "Non initialisé",
+          "one_phase": "1 phase",
+          "three_phases": "3 phases",
+          "two_phases": "2 phases"
+        }
+      },
+      "energy_total": {
+        "name": "Énergie totale"
+      },
+      "power_total": {
+        "name": "Puissance totale",
+        "state_attributes": {
+          "current_l1": {
+            "name": "Courant L1"
+          },
+          "current_l2": {
+            "name": "Courant L2"
+          },
+          "current_l3": {
+            "name": "Courant L3"
+          },
+          "voltage_l1": {
+            "name": "Tension L1"
+          },
+          "voltage_l2": {
+            "name": "Tension L2"
+          },
+          "voltage_l3": {
+            "name": "Tension L3"
+          },
+          "power_l1": {
+            "name": "Puissance L1"
+          },
+          "power_l2": {
+            "name": "Puissance L2"
+          },
+          "power_l3": {
+            "name": "Puissance L3"
+          }
+        }
+      },
+      "session_energy": {
+        "name": "Énergie de la session",
+        "state_attributes": {
+          "duration_minutes": {
+            "name": "Durée (minutes)"
+          },
+          "maximum_current": {
+            "name": "Courant maximal de la session"
+          },
+          "sessions": {
+            "name": "Sessions de charge au total"
+          }
+        }
+      },
+      "signaled_current": {
+        "name": "Courant proposé au véhicule"
+      },
+      "temperature": {
+        "name": "Température"
+      },
+      "wallbox_settings": {
+        "name": "Réglages de la wallbox",
+        "state_attributes": {
+          "max_current_house": {
+            "name": "Courant maximal du raccordement"
+          },
+          "max_evse_current": {
+            "name": "Courant maximal de la borne"
+          },
+          "phase_rotation": {
+            "name": "Rotation des phases",
+            "state": {
+              "l1_l2_l3": "L1-L2-L3",
+              "l2_l3_l1": "L2-L3-L1",
+              "l3_l1_l2": "L3-L1-L2"
+            }
+          },
+          "grid_phases_connected": {
+            "name": "Phases réseau raccordées",
+            "state": {
+              "l1": "L1 uniquement",
+              "l1_l2_l3": "L1, L2 et L3"
+            }
+          },
+          "phase_options": {
+            "name": "Options de phases",
+            "state": {
+              "one_or_three_phases": "Une ou trois phases",
+              "one_phase_only": "Une seule phase",
+              "three_phases_only": "Trois phases uniquement"
+            }
+          },
+          "phase_switching_mode": {
+            "name": "Commutation de phases",
+            "state": {
+              "solar_dynamic": "Solaire : dynamique",
+              "solar_one_phase": "Solaire : une phase",
+              "solar_three_phases": "Solaire : trois phases"
+            }
+          },
+          "phase_switching_pause_seconds": {
+            "name": "Pause de commutation de phases (secondes)"
+          },
+          "grid_imbalance_monitoring": {
+            "name": "Surveillance du déséquilibre"
+          },
+          "grid_imbalance_threshold": {
+            "name": "Limite de déséquilibre"
+          },
+          "solar_min_current": {
+            "name": "Courant minimal pour la charge solaire"
+          }
+        }
+      },
+      "charging_status": {
+        "name": "État de la recharge",
+        "state": {
+          "initializing": "Initialisation en cours",
+          "wallbox_error": "Erreur de la borne",
+          "service_mode": "Mode maintenance",
+          "no_vehicle": "Aucun véhicule connecté",
+          "charging": "Recharge en cours",
+          "locked": "Borne verrouillée",
+          "release_disabled": "Autorisation de recharge désactivée",
+          "paused": "Recharge en pause",
+          "authorization_required": "Autorisation requise",
+          "preparing": "Préparation de la recharge",
+          "waiting_for_vehicle": "En attente du véhicule",
+          "checking_status": "Vérification de l’état",
+          "phase_switching": "Changement de phases en cours",
+          "state_uncertain": "État ambigu",
+          "data_missing": "En attente de mesures"
+        },
+        "state_attributes": {
+          "downgraded_to": {
+            "name": "Limitation externe active"
+          },
+          "evse_state": {
+            "name": "État de la borne",
+            "state": {
+              "charging": "Recharge en cours",
+              "error": "Erreur",
+              "ev_connected": "Véhicule connecté",
+              "idle": "Prêt, aucun véhicule",
+              "not_initialized": "Non initialisé",
+              "preconditions_valid": "Conditions préalables remplies",
+              "ready_to_charge": "Prêt à charger",
+              "service_mode": "Mode maintenance"
+            }
+          },
+          "cp_state": {
+            "name": "Signal du véhicule (CP)",
+            "state": {
+              "a1": "A1 : aucun véhicule",
+              "a2": "A2 : aucun véhicule, courant proposé",
+              "b1": "B1 : véhicule connecté",
+              "b2": "B2 : véhicule connecté, courant proposé",
+              "c1": "C1 : véhicule prêt à charger",
+              "c2": "C2 : recharge en cours",
+              "d1": "D1 : véhicule prêt, ventilation requise",
+              "d2": "D2 : recharge avec ventilation",
+              "e": "E : erreur",
+              "f": "F : erreur",
+              "init": "Initialisation"
+            }
+          }
+        }
+      },
+      "connection_quality": {
+        "name": "Qualité de la connexion",
+        "state": {
+          "good": "Bonne",
+          "degraded": "Erreurs de communication détectées"
+        },
+        "state_attributes": {
+          "heartbeat": {
+            "name": "Heartbeat",
+            "state": {
+              "ok": "OK",
+              "problem": "Problème"
+            }
+          }
+        }
+      },
+      "target_progress": {
+        "name": "Progression de la cible",
+        "state_attributes": {
+          "target": {
+            "name": "Cible",
+            "state": {
+              "energy": "Énergie",
+              "cost": "Coût"
+            }
+          },
+          "target_value": {
+            "name": "Valeur cible"
+          }
+        }
+      },
+      "last_charging_loss": {
+        "name": "Perte de charge estimée, dernière charge",
+        "state_attributes": {
+          "association": {
+            "name": "Association de la dernière charge",
+            "state": {
+              "history": "Historique de charge correspondant",
+              "changed_value": "Valeur de capteur modifiée",
+              "manual": "Association manuelle"
+            }
+          },
+          "sample_count": {
+            "name": "Charges prises en compte"
+          },
+          "status": {
+            "name": "Dernière charge",
+            "state": {
+              "disabled": "Désactivé",
+              "waiting_for_session": "Pas encore de charge",
+              "waiting_for_vehicle": "En attente de la valeur du véhicule",
+              "invalid": "Valeur du véhicule inutilisable",
+              "matched": "Mesuré",
+              "too_small": "Trop peu chargé pour mesurer",
+              "no_capacity": "Capacité utile inconnue",
+              "above_wallbox": "Plus dans la batterie que fourni"
+            }
+          }
+        }
+      },
+      "average_charging_loss": {
+        "name": "Perte de charge estimée moyenne",
+        "state_attributes": {
+          "sample_count": {
+            "name": "Charges prises en compte"
+          }
+        }
+      },
+      "current_estimated_charging_cost": {
+        "name": "Coût de charge estimé, charge actuelle",
+        "state_attributes": {
+          "complete": {
+            "name": "Toute l’énergie a un prix"
+          }
+        }
+      },
+      "last_estimated_charging_cost": {
+        "name": "Coût de charge estimé, dernière charge",
+        "state_attributes": {
+          "complete": {
+            "name": "Toute l’énergie a un prix"
+          },
+          "energy_kwh": {
+            "name": "Énergie de charge"
+          },
+          "unpriced_kwh": {
+            "name": "Énergie sans prix"
+          }
+        }
+      },
+      "operation_waiting": {
+        "name": "Motif d’attente de la recharge",
+        "state": {
+          "none": "Rien ne retient la recharge",
+          "wallbox_unavailable": "Borne injoignable",
+          "no_vehicle": "Aucun véhicule connecté",
+          "release_off": "Autorisation de recharge désactivée",
+          "plug_charge_waiting": "Le Plug & Charge virtuel n’a pas autorisé le véhicule",
+          "meter_unavailable": "En attente du compteur d’énergie",
+          "vehicle_unconfirmed": "Véhicule non confirmé",
+          "until_planned_start": "En pause jusqu’au démarrage prévu",
+          "estimated_target_reached": "Chargé jusqu’à l’objectif estimé",
+          "waiting_for_device": "En attente de la borne",
+          "waiting_for_soc": "En attente du niveau de charge",
+          "waiting_for_capacity": "En attente de la capacité",
+          "waiting_for_target": "En attente de l’objectif de charge du véhicule",
+          "read_only": "Lecture seule",
+          "command_pending": "Modification en attente",
+          "target_reached": "Cible atteinte",
+          "paused": "Recharge en pause"
+        },
+        "state_attributes": {
+          "controller": {
+            "name": "Pilotage de la recharge",
+            "state": {
+              "unavailable": "Borne injoignable",
+              "departure_plan": "Planification du départ",
+              "direct": "Commande directe",
+              "guest": "Recharge invité"
+            }
+          },
+          "next_event": {
+            "name": "Prochaine étape de recharge",
+            "state": {
+              "none": "Rien de prévu",
+              "queued_command": "La modification en attente s’exécute",
+              "plan_start": "La recharge planifiée démarre",
+              "target_reached": "Cible attendue",
+              "departure": "Heure cible"
+            }
+          },
+          "next_at": {
+            "name": "Heure"
+          },
+          "vehicle": {
+            "name": "Véhicule",
+            "state": {
+              "unknown": "Inconnu",
+              "none": "Non connecté",
+              "connected": "Connecté",
+              "confirmed": "Confirmé"
+            }
+          },
+          "target": {
+            "name": "Cible",
+            "state": {
+              "level": "Niveau de charge",
+              "energy": "Énergie"
+            }
+          },
+          "target_value": {
+            "name": "Valeur cible"
+          },
+          "target_deadline": {
+            "name": "Heure cible"
+          },
+          "pending": {
+            "name": "Changement en attente",
+            "state": {
+              "none": "Aucun changement en attente",
+              "pause": "Mettre la charge en pause",
+              "resume": "Reprendre la charge",
+              "set_current": "Régler le courant de charge",
+              "single_phase": "Utiliser une phase",
+              "all_phases": "Utiliser toutes les phases disponibles",
+              "enable_charging": "Autoriser la charge",
+              "disable_charging": "Désactiver l’autorisation de charge",
+              "unlock": "Déverrouiller la borne",
+              "lock": "Verrouiller la borne"
+            }
+          },
+          "pending_at": {
+            "name": "Modification en attente à"
+          },
+          "energy_target": {
+            "name": "État de l’objectif énergétique",
+            "state": {
+              "disabled": "Désactivé",
+              "active": "Actif",
+              "reached": "Objectif énergétique atteint",
+              "meter_unavailable": "Mesure d’énergie indisponible",
+              "meter_reset": "Valeur du compteur en baisse"
+            }
+          },
+          "cost_target": {
+            "name": "État de l’objectif de coût",
+            "state": {
+              "disabled": "Désactivé",
+              "active": "Actif",
+              "reached": "Objectif de coût atteint",
+              "meter_unavailable": "Compteur d’énergie indisponible",
+              "meter_reset": "Relevé du compteur en baisse",
+              "price_unknown": "Prix inconnu"
+            }
+          },
+          "vehicle_target": {
+            "name": "État de l’objectif de charge du véhicule",
+            "state": {
+              "disabled": "Désactivé",
+              "active": "Actif",
+              "reached": "Objectif atteint"
+            }
+          },
+          "departure_plan": {
+            "name": "État de la planification du départ",
+            "state": {
+              "disabled": "Désactivé",
+              "waiting_for_target": "En attente de l’objectif de charge du véhicule",
+              "waiting_for_capacity": "En attente de la capacité",
+              "waiting_for_soc": "En attente du niveau de charge",
+              "waiting_for_device": "En attente de la borne",
+              "vehicle_unconfirmed": "Véhicule non confirmé",
+              "read_only": "Lecture seule",
+              "guest_mode": "La recharge invité est prioritaire",
+              "queued": "Modification en attente",
+              "paused_until_start": "En pause jusqu’au démarrage",
+              "minimum_level": "Recharge jusqu’au niveau minimal",
+              "charging": "Charge au courant maximal",
+              "finishing": "Termine au courant minimal",
+              "unreachable": "Cible peut-être inaccessible",
+              "late": "Heure cible dépassée",
+              "estimated_reached": "Chargé jusqu’à l’objectif estimé",
+              "reached": "Cible atteinte",
+              "write_pending": "Écriture en attente",
+              "error": "Erreur"
+            }
+          },
+          "plug_charge": {
+            "name": "État de Plug & Charge virtuel",
+            "state": {
+              "waiting_vehicle": "En attente du véhicule",
+              "waiting_detection": "En attente de données actuelles",
+              "vehicle_not_selected": "Véhicule reconnu non sélectionné",
+              "waiting_release": "En attente de l’autorisation de charge",
+              "authorized": "Véhicule autorisé",
+              "manual_release": "Autorisé manuellement",
+              "blocked": "Charge bloquée",
+              "disabled": "Désactivé"
+            }
+          },
+          "plug_charge_blocked": {
+            "name": "Motif du blocage",
+            "state": {
+              "connection_lost": "Connexion perdue",
+              "gate_inactive": "Verrou d'autorisation inactif",
+              "read_only": "Mode lecture seule",
+              "departure_plan": "La planification du départ prépare le courant",
+              "pause_requested": "Charge en pause",
+              "release_off": "Autorisation de charge désactivée",
+              "energy_goal_stop": "Objectif énergétique atteint",
+              "wallbox_locked": "Borne verrouillée",
+              "error_code": "Erreur de la borne",
+              "authorization_required": "Authentification activée sur la borne",
+              "register_unavailable": "Valeur de registre indisponible"
+            }
+          },
+          "planned_start": {
+            "name": "Démarrage prévu"
+          },
+          "estimated_finish": {
+            "name": "Fin estimée"
+          },
+          "estimated_level_at_departure": {
+            "name": "Niveau de charge estimé au départ"
+          }
+        }
+      },
+      "plug_charge_decision": {
+        "name": "Décision Plug & Charge",
+        "state": {
+          "disabled": "Désactivé",
+          "waiting_vehicle": "En attente du véhicule",
+          "manual_release": "Autorisé manuellement",
+          "authorized": "Véhicule autorisé",
+          "vehicle_not_selected": "Véhicule reconnu non sélectionné",
+          "connection_lost": "Connexion perdue",
+          "gate_inactive": "Verrou d'autorisation inactif",
+          "read_only": "Mode lecture seule",
+          "departure_plan": "La planification du départ prépare le courant",
+          "pause_requested": "Charge en pause",
+          "release_off": "Autorisation de charge désactivée",
+          "energy_goal_stop": "Objectif ou limite d’arrêt actif",
+          "wallbox_locked": "Borne verrouillée",
+          "error_code": "Erreur de la borne",
+          "authorization_required": "Authentification activée sur la borne",
+          "register_unavailable": "Valeur de registre indisponible",
+          "detection_not_configured": "Aucun profil avec détection du véhicule",
+          "multiple_vehicles_match": "Plusieurs véhicules correspondent à ce branchement",
+          "vehicle_evidence_unknown": "État du câble ou position manquants ou périmés",
+          "no_vehicle_matches": "Aucun véhicule configuré ne correspond",
+          "vehicle_unplugged": "Le véhicule signale encore son câble débranché",
+          "vehicle_away": "Le véhicule se signale hors du domicile",
+          "cable_unknown_or_stale": "Câble branché sur la borne. En attente de la confirmation du véhicule",
+          "location_unknown_or_stale": "En attente d’une position récente du véhicule",
+          "vehicle_binding_pending": "En attente du profil sélectionné",
+          "plug_report_not_current": "En attente du signal de câble pour ce branchement",
+          "session_time_unknown": "Heure du branchement inconnue",
+          "settling": "Véhicule détecté, confirmation en cours",
+          "command_failed": "Échec de l’autorisation, nouvel essai prévu",
+          "write_rate_limited": "En attente du délai avant un nouvel essai",
+          "control_state_unknown": "L’état actuel de la borne n’a pas pu être confirmé. Aucune commande d’autorisation de charge, de déverrouillage ou de changement de phases n’a été envoyée. Vérifiez la connexion et réessayez.",
+          "plug_charge_blocked": "La charge automatique est bloquée. Vérifiez l’autorisation du véhicule, la pause manuelle et les objectifs.",
+          "plug_charge_session_changed": "La connexion du véhicule ou les réglages d’autorisation ont changé. L’autorisation n’a pas été appliquée ; attendez la reconnaissance de la session actuelle.",
+          "plug_charge_authorization_expired": "L’autorisation a expiré ou n’est plus valide. Attendez des données actuelles et concordantes avant de réessayer.",
+          "time_limit_reached": "L’heure choisie est passée. Modifiez-la ou effacez-la avant de reprendre.",
+          "energy_goal_stop_active": "Objectif ou limite d’arrêt actif",
+          "read_only_mode": "Mode lecture seule"
+        }
+      }
+    },
+    "switch": {
+      "charging_paused": {
+        "name": "Charge en pause"
+      },
+      "charging_release": {
+        "name": "Autorisation de charge"
+      },
+      "lock_evse": {
+        "name": "Borne verrouillée"
+      },
+      "virtual_plug_charge": {
+        "name": "Plug & Charge virtuel"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activité",
+        "state_attributes": {
+          "event_type": {
+            "name": "Type",
+            "state": {
+              "paused": "Charge mise en pause",
+              "resumed": "Charge reprise",
+              "current_set": "Courant de charge réglé",
+              "single_phase_set": "Une phase sélectionnée",
+              "all_phases_set": "Toutes les phases disponibles sélectionnées",
+              "release_enabled": "Autorisation de charge activée",
+              "release_disabled": "Autorisation de charge désactivée",
+              "unlocked": "Borne déverrouillée",
+              "locked": "Borne verrouillée",
+              "recovered": "Correction de l’erreur confirmée",
+              "pause_failed": "Échec : mettre la charge en pause",
+              "resume_failed": "Échec : reprendre la charge",
+              "set_current_failed": "Échec : régler le courant de charge",
+              "single_phase_failed": "Échec : utiliser une phase",
+              "all_phases_failed": "Échec : utiliser toutes les phases disponibles",
+              "enable_charging_failed": "Échec : autoriser la charge",
+              "disable_charging_failed": "Échec : désactiver l’autorisation de charge",
+              "unlock_failed": "Échec : déverrouiller la borne",
+              "lock_failed": "Échec : verrouiller la borne",
+              "recover_failed": "Échec : corriger l’erreur",
+              "pause_cancelled": "Annulé : mettre la charge en pause",
+              "resume_cancelled": "Annulé : reprendre la charge",
+              "set_current_cancelled": "Annulé : régler le courant de charge",
+              "single_phase_cancelled": "Annulé : utiliser une phase",
+              "all_phases_cancelled": "Annulé : utiliser toutes les phases disponibles",
+              "enable_charging_cancelled": "Annulé : autoriser la charge",
+              "disable_charging_cancelled": "Annulé : désactiver l’autorisation de charge",
+              "unlock_cancelled": "Annulé : déverrouiller la borne",
+              "lock_cancelled": "Annulé : verrouiller la borne",
+              "vehicle_plugged_in": "Véhicule branché",
+              "vehicle_unplugged": "Véhicule débranché",
+              "charging_started": "Charge démarrée",
+              "charging_stopped": "Charge arrêtée",
+              "error_occurred": "Erreur survenue",
+              "error_cleared": "Erreur résolue",
+              "authorized": "Autorisé",
+              "authorization_rejected": "Autorisation refusée",
+              "downgrade_started": "Réduction de puissance commencée",
+              "downgrade_ended": "Réduction de puissance terminée",
+              "cable_locked": "Câble verrouillé",
+              "cable_unlocked": "Câble déverrouillé",
+              "phases_switched": "Phases commutées"
+            }
+          },
+          "action": {
+            "name": "Action",
+            "state": {
+              "pause": "Mettre la charge en pause",
+              "resume": "Reprendre la charge",
+              "set_current": "Régler le courant de charge",
+              "single_phase": "Utiliser une phase",
+              "all_phases": "Utiliser toutes les phases disponibles",
+              "enable_charging": "Autoriser la charge",
+              "disable_charging": "Désactiver l’autorisation de charge",
+              "unlock": "Déverrouiller la borne",
+              "lock": "Verrouiller la borne",
+              "recover": "Corriger l’erreur"
+            }
+          },
+          "result": {
+            "name": "Résultat",
+            "state": {
+              "executed": "Commande terminée",
+              "replaced": "Remplacée",
+              "cancelled": "Annulée",
+              "failed": "Échec",
+              "uncertain": "Résultat non confirmé",
+              "recovery_succeeded": "Correction de l’erreur confirmée",
+              "recovery_failed": "Échec de la correction de l’erreur"
+            }
+          },
+          "reason": {
+            "name": "Motif",
+            "state": {
+              "completed": "Terminé",
+              "replaced": "Remplacée par une autre commande",
+              "shutdown": "Intégration arrêtée",
+              "phase_timeout": "Le véhicule n’était pas prêt à temps",
+              "phase_unconfirmed": "La sélection des phases n’a pas pu être confirmée",
+              "connection_error": "Échec de la connexion",
+              "write_rejected": "Écriture refusée",
+              "permission_denied": "Écriture non autorisée",
+              "status_refresh_failed": "Échec de l’actualisation de l’état",
+              "error_still_active": "L’erreur est toujours active",
+              "unknown": "Motif inconnu",
+              "user_cancelled": "Annulé par l’utilisateur",
+              "energy_goal": "Arrêt demandé par un objectif",
+              "deadline_expired": "Heure de départ dépassée",
+              "time_limit": "Heure cible atteinte",
+              "guest_confirmation": "Confirmez le démarrage invité",
+              "vehicle_authorized": "Véhicule reconnu autorisé pour ce branchement",
+              "vehicle_waiting": "En attente d’un véhicule autorisé",
+              "vehicle_left": "Véhicule débranché"
+            }
+          },
+          "trigger": {
+            "name": "Déclencheur",
+            "state": {
+              "unknown": "Source non transmise",
+              "home_assistant": "Home Assistant (commande ou automatisation)",
+              "app": "Interface de l’application",
+              "plug_charge": "Plug & Charge virtuel",
+              "departure_plan": "Plan de départ",
+              "energy_goal": "Protection de l’objectif énergétique",
+              "soc_goal": "Objectif de charge du véhicule",
+              "recovery": "Récupération après erreur",
+              "guest": "Recharge invité",
+              "unplug": "Débranché"
+            }
+          },
+          "value": {
+            "name": "Valeur de registre demandée",
+            "state": {
+              "0": "Sans limite logicielle de courant"
+            }
+          },
+          "occurred_at": {
+            "name": "Survenu à"
+          },
+          "cp_state": {
+            "name": "État du control pilot",
+            "state": {
+              "a1": "A1 : aucun véhicule",
+              "a2": "A2 : aucun véhicule, courant proposé",
+              "b1": "B1 : véhicule connecté",
+              "b2": "B2 : véhicule connecté, courant proposé",
+              "c1": "C1 : véhicule prêt à charger",
+              "c2": "C2 : recharge en cours",
+              "d1": "D1 : véhicule prêt, ventilation requise",
+              "d2": "D2 : recharge avec ventilation",
+              "e": "E : erreur",
+              "f": "F : erreur",
+              "init": "Initialisation"
+            }
+          },
+          "evse_state": {
+            "name": "État de la wallbox",
+            "state": {
+              "charging": "Recharge en cours",
+              "error": "Erreur",
+              "ev_connected": "Véhicule connecté",
+              "idle": "Prêt, aucun véhicule",
+              "not_initialized": "Non initialisé",
+              "preconditions_valid": "Conditions préalables remplies",
+              "ready_to_charge": "Prêt à charger",
+              "service_mode": "Mode maintenance"
+            }
+          },
+          "session_energy": {
+            "name": "Énergie de la session"
+          },
+          "session_duration": {
+            "name": "Durée de la session"
+          },
+          "error_code": {
+            "name": "Code d'erreur"
+          },
+          "error_category": {
+            "name": "Catégorie d'erreur",
+            "state": {
+              "connected_phases_mismatch": "Phases raccordées incohérentes",
+              "energy_manager_unavailable": "Gestionnaire d’énergie indisponible",
+              "ev_overcurrent": "Surintensité du véhicule",
+              "no_error": "Aucune erreur",
+              "other": "Autre erreur",
+              "voltage_out_of_range": "Tension hors plage"
+            }
+          },
+          "authorization": {
+            "name": "Autorisation",
+            "state": {
+              "authorized": "Autorisée",
+              "not_authorized": "Non autorisée",
+              "not_used": "Non utilisée"
+            }
+          },
+          "downgrade_current": {
+            "name": "Courant réduit"
+          },
+          "cable_lock": {
+            "name": "Verrouillage du câble",
+            "state": {
+              "fixed_cable": "Câble fixe",
+              "locked": "Verrouillé",
+              "undetermined": "Indéterminé",
+              "unlocked": "Déverrouillé"
+            }
+          },
+          "phases": {
+            "name": "Phases",
+            "state": {
+              "all_available": "Toutes les phases disponibles",
+              "single_phase": "Une seule phase"
+            }
+          }
+        }
+      }
+    },
+    "datetime": {
+      "departure_time": {
+        "name": "Heure cible",
+        "state_attributes": {
+          "guest": {
+            "name": "Recharge invité"
+          },
+          "vehicle": {
+            "name": "Véhicule"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "charging_current_invalid": {
+      "message": "{value} A n’est pas une limite de courant de charge valide. La borne accepte 0 A (sans limite) ou au moins {minimum} A ; toute valeur intermédiaire lui fait annoncer 0 A au véhicule."
+    },
+    "charging_current_zero": {
+      "message": "0 A n’arrête pas la charge sur cette borne : cette valeur supprime la limite et la borne annonce son courant maximal. Utilisez l’interrupteur de pause pour suspendre la charge, ou l’action « Définir le courant de charge » avec « Autoriser l’absence de limite » si vous souhaitez réellement supprimer la limite."
+    },
+    "entry_not_loaded": {
+      "message": "L’entrée de la borne pour l’appareil {device} n’est pas chargée."
+    },
+    "no_wallbox_target": {
+      "message": "L’action doit cibler au moins un appareil MENNEKES AMTRON."
+    },
+    "phase_switch_unsupported": {
+      "message": "Cette borne ne peut pas commuter entre une et trois phases. La commutation dynamique nécessite un appareil de 11 kW qui indique l’option de phases 2."
+    },
+    "read_only_mode": {
+      "message": "Cette borne est en lecture seule. Pour une connexion au service, désactivez Lecture seule dans l’application, enregistrez et redémarrez l’application. Pour une connexion USB ou réseau directe, sélectionnez Maître Modbus dans les options de l’intégration."
+    },
+    "restart_requires_idle": {
+      "message": "La borne ne peut être redémarrée que lorsqu’elle est au repos. Débranchez d’abord le véhicule."
+    },
+    "unknown_device": {
+      "message": "L’appareil {device} n’est pas connu de Home Assistant."
+    },
+    "write_failed": {
+      "message": "L’écriture du registre {register} sur la borne a échoué : {error}"
+    },
+    "write_rate_limited": {
+      "message": "Attendez {seconds} s avant de réécrire ce changement."
+    },
+    "phase_state_unknown": {
+      "message": "L’état actuel de charge n’a pas pu être confirmé. Aucune commutation de phases n’a été effectuée. Vérifiez la connexion et réessayez."
+    },
+    "phase_pause_timeout": {
+      "message": "Le véhicule n’a pas confirmé la pause de charge à temps. Aucune commande de changement de phases n’a été envoyée. Vérifiez l’état de charge avant de réessayer."
+    },
+    "phase_pause_state_unknown": {
+      "message": "La pause de charge n’a pas pu être confirmée. Aucune commande de changement de phases n’a été envoyée. Vérifiez la connexion et l’état de charge avant de réessayer."
+    },
+    "restart_state_unknown": {
+      "message": "L’état actuel de charge n’a pas pu être confirmé. Aucun redémarrage n’a été demandé. Vérifiez la connexion et réessayez."
+    },
+    "recovery_not_applicable": {
+      "message": "La borne signale une erreur autre que l’erreur 200 liée au signal de présence. Aucune commande de rétablissement n’a été envoyée."
+    },
+    "recovery_state_unknown": {
+      "message": "L’erreur actuelle ou l’état du courant de charge n’a pas pu être confirmé. Aucune commande de rétablissement n’a été envoyée."
+    },
+    "service_unavailable": {
+      "message": "Le service Modbus est indisponible ou n’a pas pu confirmer la commande. Vérifiez l’état actuel avant de la répéter."
+    },
+    "connection_unavailable": {
+      "message": "La borne ou le service Modbus est momentanément injoignable ({error}). Home Assistant réessaie automatiquement."
+    },
+    "service_auth_failed": {
+      "message": "Le service Modbus a refusé l’authentification. Renouvelez son accès dans Paramètres > Appareils et services."
+    },
+    "device_identity_changed": {
+      "message": "La connexion signale une autre borne ou ne permet pas de confirmer son identité configurée. Vérifiez l’adresse de l’appareil et la configuration du service ou de l’adaptateur. Les commandes restent indisponibles tant que la borne configurée ne peut pas être confirmée."
+    },
+    "service_version_mismatch": {
+      "message": "Le service Modbus ne respecte pas les exigences d’API ou de version minimale de cette intégration. Utilisez une version compatible du service, conformément aux notes de version de l’intégration. Si les deux composants doivent être mis à jour, commencez par l’application ou le service hébergé séparément."
+    },
+    "control_state_unknown": {
+      "message": "L’état actuel de la borne n’a pas pu être confirmé. Aucune commande d’autorisation de charge, de déverrouillage ou de changement de phases n’a été envoyée. Vérifiez la connexion et réessayez."
+    },
+    "energy_goal_invalid": {
+      "message": "Saisissez 0 pour désactiver l’objectif énergétique, ou une valeur de 0,1 à 1000 kWh par pas de 0,1 kWh."
+    },
+    "energy_goal_unavailable": {
+      "message": "Un objectif énergétique nécessite un compteur d’énergie totale pris en charge et une mesure récente valide. Vérifiez la connexion et réessayez."
+    },
+    "energy_goal_stop_active": {
+      "message": "Un objectif est atteint, la recharge reste donc en pause. Pour continuer, augmentez ou effacez l’objectif énergétique, l’objectif de coût ou l’objectif de charge du véhicule ; après une remise à zéro du compteur, enregistrez à nouveau l’objectif énergétique. Modifier un objectif ne démarre pas la recharge."
+    },
+    "energy_goal_not_supported": {
+      "message": "Ce service Modbus ne prend pas en charge les objectifs énergétiques. Mettez d’abord à jour l’application ou le service autonome."
+    },
+    "soc_goal_invalid": {
+      "message": "Saisissez un objectif de 0 à 100 %, sans dépasser la limite du véhicule. 0 désactive cet objectif."
+    },
+    "soc_goal_unavailable": {
+      "message": "Impossible de modifier actuellement l’objectif du véhicule. Vérifiez les sources sélectionnées et réessayez."
+    },
+    "soc_goal_limit_unavailable": {
+      "message": "La limite de charge sélectionnée n’a pas encore fourni de valeur valide. Attendez une valeur disponible avant de définir un objectif. La valeur 0 permet toujours de le désactiver."
+    },
+    "soc_goal_source_changed": {
+      "message": "Les sources du véhicule ont changé. Rechargez l’intégration avant de modifier son objectif de charge du véhicule."
+    },
+    "soc_goal_not_supported": {
+      "message": "Le service Modbus ne prend pas en charge les objectifs de charge du véhicule. Mettez l’application à jour pour utiliser cette fonction facultative."
+    },
+    "loss_source_invalid": {
+      "message": "Sélectionnez une source de pertes de charge prise en charge et configurez le véhicule ou le capteur correspondant."
+    },
+    "loss_unavailable": {
+      "message": "Aucune session de charge entièrement observée ne peut être associée. La connexion à la borne doit rester disponible du branchement au débranchement."
+    },
+    "loss_energy_invalid": {
+      "message": "L’énergie du véhicule ne peut pas être associée. Utilisez une énergie de batterie valide pour cette charge, supérieure à zéro et ne dépassant pas l’énergie de la borne. Vous pouvez corriger la dernière association."
+    },
+    "loss_storage_unavailable": {
+      "message": "La perte de charge n’a pas pu être enregistrée. Vérifiez la disponibilité du stockage et réessayez."
+    },
+    "departure_state_invalid": {
+      "message": "L’heure de départ enregistrée n’a pas pu être restaurée. Vérifiez le plan avant de recharger."
+    },
+    "departure_unavailable": {
+      "message": "Les commandes de départ en attente n’ont pas pu être vérifiées. L’intégration réessaiera lorsque la connexion sera disponible."
+    },
+    "departure_vehicle_unavailable": {
+      "message": "Aucun prochain départ utilisable n’a été trouvé pour le véhicule choisi. Vérifiez son intégration, ses capteurs et réglages de programmation."
+    },
+    "gateway_authentication_failed": {
+      "message": "L’adaptateur a refusé son mot de passe web actuel. Vérifiez le mot de passe de son interface web."
+    },
+    "vehicle_profile_invalid": {
+      "message": "Choisissez un profil de véhicule existant et identifiable sans ambiguïté."
+    },
+    "vehicle_selection_changed": {
+      "message": "La sélection du véhicule a changé pendant la configuration. Celle-ci sera relancée avec la sélection actuelle."
+    },
+    "plug_charge_unavailable": {
+      "message": "Plug & Charge virtuel est actuellement indisponible. Vérifiez la connexion à la borne ou à l’application Modbus, puis réessayez."
+    },
+    "plug_charge_blocked": {
+      "message": "La charge automatique est bloquée. Vérifiez l’autorisation du véhicule, la pause manuelle et les objectifs."
+    },
+    "plug_charge_session_changed": {
+      "message": "La connexion du véhicule ou les réglages d’autorisation ont changé. L’autorisation n’a pas été appliquée ; attendez la reconnaissance de la session actuelle."
+    },
+    "plug_charge_authorization_expired": {
+      "message": "L’autorisation a expiré ou n’est plus valide. Attendez des données actuelles et concordantes avant de réessayer."
+    },
+    "wallbox_target_required": {
+      "message": "Plusieurs bornes sont configurées ; indiquez la borne concernée."
+    },
+    "guest_confirmation_required": {
+      "message": "La recharge invité a été interrompue et doit être redémarrée. Appuyez à nouveau sur Démarrer la recharge invité ; d’ici là, la recharge reste en pause."
+    },
+    "guest_start_uncertain": {
+      "message": "Démarrage de la recharge invité non confirmé : une modification de la recharge a peut-être déjà été appliquée. Vérifiez l’état de la recharge."
+    },
+    "guest_start_not_permitted": {
+      "message": "La recharge invité ne démarre pas : branchez le véhicule, déverrouillez la borne, corrigez toute erreur et attendez un état actuel. En lecture seule, activez d’abord l’écriture."
+    },
+    "guest_deadline_expired": {
+      "message": "L’heure cible enregistrée est passée. Choisissez une heure future ou effacez-la."
+    },
+    "calendar_not_configured": {
+      "message": "Définissez d’abord un calendrier et le titre exact de l’événement dans les options du véhicule."
+    },
+    "calendar_reply_invalid": {
+      "message": "Le calendrier n’a renvoyé aucune liste d’événements utilisable."
+    },
+    "calendar_no_event": {
+      "message": "Aucun événement horodaté portant ce titre dans les 14 prochains jours."
+    },
+    "intent_not_saved": {
+      "message": "La wallbox a reçu la commande, mais le service n’a pas pu l’enregistrer. Après un redémarrage du service, le réglage précédent peut s’appliquer. Vérifiez le stockage du service."
+    },
+    "target_time_not_future": {
+      "message": "Choisissez une heure dans le futur, avec son fuseau horaire."
+    },
+    "time_limit_reached": {
+      "message": "L’heure choisie est passée. Modifiez-la ou effacez-la avant de reprendre."
+    },
+    "cost_goal_invalid": {
+      "message": "Saisissez 0 pour désactiver l’objectif de coût, ou un montant de 0,10 à 1000."
+    },
+    "cost_goal_price_unknown": {
+      "message": "L’objectif de coût nécessite un prix de l’électricité actuel. Vérifiez la source de prix des coûts de recharge."
+    },
+    "settings_not_writable": {
+      "message": "Le service Modbus ne peut pas enregistrer de réglages. Modifiez-les dans son fichier d’options et redémarrez-le."
+    },
+    "busy": {
+      "message": "L’application Modbus enregistre d’autres réglages. Réessayez dans un instant."
+    },
+    "supervisor_unavailable": {
+      "message": "Home Assistant Supervisor n’a pas répondu à l’application Modbus. Rien n’a été enregistré."
+    },
+    "runtime_settings_invalid": {
+      "message": "L’application Modbus a refusé ces réglages."
+    }
+  },
+  "issues": {
+    "heartbeat_unavailable": {
+      "title": "Le heartbeat de la borne n’est pas confirmé",
+      "description": "Depuis au moins une minute, le contrôleur ne reçoit aucune confirmation du heartbeat de la borne. Vérifiez l’alimentation de la borne et de l’adaptateur, la connexion USB ou LAN et le câblage RS485. En mode application, consultez également le journal de l’application. Cet avertissement disparaît automatiquement dès que le heartbeat est de nouveau confirmé."
+    },
+    "service_unavailable": {
+      "title": "La connexion à l’application Modbus est indisponible",
+      "description": "Depuis au moins une minute, Home Assistant ne peut pas vérifier sa connexion à l’application Modbus. L’application peut continuer à envoyer son heartbeat indépendamment. Vérifiez que l’application fonctionne et que sa connexion réseau est disponible. Cet avertissement disparaît automatiquement lorsque la connexion est rétablie."
+    },
+    "ems_fallback_not_configured": {
+      "description": "Le registre 0x030E vaut 0 : la borne continue donc à charger avec les dernières valeurs reçues lorsque le maître Modbus actif cesse d’envoyer son signal de présence. Configurez un comportement ou un courant de repli avec l’outil de configuration MENNEKES pour obtenir un état défini en cas d’interruption.",
+      "title": "Aucun repli du gestionnaire d’énergie configuré"
+    },
+    "ems_heartbeat_lost": {
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "La borne signale l’erreur 200 après l’absence du signal de présence. Lorsque les écritures sont autorisées, le rétablissement automatique réapplique les commandes existantes dès que le signal de présence reprend, y compris pendant une pause de charge. Confirmez pour réessayer manuellement. Une pause volontaire, le verrouillage de la borne, une autorisation de charge désactivée et le réglage du courant sont conservés. Cela ne relance pas la charge. Un problème déjà résolu se ferme sans envoyer de commandes.",
+            "title": "La borne a perdu le signal de présence du gestionnaire d’énergie"
+          }
+        },
+        "error": {
+          "entry_unavailable": "L’intégration n’est pas chargée. Rétablissez sa connexion avant de réessayer.",
+          "different_error": "La borne signale une autre erreur. Le rétablissement du signal de présence ne réinitialise pas cette erreur.",
+          "read_only": "Désactivez Lecture seule dans l’application, enregistrez et redémarrez l’application avant de demander le rétablissement. Pour une connexion USB ou réseau directe, activez plutôt le mode Maître Modbus dans les options de l’intégration.",
+          "write_rate_limited": "Une commande récente est encore dans son intervalle minimal d’écriture. Patientez un instant et réessayez.",
+          "recovery_failed": "Le rétablissement n’a pas pu être confirmé. Vérifiez la connexion et réessayez.",
+          "still_active": "Les commandes de rétablissement ont été envoyées, mais la borne signale toujours une erreur. Attendez la mise à jour de son état ; vérifiez la connexion si l’erreur persiste."
+        }
+      },
+      "title": "La borne a perdu le signal de présence du gestionnaire d’énergie"
+    },
+    "unsupported_modbus_layout": {
+      "description": "La borne indique la table de registres {layout} ; cette intégration a été validée avec {validated_layout}. Aucune entité n’est créée pour les registres absents de votre micrologiciel. Une mise à jour du micrologiciel avec l’outil de configuration MENNEKES les rend disponibles.",
+      "title": "La borne utilise une ancienne table de registres Modbus"
+    },
+    "write_rejected": {
+      "description": "Une écriture n’a pas été confirmée. Vérifiez la connexion USB ou réseau et la configuration satellite de la borne. Ce problème disparaît dès que la commande concernée réussit. Les échecs précédents restent dans le compteur de diagnostic.",
+      "title": "La borne a refusé une écriture"
+    },
+    "service_intent_rejected": {
+      "title": "Recharge bloquée : réglages enregistrés rejetés",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Recharge bloquée : réglages enregistrés rejetés",
+            "description": "Les réglages enregistrés ne peuvent pas être lus. Le fichier est conservé et la recharge automatique est bloquée. Confirmez pour le remplacer : pause active, autorisation coupée, courant de reprise de 6 A, aucun objectif. La recharge ne démarre pas. Vérifiez ensuite profils, objectifs et Plug & Charge avant de reprendre. En lecture seule, vérifiez la borne : la recharge ne peut pas être arrêtée d’ici."
+          }
+        },
+        "error": {
+          "entry_unavailable": "L’intégration n’est pas chargée. Rétablissez sa connexion avant de réessayer.",
+          "recovery_failed": "Le rétablissement n’a pas pu être confirmé. Vérifiez la connexion et réessayez."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Paramètres",
+        "menu_options": {
+          "wallbox": "Borne",
+          "vehicle": "Véhicules",
+          "costs": "Coûts de recharge"
+        },
+        "description": "Commencez par Wallbox. Sous Véhicules, chaque voiture a son propre profil avec tout ce qui la concerne : niveau de charge, planification du départ, pertes de charge, détection et Plug & Charge. Les coûts de charge s’appliquent à toutes les voitures. Chaque section est enregistrée séparément sur son dernier formulaire ; seuls les réglages des fonctions choisies s’affichent."
+      },
+      "wallbox": {
+        "title": "Borne",
+        "menu_options": {
+          "wallbox_basic": "Limite de courant et interrogation",
+          "wallbox_advanced": "Mesures et délais de commutation",
+          "back": "Retour sans enregistrer"
+        },
+        "description": "Définissez le courant maximal que Home Assistant peut demander, la fréquence de lecture de l’état et l’autorisation d’écriture. Modifiez USB/LAN via Reconfigurer."
+      },
+      "wallbox_service": {
+        "title": "Réglages de la borne dans l’application",
+        "description": "Cette borne passe par l’application Modbus. Ses réglages s’y trouvent donc et valent aussi pour Home Assistant.\n\nLimite de courant : {current_cap} A\nDélai minimal entre changements d’état : {state_change_interval} s\n\nModifiez ces valeurs, les intervalles de lecture et la connexion dans l’application, sous Ouvrir l’interface utilisateur web. L’autorisation d’écriture se trouve dans l’onglet Configuration de l’application. Les réglages du changement de phases, s’ils sont affichés ci-dessous, sont enregistrés dans l’application et s’appliquent immédiatement.",
+        "data": {
+          "minimal_diagnostics": "Diagnostic minimal",
+          "release_off_on_unplug": "Désactiver l'autorisation de charge au débranchement",
+          "pause_before_phase_switch": "Mettre en pause avant de changer de phases",
+          "phase_switch_grace_seconds": "Attente supplémentaire avant changement de phases"
+        },
+        "data_description": {
+          "minimal_diagnostics": "Exporter uniquement la connexion, la version des registres et les compteurs d’erreurs, sans présence, identifiants, mesures ni historique.",
+          "release_off_on_unplug": "Après un débranchement confirmé, l’autorisation de charge est désactivée ; le véhicule suivant doit être autorisé explicitement. Ignoré tant que Virtual Plug & Charge est actif.",
+          "pause_before_phase_switch": "Activez cette option si un véhicule doit interrompre la charge avant la commutation. Désactivez-la uniquement si tous vos véhicules acceptent une commutation directe.",
+          "phase_switch_grace_seconds": "Secondes d’attente supplémentaires entre la confirmation de la pause de charge par le véhicule et le changement de phases (5 par défaut, de 0 à 30). La valeur 0 supprime uniquement cette attente supplémentaire ; la confirmation de la pause reste obligatoire."
+        }
+      },
+      "wallbox_basic": {
+        "title": "Limite de courant et interrogation",
+        "data": {
+          "control_mode": "Mode de commande",
+          "current_limit": "Plafond du courant de charge",
+          "scan_interval_seconds": "Intervalle de lecture de l’état",
+          "minimal_diagnostics": "Diagnostic minimal",
+          "release_off_on_unplug": "Désactiver l'autorisation de charge au débranchement"
+        },
+        "data_description": {
+          "control_mode": "Les deux modes envoient des requêtes de lecture et nécessitent un accès exclusif au bus. Lecture seule n’écrit pas dans les registres. Maître Modbus envoie également le signal de présence et active les entités de commande. Ne partagez pas ce bus avec un autre maître.",
+          "current_limit": "Limite supérieure de la commande du courant de charge, en ampères par phase. Ce n’est ni un objectif de charge du véhicule ni une commande de pause. La limite de la borne s’applique aussi. Vide : le maximum de la borne, dès qu’elle est joignable.",
+          "scan_interval_seconds": "Fréquence de lecture de l’état de charge, des erreurs et des commandes. Le signal de présence fonctionne indépendamment.",
+          "minimal_diagnostics": "Exporter uniquement la connexion, la version des registres et les compteurs d’erreurs, sans présence, identifiants, mesures ni historique.",
+          "release_off_on_unplug": "Après un débranchement confirmé, l’autorisation de charge est désactivée ; le véhicule suivant doit être autorisé explicitement. Ignoré tant que Virtual Plug & Charge est actif."
+        },
+        "description": "La limite de courant borne ce qui peut être demandé ici ; la limite de la borne reste active."
+      },
+      "wallbox_advanced": {
+        "title": "Mesures et délais de commutation",
+        "data": {
+          "measurement_interval_seconds": "Intervalle des mesures",
+          "state_change_interval_seconds": "Délai minimal entre changements d’état",
+          "pause_before_phase_switch": "Mettre en pause avant de changer de phases",
+          "phase_switch_grace_seconds": "Attente supplémentaire avant changement de phases"
+        },
+        "data_description": {
+          "measurement_interval_seconds": "Puissance, tension, courant et données de session : un intervalle de 30 secondes réduit la charge de la base de données. Un changement d’état déclenche une actualisation immédiate. Sans véhicule, l’intervalle est d’au moins 60 secondes. L’intervalle de lecture de l’état fixe la fréquence maximale des lectures.",
+          "state_change_interval_seconds": "Délai minimal en secondes entre les démarrages, les pauses et les changements d’autorisation de charge, de verrouillage ou de phases (300 par défaut). Les commandes trop précoces sont mises en attente ; la dernière remplace la précédente. L’intervalle de cinq secondes entre écritures du courant reste applicable. La valeur 0 désactive le délai prolongé.",
+          "pause_before_phase_switch": "Activez cette option si un véhicule doit interrompre la charge avant la commutation. Désactivez-la uniquement si tous vos véhicules acceptent une commutation directe.",
+          "phase_switch_grace_seconds": "Secondes d’attente supplémentaires entre la confirmation de la pause de charge par le véhicule et le changement de phases (5 par défaut, de 0 à 30). La valeur 0 supprime uniquement cette attente supplémentaire ; la confirmation de la pause reste obligatoire."
+        },
+        "description": "Les valeurs par défaut équilibrent des états rapides, moins de mesures enregistrées et des changements progressifs. Home Assistant affiche le délai restant des commandes en attente. Ces intervalles ne ralentissent pas le heartbeat indépendant."
+      },
+      "vehicle": {
+        "title": "Véhicules",
+        "description": "Véhicule sélectionné : **{vehicle}**.\n\nOuvrez un profil pour tout configurer pour cette voiture au même endroit. Sélectionner le véhicule détermine quelle voiture charge maintenant. Pour que les signaux de câble et de présence choisissent la voiture, configurez les Signaux de détection de chaque profil et choisissez **Sélection automatique** dans l’entité **Véhicule actif** sur la page de l’appareil de la wallbox. Ajouter un profil n’active aucune fonction de charge.\n\nSans profils, les réglages du véhicule s’appliquent à toutes les voitures. Le premier profil remplace ces réglages communs. Configurez à nouveau les sources et fonctions souhaitées pour chaque profil ; les anciens réglages ne sont pas importés.",
+        "menu_options": {
+          "vehicle_profile_add": "Ajouter un profil",
+          "vehicle_settings": "Réglages du véhicule sans profil",
+          "vehicle_profile_open": "Ouvrir les réglages d’un profil",
+          "vehicle_profile_select": "Sélectionner le véhicule",
+          "vehicle_profile_reset": "Réinitialiser les données de charge apprises",
+          "vehicle_profile_remove": "Supprimer le profil",
+          "vehicle_profile_clear": "Ne sélectionner aucun véhicule",
+          "back": "Retour sans enregistrer"
+        }
+      },
+      "vehicle_soc": {
+        "title": "Configurer le niveau de charge",
+        "data": {
+          "vehicle_soc_entity": "Entité du niveau de charge du véhicule",
+          "use_vehicle_limit": "Utiliser aussi la limite de charge du véhicule"
+        },
+        "data_description": {
+          "vehicle_soc_entity": "Choisissez le capteur du niveau réel de charge en %. En l’absence de données, la recharge reste inchangée jusqu’au retour de valeurs valides. Changer de source efface l’objectif sans démarrer la recharge. Utilisez le menu précédent pour désactiver la fonction.",
+          "use_vehicle_limit": "Activez cette option pour utiliser la limite du véhicule comme maximum supplémentaire. Aucun réglage du véhicule n’est modifié."
+        },
+        "description": "Profil : **{vehicle}**.\n\nActivez l’objectif facultatif en pourcentage avec un capteur de charge existant. Réglez ensuite le pourcentage souhaité sur la page de la borne. Un objectif limite seulement la charge ; il n’annule pas une pause manuelle."
+      },
+      "vehicle_limit": {
+        "title": "Limite de charge du véhicule",
+        "data": {
+          "vehicle_charge_limit_entity": "Entité de limite de charge du véhicule"
+        },
+        "data_description": {
+          "vehicle_charge_limit_entity": "Facultatif : limitez aussi cet objectif avec l’entité de limite de charge du véhicule. Sans cette entité, les objectifs peuvent atteindre 100 %. Une limite plus basse réduit l’objectif existant ; une hausse ne le relève pas. La dernière limite valide reste applicable si l’entité est indisponible. Aucun réglage du véhicule n’est modifié."
+        },
+        "description": "Profil : **{vehicle}**.\n\nUtilisez la limite de charge réglée dans le véhicule comme maximum supplémentaire pour l’objectif Home Assistant. Sélectionnez la limite souhaitée signalée par le véhicule, pas son niveau de charge actuel."
+      },
+      "departure": {
+        "title": "Prochain départ",
+        "menu_options": {
+          "departure_configure": "Configurer la planification du départ",
+          "departure_disable": "Désactiver la planification du départ",
+          "vehicle_profile": "Retour au profil",
+          "wizard_next": "Suivant",
+          "wizard_finish": "Enregistrer et terminer"
+        },
+        "description": "Profil : **{vehicle}**.\n\nUtilisé : départ **{departure_entity}**, capacité de la batterie **{capacity_entity}**.\n\nAvec la planification du départ, Home Assistant démarre la charge assez tôt pour atteindre l’objectif de charge du véhicule à l’heure de départ au lieu de charger immédiatement.\n\nPlanifiez un seul prochain trajet avec un objectif de charge du véhicule, la capacité utile et l’heure de départ. Choisissez ensuite l’heure sur la page de l’appareil ou copiez-la depuis une source facultative. Ce n’est pas un programme quotidien. La désactivation efface le trajet et ses commandes en attente ; l’objectif de charge du véhicule reste."
+      },
+      "departure_requires_vehicle": {
+        "title": "Niveau de charge requis",
+        "menu_options": {
+          "vehicle_battery": "Niveau et limite de charge",
+          "vehicle_profile": "Retour au profil",
+          "wizard_next": "Suivant",
+          "wizard_finish": "Enregistrer et terminer"
+        },
+        "description": "Profil : **{vehicle}**.\n\nLa planification du départ doit connaître le niveau de la batterie de cette voiture. Configurez d’abord son niveau de charge, puis revenez à Prochain départ."
+      },
+      "departure_configure": {
+        "title": "Configurer la planification du départ",
+        "data": {
+          "capacity_source": "Source de la capacité de batterie",
+          "use_calendar": "Utiliser un calendrier",
+          "use_departure_entity": "Utiliser une entité d’heure de départ",
+          "departure_minimum_soc": "Niveau de charge minimal (%)",
+          "departure_reserve_minutes": "Marge avant le départ de la recharge (min)",
+          "use_vehicle_timer": "Utiliser les départs programmés du véhicule"
+        },
+        "description": "Profil : **{vehicle}**.\n\nLa date et l’heure restent saisissables manuellement. Activez uniquement les sources supplémentaires souhaitées ; leurs réglages suivront. Un plan actif peut lever une pause manuelle pour atteindre l’objectif de départ.",
+        "data_description": {
+          "capacity_source": "Utilisez la capacité utile : valeur fixe, capteur en kWh/Wh ou valeur du profil si disponible. Le plan attend si la capacité choisie ou le niveau de charge est indisponible.",
+          "use_calendar": "Ajoute un bouton pour copier le prochain événement correspondant. Chaque appui choisit un trajet ; utilisez le blueprint fourni pour des imports programmés.",
+          "use_departure_entity": "Reprend automatiquement une nouvelle date et heure futures de l’entité choisie. Le choix manuel reste possible ; un autre horodatage futur de cette source peut le remplacer.",
+          "departure_minimum_soc": "En dessous de ce niveau, la voiture se recharge immédiatement à pleine intensité, puis attend le départ planifié de la recharge. 0 désactive cette fonction.",
+          "departure_reserve_minutes": "Le plan démarre d’autant plus tôt que calculé, au cas où la recharge serait plus lente que prévu. La voiture est alors prête jusqu’à d’autant plus tôt. 0 démarre juste à temps.",
+          "use_vehicle_timer": "Ajoute un bouton pour copier un minuteur de départ/climatisation actif de l’intégration du véhicule. Il lit le minuteur signalé ; il n’active pas la climatisation."
+        }
+      },
+      "departure_capacity_fixed": {
+        "title": "Capacité utile de la batterie",
+        "data": {
+          "departure_capacity_kwh": "Capacité utile de la batterie (kWh)"
+        },
+        "data_description": {
+          "departure_capacity_kwh": "Saisissez la capacité utile de la batterie, pas sa capacité nominale."
+        },
+        "description": "Profil : **{vehicle}**.\n\nSaisissez l’énergie réellement utilisable pour rouler. Elle sert à estimer le temps de charge nécessaire ; aucun réglage de la batterie du véhicule n’est modifié."
+      },
+      "departure_capacity_entity": {
+        "title": "Entité de capacité de batterie",
+        "data": {
+          "departure_capacity_entity": "Entité de capacité utile"
+        },
+        "data_description": {
+          "departure_capacity_entity": "Choisissez un capteur de capacité utile en kWh ou Wh."
+        },
+        "description": "Profil : **{vehicle}**.\n\nChoisissez un capteur de capacité utile, pas d’énergie restante ni de pourcentage. L’unité doit être kWh ou Wh. Sans valeur valide, le plan attend la capacité au lieu de la deviner."
+      },
+      "departure_calendar": {
+        "title": "Calendrier des départs",
+        "data": {
+          "departure_calendar_entity": "Calendrier de départ",
+          "departure_calendar_title": "Titre exact de l’événement"
+        },
+        "data_description": {
+          "departure_calendar_entity": "Choisissez un calendrier, puis copiez un événement avec le bouton correspondant.",
+          "departure_calendar_title": "Seuls les événements portant exactement ce titre sont retenus. Les événements sur une journée entière sont ignorés."
+        },
+        "description": "Profil : **{vehicle}**.\n\nChoisissez un calendrier et un titre exact, par exemple « Trajet au travail ». Le début de l’événement devient l’heure de départ. Le bouton recherche sur 14 jours ; les événements sur toute la journée sont ignorés."
+      },
+      "departure_entity": {
+        "title": "Entité de l’heure de départ",
+        "data": {
+          "departure_entity": "Entité d’heure de départ"
+        },
+        "data_description": {
+          "departure_entity": "Choisissez un horodatage avec date et heure ou un input_datetime complet. Une heure seule ne suffit pas."
+        },
+        "description": "Profil : **{vehicle}**.\n\nChoisissez une source avec date et heure. Un nouvel horodatage futur valide est repris automatiquement. Configurez une seule source pour cela ; la saisie manuelle et les boutons calendrier/véhicule restent disponibles."
+      },
+      "departure_vehicle": {
+        "title": "Intégration du véhicule",
+        "data": {
+          "departure_vehicle_provider": "Intégration du véhicule"
+        },
+        "data_description": {
+          "departure_vehicle_provider": "L’intégration qui fournit déjà les données de ce véhicule dans Home Assistant."
+        },
+        "description": "Choisissez une intégration installée avec un adaptateur pris en charge. Les entités HA génériques fonctionnent sans adaptateur. Seules les données locales déjà présentes sont lues."
+      },
+      "departure_vehicle_details": {
+        "title": "Programmation des départs du véhicule",
+        "data": {
+          "departure_vehicle_device": "Véhicule",
+          "departure_vehicle_time_zone": "Fuseau horaire du véhicule (facultatif)",
+          "departure_timer1_days": "Jours du programmateur BMW 1 (facultatif)",
+          "departure_timer2_days": "Jours du programmateur BMW 2 (facultatif)"
+        },
+        "data_description": {
+          "departure_vehicle_time_zone": "Fuseau horaire du véhicule, par exemple Europe/Paris. Sinon, celui de Home Assistant est utilisé. Les heures BMW ne contiennent pas de fuseau horaire.",
+          "departure_timer1_days": "Sélectionnez les jours configurés dans le BMW pour le programmateur de climatisation 1. BavarianData ne fournit pas ces jours. Laissez vide pour ignorer ce programmateur.",
+          "departure_timer2_days": "Sélectionnez les jours configurés dans le BMW pour le programmateur 2. Laissez vide pour l’ignorer.",
+          "departure_vehicle_device": "Le véhicule de cette intégration dont les entités sont lues."
+        },
+        "description": "Profil : **{vehicle}**.\n\nUtilisez le bouton de départ pour copier un programmateur actif du véhicule choisi. Avec un profil, le véhicule est déjà sélectionné. Dans BavarianData, activez les capteurs d’action, d’heure et de minute ; indiquez ici les jours récurrents car l’intégration ne les publie pas."
+      },
+      "costs": {
+        "title": "Source du prix de l’électricité",
+        "description": "Choisissez un prix fixe ou un capteur de prix existant. Désactivé coupe l’estimation des coûts. Les étapes de tarif réseau apparaissent si le pays de Home Assistant est l’Allemagne. Les coûts sont des estimations issues d’un compteur non étalonné et ne conviennent pas à une facturation à des tiers.",
+        "data": {
+          "charging_cost_source": "Source du prix de l’électricité"
+        },
+        "data_description": {
+          "charging_cost_source": "Le prix fixe convient à un contrat constant ; un capteur peut suivre un tarif dynamique comme Tibber. Cette fonction estime les coûts et ne choisit pas les heures les moins chères."
+        }
+      },
+      "cost_fixed": {
+        "title": "Prix d’électricité fixe",
+        "data": {
+          "charging_price": "Prix d’électricité TTC"
+        },
+        "description": "Saisissez le prix par kWh toutes taxes comprises. Les prix négatifs sont acceptés. Sans ajustement réseau, ce doit être le prix final incluant les frais de réseau. Les abonnements et crédits annuels sont exclus. La proposition initiale est de 0,40 par kWh ; utilisez le prix de votre contrat.",
+        "data_description": {
+          "charging_price": "Saisissez le prix par kWh dans la devise de Home Assistant, taxes comprises : 0,40 signifie 40 centièmes par kWh. Utilisez le prix de votre contrat ; l’éventuel ajustement réseau se règle séparément."
+        }
+      },
+      "cost_sensor": {
+        "title": "Capteur de prix d’électricité",
+        "data": {
+          "charging_price_entity": "Capteur de prix d’électricité"
+        },
+        "description": "Sélectionnez un capteur du prix actuel de l’électricité TTC par kWh ou MWh dans la devise de Home Assistant, par exemple EUR/kWh (en euros, ct/kWh et le symbole € sont aussi acceptés). Les prix négatifs sont autorisés. Sans ajustement réseau, le prix doit inclure les frais réseau. Une valeur signalée reste valide 90 minutes ; la même valeur signalée à nouveau renouvelle cette durée. Les prix absents ou expirés laissent l’énergie concernée sans prix. Abonnements et crédits annuels sont exclus.",
+        "data_description": {
+          "charging_price_entity": "Choisissez le prix de l’électricité consommée maintenant, pas une moyenne quotidienne, une liste de prévisions ou le prix de revente. L’unité doit indiquer la devise de Home Assistant par kWh ou MWh."
+        }
+      },
+      "cost_module2": {
+        "title": "Module 2 : tarif réseau réduit",
+        "data": {
+          "regular_network": "Prix réseau normal (tarif standard)",
+          "price_includes_network": "Le prix d’électricité inclut déjà le prix réseau normal"
+        },
+        "data_description": {
+          "price_includes_network": "Activé : retirer le prix réseau normal avant d’ajouter le tarif choisi. Désactivé : la source exclut les frais réseau, donc ajouter le tarif réseau. Choisissez selon votre source pour éviter un double comptage.",
+          "regular_network": "Prix brut normal du réseau selon la grille de l’opérateur, en EUR/kWh. Saisissez le montant avant réduction ; l’intégration applique la réduction du module 2."
+        },
+        "description": "Saisissez le tarif réseau normal TTC. Le module 2 applique 40 % de cette composante, pas du prix total de l’électricité."
+      },
+      "cost_module3_prices": {
+        "title": "Module 3 : prix et plages horaires",
+        "data": {
+          "regular_network": "Prix réseau normal (tarif standard)",
+          "high_network": "Prix réseau haut (HT)",
+          "low_network": "Prix réseau bas (NT)",
+          "price_includes_network": "Le prix d’électricité inclut déjà le prix réseau normal",
+          "tariff_year": "Année du barème",
+          "high_periods": "Périodes tarif haut",
+          "low_periods": "Périodes tarif bas",
+          "active_quarters": "Trimestres à prix réseau variables"
+        },
+        "data_description": {
+          "price_includes_network": "Activé : retirer le prix réseau normal avant d’ajouter le tarif choisi. Désactivé : la source exclut les frais réseau, donc ajouter le tarif réseau. Choisissez selon votre source pour éviter un double comptage.",
+          "high_periods": "Une période HH:MM-HH:MM par ligne, aux quarts d’heure. Le passage de minuit est possible.",
+          "low_periods": "Une période HH:MM-HH:MM par ligne, aux quarts d’heure. Le passage de minuit est possible.",
+          "regular_network": "Prix brut standard du réseau en EUR/kWh. Il s’applique hors des plages hautes/basses et hors des trimestres choisis.",
+          "high_network": "Prix brut du réseau en tarif haut (HT), en EUR/kWh. Saisissez uniquement la part réseau, pas le prix total de l’électricité.",
+          "low_network": "Prix brut du réseau en tarif bas (NT), en EUR/kWh. Utilisez la même année de grille que pour les tarifs standard et haut.",
+          "tariff_year": "Indiquez l’année de la grille tarifaire. Actualisez les valeurs chaque janvier. Seul un tarif de l’année en cours permet d’estimer les coûts.",
+          "active_quarters": "Choisissez les trimestres où ces prix variables s’appliquent. Le tarif standard vaut pour les autres. Q1 = jan–mars, Q2 = avr–juin, Q3 = juil–sept, Q4 = oct–déc."
+        },
+        "description": "Recopiez les trois tarifs réseau TTC, les plages horaires et les trimestres actifs de la grille de votre gestionnaire. Utilisez l’heure locale allemande (Europe/Berlin). Le tarif standard s’applique le reste du temps. Confirmez pour enregistrer."
+      },
+      "losses": {
+        "title": "Pertes de recharge",
+        "menu_options": {
+          "loss_sensor": "Pertes de charge avec un capteur",
+          "loss_vehicle": "Historique de recharge du véhicule",
+          "loss_profile": "Utiliser l’historique de charge de ce profil",
+          "loss_disable": "Désactiver l’estimation des pertes",
+          "vehicle_profile": "Retour au profil",
+          "wizard_next": "Suivant",
+          "wizard_finish": "Enregistrer et terminer"
+        },
+        "description": "Profil : **{vehicle}**.\n\nUtilisé : **{loss_entity}**.\n\nLes pertes de charge indiquent quelle part de l’énergie mesurée par la wallbox est réellement arrivée dans la batterie de cette voiture.\n\nComparez l’énergie mesurée à la borne avec celle ajoutée à la batterie durant la même charge terminée. La dernière perte et la moyenne sont des estimations. Sélectionnez le véhicule avant la charge ; une correspondance absente ou ambiguë reste inconnue.\n\nSi l’historique de charge de cette voiture n’est pas disponible, vérifiez sa source sous Nom et source du véhicule ou choisissez un capteur d’énergie."
+      },
+      "loss_sensor": {
+        "title": "Pertes de charge avec un capteur",
+        "description": "Profil : **{vehicle}**.\n\nSélectionnez un capteur indiquant l’énergie ajoutée à la batterie du véhicule lors de sa dernière charge, en kWh ou Wh. N’utilisez ni l’énergie mesurée à la borne ni un compteur total. Sans horaires de charge, le résultat reste une estimation. Par défaut, confirmez la correspondance avec le bouton « Associer l’énergie de charge du véhicule ».",
+        "data": {
+          "vehicle_last_charge_energy_entity": "Énergie de la batterie, dernière charge",
+          "charge_loss_auto_match": "Associer automatiquement une énergie modifiée"
+        },
+        "data_description": {
+          "charge_loss_auto_match": "Facultatif : associer une valeur modifiée reçue dans les 30 minutes après le débranchement, si cette intégration a observé toute la charge. Un changement de valeur ne prouve pas que les deux mesures concernent la même charge. Laissez désactivé pour confirmer chaque association.",
+          "vehicle_last_charge_energy_entity": "Choisissez l’énergie batterie de la dernière charge terminée, en kWh ou Wh. Le niveau en %, le compteur de la borne et un total cumulé ne conviennent pas."
+        }
+      },
+      "loss_vehicle": {
+        "title": "Historique de recharge du véhicule",
+        "data": {
+          "charge_loss_vehicle_provider": "Intégration du véhicule"
+        },
+        "data_description": {
+          "charge_loss_vehicle_provider": "L’intégration qui fournit déjà les données de ce véhicule dans Home Assistant."
+        },
+        "description": "Profil : **{vehicle}**.\n\nChoisissez une intégration installée avec un adaptateur pris en charge. Les entités HA génériques fonctionnent sans adaptateur. Seules les données locales déjà présentes sont lues."
+      },
+      "loss_vehicle_details": {
+        "title": "Véhicule pour l’historique de recharge",
+        "data": {
+          "charge_loss_vehicle_device": "Véhicule"
+        },
+        "data_description": {
+          "charge_loss_vehicle_device": "Le véhicule de cette intégration dont les entités sont lues."
+        },
+        "description": "Profil : **{vehicle}**.\n\nSélectionnez le véhicule de cette borne. Seul l’historique local existant est lu ; aucune actualisation du véhicule n’est demandée. Les correspondances absentes ou ambiguës restent inconnues."
+      },
+      "options_changed": {
+        "title": "Les paramètres ont changé",
+        "description": "Les réglages ou le véhicule actif ont changé pendant l’ouverture du formulaire. Rien de ce formulaire n’a été enregistré. Continuez pour rouvrir la rubrique avec les réglages actuels."
+      },
+      "cost_network": {
+        "title": "Ajustement du tarif de réseau",
+        "description": "Le prix de l’électricité est déjà sélectionné. Ne choisissez aucun ajustement si ce prix est final ; sinon, sélectionnez votre module tarifaire convenu.",
+        "data": {
+          "charging_network_module": "Ajustement du tarif de réseau"
+        },
+        "data_description": {
+          "charging_network_module": "Ces options apparaissent lorsque le pays de Home Assistant est l’Allemagne. Choisissez le module convenu pour ce raccordement. L’intégration estime les coûts ; elle ne souscrit aucun tarif et ne modifie pas votre contrat."
+        }
+      },
+      "vehicle_profile_add": {
+        "title": "Ajouter un profil",
+        "description": "Donnez au profil un nom identifiable et choisissez BavarianData ou la sélection manuelle d’entités. Le niveau de charge, la limite de charge, la capacité de la batterie, l’historique de charge et les signaux de détection d’une voiture liée sont utilisés immédiatement ; la planification du départ reste désactivée.\n\nLa source du véhicule lie ce profil à la voiture dans une intégration de véhicule, afin d’y lire le niveau et la limite de charge, la capacité, les minuteries de départ, l’historique de charge et les signaux de détection. Choisissez Aucune pour sélectionner manuellement des entités Home Assistant.\n\nSeules les intégrations installées avec un véhicule pris en charge sont proposées. Les entités choisies manuellement restent toujours possibles. Si une intégration enregistrée est temporairement absente, renommer le profil conserve le véhicule et ses réglages.\n\nEnsuite, la configuration vous guide à travers le niveau et la limite de charge, le prochain départ, les pertes de charge et les signaux de détection. Choisissez **Suivant** pour passer une partie. Rien n’est enregistré avant **Enregistrer et terminer** ou la dernière étape.",
+        "data": {
+          "vehicle_profile_name": "Nom du profil",
+          "vehicle_provider": "Intégration du véhicule"
+        },
+        "data_description": {
+          "vehicle_profile_name": "Saisissez un nom de profil unique de 1 à 80 caractères.",
+          "vehicle_provider": "Choisissez BavarianData si cette intégration est déjà installée et fournit ce véhicule dans Home Assistant. Les sources manuelles fonctionnent avec d’autres intégrations ou assistants ; choisissez leurs entités dans chaque fonction facultative."
+        }
+      },
+      "vehicle_profile_edit": {
+        "title": "Modifier un profil",
+        "description": "Renommer conserve les réglages. Changer d’intégration ou de véhicule efface les réglages des fonctions de ce profil afin de ne pas réutiliser les données de l’ancienne voiture ; les données de la nouvelle voiture sont utilisées immédiatement.\n\nLa source du véhicule lie ce profil à la voiture dans une intégration de véhicule, afin d’y lire le niveau et la limite de charge, la capacité, les minuteries de départ, l’historique de charge et les signaux de détection. Choisissez Aucune pour sélectionner manuellement des entités Home Assistant.\n\nSeules les intégrations installées avec un véhicule pris en charge sont proposées. Les entités choisies manuellement restent toujours possibles. Si une intégration enregistrée est temporairement absente, renommer le profil conserve le véhicule et ses réglages.\n\nEnsuite, la configuration vous guide à travers le niveau et la limite de charge, le prochain départ, les pertes de charge et les signaux de détection. Choisissez **Suivant** pour passer une partie. Rien n’est enregistré avant **Enregistrer et terminer** ou la dernière étape.",
+        "data": {
+          "vehicle_profile_name": "Nom du profil",
+          "vehicle_provider": "Intégration du véhicule"
+        },
+        "data_description": {
+          "vehicle_profile_name": "Saisissez un nom de profil unique de 1 à 80 caractères.",
+          "vehicle_provider": "Choisissez BavarianData si cette intégration est déjà installée et fournit ce véhicule dans Home Assistant. Les sources manuelles fonctionnent avec d’autres intégrations ou assistants ; choisissez leurs entités dans chaque fonction facultative."
+        }
+      },
+      "vehicle_profile_select": {
+        "title": "Choisir le véhicule",
+        "data": {
+          "vehicle_profile_id": "Profil de véhicule"
+        },
+        "description": "Choisissez le véhicule branché à cette borne. Le changement ne démarre pas la charge. Chaque véhicule conserve son propre objectif de charge du véhicule et son propre départ prévu ; un véhicule sans départ enregistré démarre sans départ. Chaque profil conserve ses réglages et sa moyenne des pertes.",
+        "data_description": {
+          "vehicle_profile_id": "Sélectionnez le véhicule réellement branché avant le début de la charge, surtout pour comparer les pertes. Ce choix manuel désactive la sélection automatique."
+        }
+      },
+      "vehicle_profile_reset": {
+        "title": "Réinitialiser les données de charge apprises",
+        "description": "Efface le nombre de phases, la puissance et le rendement appris pour ce véhicule. Le profil, la cible et le prochain départ sont conservés. L’apprentissage reprend pendant la charge.",
+        "data": {
+          "vehicle_profile_id": "Profil de véhicule",
+          "confirm": "Effacer les valeurs apprises"
+        }
+      },
+      "vehicle_profile_remove": {
+        "title": "Supprimer un profil",
+        "description": "Supprime le profil choisi et les réglages de ses fonctions. Supprimer le profil actif efface aussi son objectif de charge du véhicule et son départ sans démarrer la charge. La suppression efface aussi la cible, le nombre de phases et les données de charge apprises.",
+        "data": {
+          "vehicle_profile_id": "Profil de véhicule",
+          "confirm": "Supprimer ce profil"
+        },
+        "data_description": {
+          "vehicle_profile_id": "Le profil à supprimer.",
+          "confirm": "Obligatoire : la suppression est définitive."
+        }
+      },
+      "vehicle_profile_device": {
+        "title": "Véhicule",
+        "description": "Choisissez l’appareil correspondant à la voiture dans BavarianData. Niveau de charge, limite, capacité, départs et historique pourront utiliser cette même voiture. Activez chaque fonction séparément.",
+        "data": {
+          "vehicle_device": "Véhicule"
+        },
+        "data_description": {
+          "vehicle_device": "Choisissez le véhicule lui-même, pas la borne. Les données prises en charge proviennent uniquement de cet appareil. Les valeurs absentes ne sont pas remplacées par celles d’un autre véhicule."
+        }
+      },
+      "vehicle_source": {
+        "title": "Configurer le niveau de charge",
+        "description": "Profil : **{vehicle}**.\n\nUtilisez le niveau de charge indiqué par ce profil ou choisissez une entité manuellement. Seuls les réglages de la source choisie apparaîtront ensuite.",
+        "data": {
+          "vehicle_soc_source": "Source du niveau de charge"
+        },
+        "data_description": {
+          "vehicle_soc_source": "La source du profil réutilise l’intégration du véhicule sélectionnée. Le choix manuel permet un autre capteur en pourcentage pour ce profil sans modifier ses autres sources facultatives."
+        }
+      },
+      "vehicle_profile_soc": {
+        "title": "Configurer le niveau de charge",
+        "description": "Profil : **{vehicle}**.\n\nUtilisez le niveau de charge indiqué par ce profil pour l’objectif facultatif en pourcentage. La limite de charge de cette voiture peut aussi servir de maximum. Aucun réglage du véhicule n’est modifié.",
+        "data": {
+          "use_vehicle_limit": "Utiliser aussi la limite de charge du véhicule"
+        },
+        "data_description": {
+          "use_vehicle_limit": "Facultatif et indépendant de la source du niveau de charge. Une limite plus basse réduit l’objectif ; une limite plus haute ne l’augmente pas. Si elle devient indisponible, la dernière valeur valide reste applicable."
+        }
+      },
+      "loss_profile": {
+        "title": "Historique de recharge du véhicule",
+        "description": "Utilise l’historique local de ce profil sans demander d’actualisation du véhicule. Les correspondances absentes ou ambiguës restent inconnues."
+      },
+      "vehicle_detection_source": {
+        "title": "Signaux de détection",
+        "description": "Profil : **{vehicle}**.\n\nUtilisé : prise **{plug_entity}**, position **{location_entity}**.\n\nLes signaux de détection indiquent que cette voiture est branchée et à domicile. La sélection automatique et le Plug & Charge virtuel les utilisent.\n\nUtilisez les entités locales compatibles de l’intégration du véhicule, choisissez des entités Home Assistant existantes ou désactivez la détection pour ce profil. Le branchement du câble et la présence à domicile sont tous deux nécessaires. Aucune requête cloud supplémentaire.",
+        "data": {
+          "vehicle_detection_source": "Source de détection"
+        },
+        "data_description": {
+          "vehicle_detection_source": "D’où viennent les signaux de câble et de présence de ce véhicule, ou aucune détection."
+        }
+      },
+      "vehicle_detection_entities": {
+        "title": "Câble et présence à domicile",
+        "description": "Profil : **{vehicle}**.\n\nChoisissez des signaux distincts pour cette voiture. Pour le câble, utilisez un capteur binaire dont on signifie branché, ou un capteur dont vous choisissez les états « branché » à l’étape suivante. La présence exige un capteur binaire dont on signifie à domicile, ou une personne/un traceur dont home signifie à domicile. Les signaux doivent être signalés à Home Assistant dans les 30 minutes. Cela ne prouve pas la date de mesure de la position.",
+        "data": {
+          "vehicle_connected_entity": "Câble de charge branché",
+          "vehicle_home_entity": "Véhicule à domicile"
+        },
+        "data_description": {
+          "vehicle_connected_entity": "Utilisez le signal « câble branché » de ce véhicule, pas « charge en cours » : il doit rester identifiable en pause ou avec une batterie pleine.",
+          "vehicle_home_entity": "Préférez la localisation du véhicule. La présence d’une personne ne convient que si elle indique de façon fiable que ce véhicule est au domicile. Deux véhicules correspondants ou des signaux incertains empêchent la sélection automatique."
+        }
+      },
+      "vehicle_detection_connected_states": {
+        "title": "États « câble branché »",
+        "description": "Profil : **{vehicle}**.\n\nChoisissez quels états de `{entity}` signifient que le câble de recharge est branché sur ce véhicule. Tout autre état signalé compte comme débranché ; inconnu ou indisponible empêche la sélection automatique.",
+        "data": {
+          "vehicle_connected_states": "États branché"
+        },
+        "data_description": {
+          "vehicle_connected_states": "Choisissez les états que le capteur signale lorsque le câble est branché, ou saisissez-en un exactement comme le capteur l’affiche."
+        }
+      },
+      "vehicle_profile_open": {
+        "title": "Ouvrir un profil",
+        "description": "Choisissez la voiture dont vous voulez modifier les réglages. Ouvrir un profil ne sélectionne pas cette voiture pour la charge.",
+        "data": {
+          "vehicle_profile_id": "Profil du véhicule"
+        },
+        "data_description": {
+          "vehicle_profile_id": "Le véhicule dont les réglages s’ouvrent ensuite."
+        }
+      },
+      "vehicle_profile": {
+        "title": "Profil du véhicule",
+        "description": "Profil : **{vehicle}**.\n\nTout ce qui se trouve ici appartient uniquement à cette voiture et est conservé même lorsqu’une autre voiture est sélectionnée. Chaque élément est facultatif :\n\n- **Nom et source du véhicule :** renommer le profil ou le lier à la voiture dans une intégration de véhicule comme BavarianData, afin que ses données soient lues automatiquement.\n- **Niveau et limite de charge :** permet à Home Assistant de s’arrêter à un objectif de charge du véhicule, par exemple 80 %. Nécessaire pour la planification du départ.\n- **Prochain départ :** démarre la charge à temps pour atteindre l’objectif à l’heure de départ au lieu de charger immédiatement.\n- **Pertes de charge :** indique quelle part de l’énergie de la wallbox est réellement arrivée dans la batterie.\n- **Signaux de détection :** signaux de câble et de présence qui reconnaissent cette voiture. La **Sélection automatique** de l’entité **Véhicule actif** les utilise et, lorsque l’interrupteur **Plug & Charge virtuel** de la wallbox est activé, la voiture reconnue commence à charger dès qu’elle est branchée. Avec un départ planifié, la charge est d’abord en pause puis démarre à temps ; elle démarre immédiatement si le temps serait sinon trop court.",
+        "menu_options": {
+          "vehicle_profile_edit": "Nom et source du véhicule",
+          "vehicle_battery": "Niveau et limite de charge",
+          "departure": "Prochain départ",
+          "losses": "Pertes de charge",
+          "vehicle_detection_signals": "Signaux de détection",
+          "vehicle": "Retour aux véhicules"
+        }
+      },
+      "vehicle_settings": {
+        "title": "Réglages du véhicule",
+        "description": "Il n’y a pas encore de profils de véhicule, ces réglages s’appliquent donc à toutes les voitures. Chaque élément est facultatif :\n\n- **Niveau et limite de charge :** permet à Home Assistant de s’arrêter à un objectif de charge du véhicule, par exemple 80 %. Nécessaire pour la planification du départ.\n- **Prochain départ :** démarre la charge à temps pour atteindre l’objectif à l’heure de départ au lieu de charger immédiatement.\n- **Pertes de charge :** indique quelle part de l’énergie de la wallbox est réellement arrivée dans la batterie.\n\nAjoutez un profil sous Véhicules pour avoir des réglages séparés pour chaque voiture.",
+        "menu_options": {
+          "vehicle_battery": "Niveau et limite de charge",
+          "departure": "Prochain départ",
+          "losses": "Pertes de charge",
+          "vehicle": "Retour aux véhicules"
+        }
+      },
+      "vehicle_battery": {
+        "title": "Niveau et limite de charge",
+        "description": "Profil : **{vehicle}**.\n\nUtilisé : niveau de charge **{soc_entity}**, limite de charge **{limit_entity}**.\n\nLe niveau de charge permet à Home Assistant d’arrêter la charge à un objectif de charge du véhicule, par exemple 80 %, et la planification du départ en a besoin pour calculer la durée de charge. La limite de charge de la voiture peut servir de maximum supplémentaire. Réglez ensuite le pourcentage souhaité sur la page de l’appareil de la wallbox.\n\nPour annuler uniquement l’objectif actuel en pourcentage, réglez Objectif de charge du véhicule sur 0. Ne plus utiliser le niveau de charge retire ici les associations de sources de ce profil, y compris le maximum facultatif, et désactive sa planification du départ ; pour la voiture sélectionnée, l’objectif de charge du véhicule et le trajet sont aussi effacés. Les entités sources de l’intégration du véhicule restent intactes, tout comme son autorisation, l’objectif en kWh et l’état de charge.",
+        "menu_options": {
+          "vehicle_soc": "Configurer le niveau de charge",
+          "vehicle_source": "Configurer le niveau de charge",
+          "vehicle_disable": "Ne plus utiliser le niveau de charge",
+          "vehicle_profile": "Retour au profil",
+          "wizard_next": "Suivant",
+          "wizard_finish": "Enregistrer et terminer"
+        }
+      }
+    },
+    "error": {
+      "vehicle_soc_required": "Configurez une source du niveau de charge du véhicule avant d’ajouter sa limite de charge facultative.",
+      "invalid_vehicle_entity": "Sélectionnez une entité du type pris en charge.",
+      "loss_source_invalid": "Sélectionnez une source de pertes de charge prise en charge et configurez le véhicule ou le capteur correspondant.",
+      "cost_source_invalid": "Sélectionnez une source de coût prise en charge et une entité capteur pour un prix issu d’un capteur.",
+      "cost_price_invalid": "Saisissez un prix TTC fini entre −1000 et 1000 par kWh. Les prix négatifs sont autorisés.",
+      "network_tariff_invalid": "Vérifiez les prix bruts, l’année, deux à quatre trimestres et les périodes hautes/basses. Une période HH:MM-HH:MM par ligne, par quarts d’heure, sans chevauchement et avec une plage standard.",
+      "departure_source_invalid": "Source de planification invalide",
+      "departure_calendar_required": "Choisissez un calendrier",
+      "departure_calendar_title_required": "Saisissez le titre exact",
+      "departure_capacity_invalid": "Saisissez une capacité utile entre 1 et 250 kWh",
+      "departure_weekdays_invalid": "Sélectionnez des jours valides",
+      "departure_timezone_invalid": "Saisissez un fuseau horaire valide, par exemple Europe/Paris",
+      "options_changed": "Cette section a changé pendant la modification. Revenez et rouvrez-la avec les valeurs actuelles ; votre brouillon n’a pas été enregistré.",
+      "vehicle_provider_invalid": "Choisissez une intégration de véhicule prise en charge.",
+      "vehicle_device_invalid": "Choisissez un véhicule de l’intégration sélectionnée.",
+      "capacity_source_invalid": "Choisissez une capacité fixe, une entité de capacité ou le profil de véhicule.",
+      "vehicle_profile_invalid": "Choisissez un profil de véhicule existant et identifiable sans ambiguïté.",
+      "vehicle_profile_limit": "Huit profils de véhicule au maximum peuvent être configurés.",
+      "vehicle_profile_required": "Choisissez d’abord un profil de véhicule.",
+      "vehicle_capability_unavailable": "Le véhicule choisi ne fournit pas les données nécessaires. Activez l’entité correspondante dans son intégration ou choisissez une source manuelle.",
+      "vehicle_profile_name_invalid": "Saisissez un nom de profil unique de 1 à 80 caractères.",
+      "vehicle_profile_confirm_required": "Confirmez cette action.",
+      "vehicle_detection_source_invalid": "Choisissez une source de détection proposée.",
+      "vehicle_detection_entity_invalid": "Choisissez un capteur binaire de câble existant et une entité de présence à domicile compatible.",
+      "vehicle_detection_entities_distinct": "Choisissez des entités différentes pour le câble et la présence à domicile.",
+      "vehicle_connected_states_invalid": "Choisissez entre un et huit états branché, chacun exactement comme le capteur le signale.",
+      "service_settings_invalid": "L’application a refusé ces valeurs.",
+      "service_settings_failed": "L’application n’a pas pu enregistrer le réglage de façon sûre. Vérifiez-le dans l’application sous Réglages de fonctionnement."
+    }
+  },
+  "selector": {
+    "control_mode": {
+      "options": {
+        "master": "Maître Modbus",
+        "read_only": "Lecture seule"
+      }
+    },
+    "frame": {
+      "options": {
+        "8e1": "8E1 - 8 bits de données, parité paire, 1 bit d’arrêt",
+        "8n2": "8N2 - 8 bits de données, sans parité, 2 bits d’arrêt (par défaut)",
+        "8o1": "8O1 - 8 bits de données, parité impaire, 1 bit d’arrêt"
+      }
+    },
+    "search": {
+      "options": {
+        "addresses": "Rechercher toutes les adresses, environ 20 secondes",
+        "full": "Rechercher toutes les adresses, vitesses et trames, plusieurs minutes",
+        "off": "Ne pas rechercher, signaler uniquement l’erreur"
+      }
+    },
+    "recorder_profile": {
+      "options": {
+        "full": "Historique complet",
+        "detail": "Moins de détails",
+        "lean": "Statistiques d’énergie et de puissance uniquement"
+      }
+    },
+    "connection_type": {
+      "options": {
+        "rtu_over_tcp": "RTU over TCP (adaptateur transparent)",
+        "modbus_tcp": "Modbus TCP (passerelle de traduction)"
+      }
+    },
+    "charging_network_module": {
+      "options": {
+        "none": "Aucun ; la source fournit le prix final",
+        "module_2": "Module 2 ; prix réseau réduit",
+        "module_3": "Module 3 ; prix réseau variable dans le temps"
+      }
+    },
+    "charging_tariff_quarter": {
+      "options": {
+        "1": "T1 : janvier–mars",
+        "2": "T2 : avril–juin",
+        "3": "T3 : juillet–septembre",
+        "4": "T4 : octobre–décembre"
+      }
+    },
+    "departure_weekdays": {
+      "options": {
+        "mon": "Lundi",
+        "tue": "Mardi",
+        "wed": "Mercredi",
+        "thu": "Jeudi",
+        "fri": "Vendredi",
+        "sat": "Samedi",
+        "sun": "Dimanche"
+      }
+    },
+    "capacity_source": {
+      "options": {
+        "fixed": "Capacité fixe en kWh",
+        "entity": "Capacité depuis une entité",
+        "profile": "Capacité utile du profil de véhicule"
+      }
+    },
+    "vehicle_provider": {
+      "options": {
+        "bavariandata": "BavarianData",
+        "none": "Sélection manuelle des entités"
+      }
+    },
+    "charging_cost_source": {
+      "options": {
+        "fixed": "Prix d’électricité fixe",
+        "sensor": "Capteur de prix d’électricité",
+        "disabled": "Désactiver l’estimation des coûts"
+      }
+    },
+    "vehicle_soc_source": {
+      "options": {
+        "profile": "Depuis le profil de véhicule actif",
+        "entity": "Choisir une entité manuellement"
+      }
+    },
+    "vehicle_detection_source": {
+      "options": {
+        "disabled": "Détection désactivée pour ce profil",
+        "profile": "Utiliser l’intégration du véhicule",
+        "entities": "Choisir des entités Home Assistant"
+      }
+    }
+  },
+  "services": {
+    "set_charging_current": {
+      "description": "Définit la limite du courant de charge du gestionnaire d’énergie pour une borne. 0 A signifie aucune limite et n’arrête pas la charge ; l’autorisation explicite ci-dessous est donc nécessaire.",
+      "fields": {
+        "allow_unlimited": {
+          "description": "Autorise l’écriture de 0 A, ce qui supprime la limite et fait annoncer à la borne son courant maximal.",
+          "name": "Autoriser l’absence de limite"
+        },
+        "current": {
+          "description": "Limite du courant de charge en ampères. Utilisez 0 A uniquement avec « Autoriser l’absence de limite » ; les valeurs de 0,01 A à 5,99 A sont refusées, car la borne annoncerait 0 A.",
+          "name": "Courant de charge"
+        },
+        "device_id": {
+          "description": "La borne dont la limite du courant de charge est modifiée.",
+          "name": "Borne de recharge"
+        }
+      },
+      "name": "Définir le courant de charge"
+    },
+    "get_recorder_exclusions": {
+      "name": "Suggérer des exclusions Recorder",
+      "description": "Fournit une suggestion YAML utilisant les identifiants réels des entités. Ne modifie pas Recorder et ne supprime aucun historique. Fusionnez cette liste avec votre configuration existante.",
+      "fields": {
+        "device_id": {
+          "name": "Bornes de recharge",
+          "description": "Bornes à inclure dans la suggestion."
+        },
+        "profile": {
+          "name": "Profil d’historique",
+          "description": "Conserver tout l’historique, réduire les détails ou conserver uniquement les statistiques d’énergie et de puissance."
+        }
+      }
+    },
+    "start_guest_charging": {
+      "name": "Démarrer une recharge invité",
+      "description": "Démarre immédiatement pour cette connexion. L’objectif énergétique, l’objectif de coût et l’heure cible enregistrés terminent la recharge ; l’objectif de charge du véhicule ne s’applique pas à un invité.",
+      "fields": {
+        "device_id": {
+          "name": "Borne",
+          "description": "La borne concernée. Peut être omise s’il n’y en a qu’une."
+        }
+      }
+    },
+    "clear_target_time": {
+      "name": "Effacer l’heure cible",
+      "description": "Efface l’heure cible sans modifier les autres objectifs."
+    },
+    "use_calendar_departure": {
+      "name": "Utiliser le prochain événement",
+      "description": "Reprend le prochain événement correspondant du calendrier comme heure cible.",
+      "fields": {
+        "device_id": {
+          "name": "Borne",
+          "description": "La borne concernée. Peut être omise s’il n’y en a qu’une."
+        }
+      }
+    },
+    "use_vehicle_departure": {
+      "name": "Utiliser le départ du véhicule",
+      "description": "Reprend le prochain départ du véhicule comme heure cible.",
+      "fields": {
+        "device_id": {
+          "name": "Borne",
+          "description": "La borne concernée. Peut être omise s’il n’y en a qu’une."
+        }
+      }
+    },
+    "assign_vehicle_charge": {
+      "name": "Associer l’énergie de charge du véhicule",
+      "description": "Attribue l'énergie indiquée par le véhicule à la dernière charge.",
+      "fields": {
+        "device_id": {
+          "name": "Borne",
+          "description": "La borne concernée. Peut être omise s’il n’y en a qu’une."
+        }
+      }
+    }
+  }
+}

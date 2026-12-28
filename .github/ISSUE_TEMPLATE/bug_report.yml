@@ -1,0 +1,210 @@
+name: Bug report
+description: Report a reproducible problem with the integration.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Remove VINs, serial numbers, adapter paths, tokens, addresses, names, locations and calendar details. Check screenshots and timestamps before sharing. Never upload backups or unedited bus traces.
+
+        Thanks for reporting a problem. Please fill in the fields below so the issue can be analyzed without repeated back-and-forth.
+
+        Diagnostics omit adapter addresses and serial paths, and replace the wallbox serial number with a hash. Check attachments before sharing; never paste an access token or identifying installation details.
+
+  - type: dropdown
+    id: affected_area
+    attributes:
+      label: Affected area
+      description: Select every area that is affected.
+      multiple: true
+      options:
+        - Install / update
+        - Setup / settings
+        - Sensor values
+        - Charging current control
+        - Pause / resume / charging release
+        - Phase switching
+        - Heartbeat / error 200
+        - Repairs / diagnostics
+        - Energy dashboard
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+      description: "Example: 0.5.0"
+      placeholder: "0.5.0"
+    validations:
+      required: true
+
+  - type: input
+    id: home_assistant_version
+    attributes:
+      label: Home Assistant version
+      description: "Example: 2026.9.4"
+      placeholder: "2026.9.4"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Installation method
+      options:
+        - Home Assistant Marketplace
+        - HACS
+        - Manual custom_components copy
+        - Development checkout
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: connection_type
+    attributes:
+      label: Wallbox connection
+      description: Choose the connection you set up in Home Assistant or the app.
+      options:
+        - Direct USB
+        - Direct LAN - RTU over TCP
+        - Direct LAN - Modbus TCP gateway
+        - Service/app - USB
+        - Service/app - RTU over TCP
+        - Service/app - Modbus TCP gateway
+    validations:
+      required: true
+
+  - type: input
+    id: service_version
+    attributes:
+      label: Service/app version
+      description: If using the optional service, report its version separately from the integration.
+      placeholder: "0.5.0"
+
+  - type: input
+    id: model
+    attributes:
+      label: Wallbox model and article number
+      description: The article number is on the type plate and in diagnostics.
+      placeholder: "AMTRON 4You 310 11 C2, 1313201205"
+    validations:
+      required: true
+
+  - type: input
+    id: modbus_layout
+    attributes:
+      label: Modbus register layout version
+      description: From diagnostics, or from the Modbus layout version sensor (disabled by default).
+      placeholder: "v01.03"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: control_mode
+    attributes:
+      label: Control mode
+      description: Direct connections use the integration's Control mode; service connections use the app's Read-only setting.
+      options:
+        - Read only
+        - Modbus master
+    validations:
+      required: true
+
+  - type: input
+    id: bus_parameters
+    attributes:
+      label: Bus parameters
+      description: Baud rate, serial frame and wallbox address. For LAN, use the gateway's RS-485 settings and include its make/model and TCP port, without a private hostname or IP.
+      placeholder: "57600, 8N2, device address 50"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: prechecks
+    attributes:
+      label: Pre-checks
+      description: Select any checks you have already made.
+      options:
+        - label: No other system uses the same wallbox connection.
+          required: false
+        - label: My installer confirmed that the wallbox is ready for external control.
+          required: false
+        - label: I restarted Home Assistant after installing or updating the integration.
+          required: false
+        - label: I searched existing issues and the release notes.
+          required: false
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should happen?
+      placeholder: Setting the charging current limit to 10 A should make the wallbox signal 10 A...
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happens instead?
+      placeholder: The signaled current stays at 6 A...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact entity, action or option used, and the state of the wallbox at the time.
+      placeholder: |
+        1. Plug in the car and wait for charging to start.
+        2. Set the charging current limit to 10 A.
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: evse_state
+    attributes:
+      label: EVSE state and CP state when the problem occurs
+      description: Use "not applicable" when the problem is not related to a charging session.
+      placeholder: "evse_state: charging, cp_state: c2"
+    validations:
+      required: false
+
+  - type: input
+    id: error_code
+    attributes:
+      label: Active error code
+      description: The error code sensor, including its raw code attribute. Use "no error" when there is none.
+      placeholder: "energy_manager_unavailable (code 200)"
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Paste only the relevant Home Assistant log excerpt. Modbus debug frames can contain identifying data. Remove raw frames and identifiers before sharing.
+      render: text
+      placeholder: |
+        Logger: custom_components.mennekes_amtron_rtu...
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Review diagnostics before attaching them. They may reveal charging times, occupancy and a stable wallbox hash. Share a redacted excerpt if possible.
+      placeholder: Drag and drop the diagnostics file here, or explain why it is not available.
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Additional context
+      description: Adapter model, cable length and termination, other devices on the bus, a 14a control box, or anything else that helps.

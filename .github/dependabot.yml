@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    # Required by Dependabot; the zero limit prevents routine PRs even from
+    # checks triggered immediately by configuration changes.
+    schedule:
+      interval: "quarterly"
+      time: "05:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: "pip"
+    directory: "/"
+    # Dependabot updates requirements-dev.txt. The minimum-HA validation lock
+    # is curated manually; Home Assistant transitive dependencies come from the
+    # selected Home Assistant matrix version instead of being committed here.
+    # These are ordinary pip requirements, not pip-compile output. Do not add
+    # a paired .in file: it would generate unwanted transitive pins again.
+    exclude-paths:
+      - "requirements-dev-min-ha.txt"
+    # Required by Dependabot even when routine version PRs are disabled.
+    schedule:
+      interval: "quarterly"
+      time: "05:30"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 0

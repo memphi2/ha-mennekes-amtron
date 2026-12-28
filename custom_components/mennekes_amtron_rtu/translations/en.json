@@ -1,0 +1,2018 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This wallbox is already configured.",
+      "reconfigure_successful": "The connection was updated.",
+      "reauth_successful": "Sign-in was updated.",
+      "unique_id_mismatch": "This connection belongs to a different wallbox.",
+      "invalid_service_discovery": "The app reported invalid connection details.",
+      "service_identity_changed": "The discovered wallbox changed. Start setup again.",
+      "service_discovery_updated": "The existing integration now uses the discovered app connection.",
+      "multiple_service_apps": "Multiple Modbus apps were found. Select the matching discovered app under Devices & services.",
+      "connection_settings_changed": "Connection settings changed during authentication. The checked credentials were not saved. Review the current connection before trying again.",
+      "reauth_not_supported": "This connection does not use adapter TCP login. Use Change connection to update its settings."
+    },
+    "error": {
+      "cannot_connect": "Could not open the serial port or the wallbox did not answer. Check the cabling (Modbus A is +, B is -), the port and the bus parameters.",
+      "invalid_response": "The device answered but did not report a Modbus layout version. Check the device address and whether DIP 4 and DIP 5 on bank S1 are on.",
+      "not_found": "No wallbox answered on this port. Check the wiring (Modbus A is +, B is -, GND connected) and that DIP 4 and DIP 5 on bank S1 are on, with the wallbox restarted afterwards.",
+      "cannot_connect_service": "The app cannot be reached over the network. Check that it is running and accepting connections on port 8765.",
+      "service_discovery_requires_serial": "The app has not read a serial number yet. Check its wallbox connection and try again.",
+      "service_auth_failed": "The Modbus service rejected authentication. For a Supervisor app, confirm again to retrieve its current credentials. For a separately hosted service, enter its current access token.",
+      "service_not_ready": "Authentication to the app succeeded, but wallbox data is not available yet. Check the app log and try again.",
+      "service_invalid_response": "The app responds, but its data was not accepted. The Home Assistant log identifies the affected data section. Check the log and download diagnostics before restarting the app.",
+      "invalid_network_config": "Enter a host name or IP address without a URL scheme, a TCP port from 1 to 65535 and the matching connection protocol.",
+      "cannot_connect_network": "Could not reach the LAN adapter or the wallbox did not answer. Check the host, port, protocol and the serial settings configured on the adapter.",
+      "invalid_network_response": "The adapter answered but no valid Modbus layout was reported. Check the wallbox address, adapter protocol and satellite configuration.",
+      "service_discovery_unavailable": "The current credentials of this app could not be retrieved. Check the app and Supervisor, start or restart the app if needed, then confirm again.",
+      "service_version_mismatch": "The Modbus service does not meet this integration’s API or minimum-version requirements. Use a compatible service version as described in the integration’s release notes. If both components need updating, update the app or standalone service first.",
+      "invalid_tcp_auth_password": "Enter the existing adapter web password: 1–9 printable ASCII characters, without spaces.",
+      "invalid_gateway_config": "Check the supported baud rate, frame and existing web password. TCP login requires a valid password.",
+      "gateway_unsupported": "This adapter model, firmware or operating mode cannot be configured automatically. Configure the adapter manually and turn off “Set up LAN adapter”.",
+      "gateway_unreachable": "The adapter settings could not be read. Check the address and local network access, or use manual configuration.",
+      "gateway_changed": "The adapter settings changed since this preview. Start the connection setup again to read the current settings.",
+      "gateway_apply_failed": "The adapter settings could not be applied and verified. Check the existing web password and adapter connection.",
+      "gateway_rollback_failed": "The previous adapter settings could not be confirmed after a failed change. The old integration connection remains stopped. Check the adapter settings manually before reconnecting.",
+      "gateway_authentication_failed": "The adapter rejected its existing web password. Check the password used for its web interface."
+    },
+    "progress": {
+      "searching": "Searching the bus for a wallbox: up to {candidates} combinations, about {minutes} minutes plus connection checks. No registers are written. During reconfiguration, the existing connection and heartbeat are paused; the wallbox's configured fallback applies."
+    },
+    "step": {
+      "reconfigure": {
+        "title": "Change connection",
+        "menu_options": {
+          "server": "Connect to the Modbus service",
+          "serial_reconfigure": "Change serial connection",
+          "network_reconfigure": "Change LAN adapter connection"
+        },
+        "description": "Choose the new connection for this wallbox. For a connection managed by the Modbus app, change its USB or LAN settings in the app instead. Keep only one Modbus connection to the wallbox active."
+      },
+      "search_result": {
+        "description": "A wallbox answered after {attempts} attempts:\n\n- Device address: **{device_id}**\n- Bus: **{baudrate} baud, {frame}**\n- Modbus layout: **{layout}**\n- Serial number: **{serial_number}**\n\nSubmit to set the wallbox up with these values.",
+        "title": "Wallbox found"
+      },
+      "user": {
+        "title": "Connect to your wallbox",
+        "menu_options": {
+          "server": "Modbus service (survives HA restarts)",
+          "serial": "Direct serial connection",
+          "network": "Direct LAN adapter connection"
+        },
+        "description": "Choose how Home Assistant reaches the wallbox. The optional Modbus app is recommended: it keeps the heartbeat running during a Home Assistant restart. A running Supervisor app is discovered automatically. Direct USB or LAN connections do not require the app."
+      },
+      "serial": {
+        "data": {
+          "baudrate": "Serial speed (baud rate)",
+          "device_id": "Modbus device address",
+          "frame": "Serial data format",
+          "port": "Serial port",
+          "search": "If these values do not work"
+        },
+        "data_description": {
+          "baudrate": "Must match the wallbox setting. The factory default is 57600 baud.",
+          "device_id": "Factory default is 50. Addresses from 10 to 50 can be set with the MENNEKES configuration tool.",
+          "frame": "Data bits, parity and stop bits must match the wallbox. The factory default is 8N2.",
+          "port": "Path of the USB RS-485 adapter. Prefer a /dev/serial/by-id path: /dev/ttyUSB0 can change between reboots.",
+          "search": "The device address and the bus parameters can be changed with the MENNEKES configuration tool, so an inherited installation often uses something else. Searching sends read requests. Only use it on a bus without another Modbus master."
+        },
+        "description": "The wallbox has to be configured as a Modbus satellite: DIP switches 4 and 5 on bank S1 on, then restart the wallbox. This integration is validated against register layout {validated_layout}.",
+        "title": "Mennekes Amtron RTU"
+      },
+      "serial_reconfigure": {
+        "data": {
+          "baudrate": "Serial speed (baud rate)",
+          "device_id": "Modbus device address",
+          "frame": "Serial data format",
+          "port": "Serial port",
+          "search": "If these values do not work"
+        },
+        "data_description": {
+          "baudrate": "Must match the wallbox setting. The factory default is 57600 baud.",
+          "device_id": "Factory default is 50. Addresses from 10 to 50 can be set with the MENNEKES configuration tool.",
+          "frame": "Data bits, parity and stop bits must match the wallbox. The factory default is 8N2.",
+          "port": "Path of the USB RS-485 adapter. Prefer a /dev/serial/by-id path: /dev/ttyUSB0 can change between reboots.",
+          "search": "The device address and the bus parameters can be changed with the MENNEKES configuration tool, so an inherited installation often uses something else. Searching sends read requests. Only use it on a bus without another Modbus master."
+        },
+        "description": "The wallbox has to be configured as a Modbus satellite: DIP switches 4 and 5 on bank S1 on, then restart the wallbox. This integration is validated against register layout {validated_layout}.",
+        "title": "Mennekes Amtron RTU"
+      },
+      "server": {
+        "title": "Connect to the Modbus service",
+        "description": "Supervisor apps connect automatically without entering a URL or token. This form is for a separately hosted service.",
+        "data": {
+          "server_url": "Service URL",
+          "server_token": "Access token"
+        },
+        "data_description": {
+          "server_url": "HTTP address of the independent Modbus service, normally on port 8765. Do not enter the Modbus LAN adapter address here.",
+          "server_token": "Use the access token configured in the separately hosted service. The Supervisor app supplies its token automatically; you do not need this form for that app."
+        }
+      },
+      "hassio_confirm": {
+        "title": "Connect the Modbus app",
+        "description": "The Modbus app was discovered automatically. Its address and access token are supplied for you. Confirm the connection. An existing entry for this wallbox keeps its device and entity IDs. A disabled entry remains disabled until you enable it again."
+      },
+      "network": {
+        "title": "Connect through a LAN adapter",
+        "description": "Connect a supported RTU wallbox through an Ethernet-to-RS-485 adapter. Select transparent RTU over TCP or a gateway that translates Modbus TCP to RTU. Configure baud rate and frame on the adapter. Use a trusted private network and exclusive access to the bus. Validated register layout: {validated_layout}.",
+        "data": {
+          "connection_type": "Connection protocol",
+          "host": "Adapter IP address or host name",
+          "tcp_port": "Adapter TCP port",
+          "device_id": "Modbus device address",
+          "tcp_authentication": "Connect using TCP login",
+          "configure_gateway": "Set up LAN adapter"
+        },
+        "data_description": {
+          "connection_type": "Match the adapter mode: transparent RTU over TCP or translating Modbus TCP to RTU.",
+          "host": "Host name or IP address of the LAN adapter, without http:// or any URL path.",
+          "tcp_port": "TCP port configured on the adapter; default 502. This is not the independent service HTTP port 8765.",
+          "device_id": "Wallbox address behind the adapter; factory default 50, supported range 10–50.",
+          "tcp_authentication": "Use the login already enabled on the adapter. This switch alone does not enable it on the adapter; select “Set up LAN adapter” to change that setting. Login does not encrypt the traffic. Firmware 1.523 allows bypassing it; use a protected local network.",
+          "configure_gateway": "Detect a compatible adapter, then choose and apply its TCP login, serial speed, data format, connection protocol and TCP port. The next page lets you review the settings before saving."
+        }
+      },
+      "network_reconfigure": {
+        "title": "Connect through a LAN adapter",
+        "description": "Connect a supported RTU wallbox through an Ethernet-to-RS-485 adapter. Select transparent RTU over TCP or a gateway that translates Modbus TCP to RTU. Configure baud rate and frame on the adapter. Use a trusted private network and exclusive access to the bus. Validated register layout: {validated_layout}.",
+        "data": {
+          "connection_type": "Connection protocol",
+          "host": "Adapter IP address or host name",
+          "tcp_port": "Adapter TCP port",
+          "device_id": "Modbus device address",
+          "tcp_authentication": "Connect using TCP login",
+          "configure_gateway": "Set up LAN adapter"
+        },
+        "data_description": {
+          "connection_type": "Match the adapter mode: transparent RTU over TCP or translating Modbus TCP to RTU.",
+          "host": "Host name or IP address of the LAN adapter, without http:// or any URL path.",
+          "tcp_port": "TCP port configured on the adapter; default 502. This is not the independent service HTTP port 8765.",
+          "device_id": "Wallbox address behind the adapter; factory default 50, supported range 10–50.",
+          "tcp_authentication": "Use the login already enabled on the adapter. This switch alone does not enable it on the adapter; select “Set up LAN adapter” to change that setting. Login does not encrypt the traffic. Firmware 1.523 allows bypassing it; use a protected local network.",
+          "configure_gateway": "Detect a compatible adapter, then choose and apply its TCP login, serial speed, data format, connection protocol and TCP port. The next page lets you review the settings before saving."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Renew service access",
+        "description": "Enter the current access token for your separately hosted Modbus service. The service URL and existing wallbox entry are kept.",
+        "data": {
+          "server_token": "Access token"
+        },
+        "data_description": {
+          "server_token": "The access token the Modbus service accepts now."
+        }
+      },
+      "reauth_app": {
+        "title": "Renew app access",
+        "description": "Confirm to retrieve the current credentials of this Modbus app from Supervisor. The app must be running. You do not need to enter a token."
+      },
+      "network_auth": {
+        "title": "Log in to the LAN adapter",
+        "description": "Enter the existing web password of your compatible adapter. This checks the connection without changing the adapter’s settings or password. Use 1–9 printable ASCII characters without spaces. Login does not encrypt the traffic. Firmware 1.523 allows bypassing it; use a protected local network.",
+        "data": {
+          "tcp_auth_password": "Existing adapter web password"
+        },
+        "data_description": {
+          "tcp_auth_password": "The password you use to open the adapter’s own web interface, not a Home Assistant or app access token. TCP login accepts 1–9 printable ASCII characters without spaces."
+        }
+      },
+      "network_adapter": {
+        "title": "Set up LAN adapter",
+        "description": "Recognized: **{model}**, firmware **{firmware}**. Current serial settings: **{baudrate} baud, {frame}**, TCP port **{tcp_port}**.\n\nSubmitting applies the connection protocol and TCP port chosen on the previous page together with the settings below. It then checks the wallbox identity. If validation fails, the previous adapter settings are restored where reachable. Your existing web password is not changed. This also selects passive TCP-server operation and disables the adapter’s own Modbus polling/cache, flow control, connection preambles, replay of buffered serial data, automatic parameter uploads and data-triggered restarts.",
+        "data": {
+          "baudrate": "Serial speed (baud rate)",
+          "frame": "Serial data format",
+          "tcp_authentication": "Enable TCP login on the adapter",
+          "tcp_auth_password": "Existing adapter web password"
+        },
+        "data_description": {
+          "tcp_authentication": "Saving enables or disables login on the adapter and configures this integration to match. Login uses the existing adapter web password; it does not create or change that password. Login does not encrypt the traffic. Firmware 1.523 allows bypassing it; use a protected local network.",
+          "tcp_auth_password": "Enter the current adapter web password, if set. TCP login requires a password with 1–9 printable ASCII characters without spaces. The password is saved only when TCP login is enabled.",
+          "baudrate": "Must match the wallbox setting. The factory default is 57600 baud.",
+          "frame": "Data bits, parity and stop bits must match the wallbox. The factory default is 8N2."
+        }
+      },
+      "network_reauth": {
+        "title": "Log in to the LAN adapter",
+        "description": "Enter the existing web password of your compatible adapter. This checks the connection without changing the adapter’s settings or password. Use 1–9 printable ASCII characters without spaces. Login does not encrypt the traffic. Firmware 1.523 allows bypassing it; use a protected local network.",
+        "data": {
+          "tcp_auth_password": "Existing adapter web password"
+        },
+        "data_description": {
+          "tcp_auth_password": "The password you use to open the adapter’s own web interface, not a Home Assistant or app access token. TCP login accepts 1–9 printable ASCII characters without spaces."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "charging": {
+        "name": "Charging"
+      },
+      "error": {
+        "name": "Error",
+        "state_attributes": {
+          "heartbeat_lost": {
+            "name": "Energy manager fallback active"
+          },
+          "code": {
+            "name": "Error code"
+          },
+          "category": {
+            "name": "Category",
+            "state": {
+              "connected_phases_mismatch": "Connected phases do not match",
+              "energy_manager_unavailable": "Energy manager unavailable",
+              "ev_overcurrent": "Vehicle overcurrent",
+              "no_error": "No error",
+              "other": "Other error",
+              "voltage_out_of_range": "Voltage out of range"
+            }
+          },
+          "fallback": {
+            "name": "Fallback behaviour",
+            "state": {
+              "disabled": "Off, charging continues",
+              "fallback_current": "Fallback current",
+              "pause_on_timeout": "Pause on heartbeat timeout"
+            }
+          },
+          "fallback_current": {
+            "name": "Fallback current"
+          }
+        }
+      },
+      "vehicle_connected": {
+        "name": "Vehicle connected"
+      },
+      "guest_charging": {
+        "name": "Guest charging"
+      }
+    },
+    "button": {
+      "recover_from_error": {
+        "name": "Recover from error"
+      },
+      "restart": {
+        "name": "Restart"
+      },
+      "cancel_pending_change": {
+        "name": "Cancel pending change"
+      },
+      "clear_targets": {
+        "name": "Clear targets"
+      },
+      "guest_start": {
+        "name": "Start guest charging"
+      }
+    },
+    "number": {
+      "charging_current_limit": {
+        "name": "Charging current limit"
+      },
+      "energy_goal": {
+        "name": "Energy target"
+      },
+      "cost_goal": {
+        "name": "Cost target"
+      },
+      "soc_goal": {
+        "name": "Vehicle charge target"
+      }
+    },
+    "select": {
+      "requested_phases": {
+        "name": "Requested phases",
+        "state": {
+          "all_available": "All available phases",
+          "single_phase": "Single phase only"
+        },
+        "state_attributes": {
+          "switched": {
+            "name": "Phases the wallbox will use",
+            "state": {
+              "all_available": "All available phases",
+              "single_phase": "Single phase only"
+            }
+          }
+        }
+      },
+      "solar_charging_mode": {
+        "name": "Solar display mode",
+        "state": {
+          "fast": "Fast charging",
+          "not_active": "Not active",
+          "sunshine": "Sunshine",
+          "sunshine_plus": "Sunshine+"
+        }
+      },
+      "active_vehicle": {
+        "name": "Active vehicle",
+        "state": {
+          "none": "No vehicle selected",
+          "automatic": "Automatic selection"
+        },
+        "state_attributes": {
+          "active_vehicle": {
+            "name": "Selected profile"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "authorization_status": {
+        "name": "Authorization",
+        "state": {
+          "authorized": "Authorized",
+          "not_authorized": "Not authorized",
+          "not_used": "Not used"
+        },
+        "state_attributes": {
+          "enabled": {
+            "name": "Authorization required"
+          }
+        }
+      },
+      "cable_lock_status": {
+        "name": "Cable lock",
+        "state": {
+          "fixed_cable": "Fixed cable",
+          "locked": "Locked",
+          "undetermined": "Undetermined",
+          "unlocked": "Unlocked"
+        },
+        "state_attributes": {
+          "permanent": {
+            "name": "Permanent locking"
+          }
+        }
+      },
+      "detected_ev_phases": {
+        "name": "Detected vehicle phases",
+        "state": {
+          "not_initialized": "Not initialized",
+          "one_phase": "1 phase",
+          "three_phases": "3 phases",
+          "two_phases": "2 phases"
+        }
+      },
+      "energy_total": {
+        "name": "Total energy"
+      },
+      "power_total": {
+        "name": "Total power",
+        "state_attributes": {
+          "current_l1": {
+            "name": "Current L1"
+          },
+          "current_l2": {
+            "name": "Current L2"
+          },
+          "current_l3": {
+            "name": "Current L3"
+          },
+          "voltage_l1": {
+            "name": "Voltage L1"
+          },
+          "voltage_l2": {
+            "name": "Voltage L2"
+          },
+          "voltage_l3": {
+            "name": "Voltage L3"
+          },
+          "power_l1": {
+            "name": "Power L1"
+          },
+          "power_l2": {
+            "name": "Power L2"
+          },
+          "power_l3": {
+            "name": "Power L3"
+          }
+        }
+      },
+      "session_energy": {
+        "name": "Session energy",
+        "state_attributes": {
+          "duration_minutes": {
+            "name": "Duration (minutes)"
+          },
+          "maximum_current": {
+            "name": "Maximum current of the session"
+          },
+          "sessions": {
+            "name": "Charging sessions in total"
+          }
+        }
+      },
+      "signaled_current": {
+        "name": "Signaled current"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "wallbox_settings": {
+        "name": "Wallbox settings",
+        "state_attributes": {
+          "max_current_house": {
+            "name": "Maximum current of the house connection"
+          },
+          "max_evse_current": {
+            "name": "Maximum current of the wallbox"
+          },
+          "phase_rotation": {
+            "name": "Phase rotation",
+            "state": {
+              "l1_l2_l3": "L1-L2-L3",
+              "l2_l3_l1": "L2-L3-L1",
+              "l3_l1_l2": "L3-L1-L2"
+            }
+          },
+          "grid_phases_connected": {
+            "name": "Connected grid phases",
+            "state": {
+              "l1": "L1 only",
+              "l1_l2_l3": "L1, L2 and L3"
+            }
+          },
+          "phase_options": {
+            "name": "Phase options",
+            "state": {
+              "one_or_three_phases": "One or three phases",
+              "one_phase_only": "One phase only",
+              "three_phases_only": "Three phases only"
+            }
+          },
+          "phase_switching_mode": {
+            "name": "Phase switching",
+            "state": {
+              "solar_dynamic": "Solar: dynamic",
+              "solar_one_phase": "Solar: one phase",
+              "solar_three_phases": "Solar: three phases"
+            }
+          },
+          "phase_switching_pause_seconds": {
+            "name": "Pause for phase switching (seconds)"
+          },
+          "grid_imbalance_monitoring": {
+            "name": "Load imbalance monitoring"
+          },
+          "grid_imbalance_threshold": {
+            "name": "Load imbalance limit"
+          },
+          "solar_min_current": {
+            "name": "Minimum current for solar charging"
+          }
+        }
+      },
+      "charging_status": {
+        "name": "Charging status",
+        "state": {
+          "initializing": "Initializing",
+          "wallbox_error": "Wallbox error",
+          "service_mode": "Service mode",
+          "no_vehicle": "No vehicle connected",
+          "charging": "Charging",
+          "locked": "Wallbox locked",
+          "release_disabled": "Charging release disabled",
+          "paused": "Charging paused",
+          "authorization_required": "Authorization required",
+          "preparing": "Preparing to charge",
+          "waiting_for_vehicle": "Waiting for vehicle",
+          "checking_status": "Checking status",
+          "phase_switching": "Switching phases",
+          "state_uncertain": "State is ambiguous",
+          "data_missing": "Waiting for readings"
+        },
+        "state_attributes": {
+          "downgraded_to": {
+            "name": "Downgrade active"
+          },
+          "evse_state": {
+            "name": "Wallbox state",
+            "state": {
+              "charging": "Charging",
+              "error": "Error",
+              "ev_connected": "Vehicle connected",
+              "idle": "Ready, no vehicle",
+              "not_initialized": "Not initialized",
+              "preconditions_valid": "Preconditions met",
+              "ready_to_charge": "Ready to charge",
+              "service_mode": "Service mode"
+            }
+          },
+          "cp_state": {
+            "name": "Vehicle signal (CP)",
+            "state": {
+              "a1": "A1: no vehicle",
+              "a2": "A2: no vehicle, current offered",
+              "b1": "B1: vehicle connected",
+              "b2": "B2: vehicle connected, current offered",
+              "c1": "C1: vehicle ready to charge",
+              "c2": "C2: charging",
+              "d1": "D1: vehicle ready, needs ventilation",
+              "d2": "D2: charging with ventilation",
+              "e": "E: error",
+              "f": "F: error",
+              "init": "Initializing"
+            }
+          }
+        }
+      },
+      "connection_quality": {
+        "name": "Connection quality",
+        "state": {
+          "good": "Good",
+          "degraded": "Communication errors detected"
+        },
+        "state_attributes": {
+          "heartbeat": {
+            "name": "Heartbeat",
+            "state": {
+              "ok": "OK",
+              "problem": "Problem"
+            }
+          }
+        }
+      },
+      "target_progress": {
+        "name": "Target progress",
+        "state_attributes": {
+          "target": {
+            "name": "Target",
+            "state": {
+              "energy": "Energy",
+              "cost": "Cost"
+            }
+          },
+          "target_value": {
+            "name": "Target value"
+          }
+        }
+      },
+      "last_charging_loss": {
+        "name": "Estimated charging loss, last charge",
+        "state_attributes": {
+          "association": {
+            "name": "Assignment of last charge",
+            "state": {
+              "history": "Matching charging history",
+              "changed_value": "Changed sensor value",
+              "manual": "Manual assignment"
+            }
+          },
+          "sample_count": {
+            "name": "Charges included"
+          },
+          "status": {
+            "name": "Last charge",
+            "state": {
+              "disabled": "Off",
+              "waiting_for_session": "No charge yet",
+              "waiting_for_vehicle": "Waiting for the car's record",
+              "invalid": "Car value unusable",
+              "matched": "Measured",
+              "too_small": "Charged too little to measure",
+              "no_capacity": "Usable capacity unknown",
+              "above_wallbox": "More in the battery than delivered"
+            }
+          }
+        }
+      },
+      "average_charging_loss": {
+        "name": "Average estimated charging loss",
+        "state_attributes": {
+          "sample_count": {
+            "name": "Charges included"
+          }
+        }
+      },
+      "current_estimated_charging_cost": {
+        "name": "Estimated charging cost, current charge",
+        "state_attributes": {
+          "complete": {
+            "name": "All energy priced"
+          }
+        }
+      },
+      "last_estimated_charging_cost": {
+        "name": "Estimated charging cost, last charge",
+        "state_attributes": {
+          "complete": {
+            "name": "All energy priced"
+          },
+          "energy_kwh": {
+            "name": "Charging energy"
+          },
+          "unpriced_kwh": {
+            "name": "Energy without a price"
+          }
+        }
+      },
+      "operation_waiting": {
+        "name": "Charging wait reason",
+        "state": {
+          "none": "Nothing is holding the charge",
+          "wallbox_unavailable": "Wallbox unavailable",
+          "no_vehicle": "No vehicle connected",
+          "release_off": "Charging release switched off",
+          "plug_charge_waiting": "Virtual Plug & Charge has not released the car",
+          "meter_unavailable": "Waiting for the energy meter",
+          "vehicle_unconfirmed": "Car not confirmed",
+          "until_planned_start": "Paused until the planned start",
+          "estimated_target_reached": "Charged to the estimated target",
+          "waiting_for_device": "Waiting for wallbox",
+          "waiting_for_soc": "Waiting for vehicle charge level",
+          "waiting_for_capacity": "Waiting for battery capacity",
+          "waiting_for_target": "Waiting for vehicle charge target",
+          "read_only": "Read only",
+          "command_pending": "Change queued",
+          "target_reached": "Target reached",
+          "paused": "Charging paused"
+        },
+        "state_attributes": {
+          "controller": {
+            "name": "Charging control",
+            "state": {
+              "unavailable": "Wallbox unavailable",
+              "departure_plan": "Departure planning",
+              "direct": "Direct control",
+              "guest": "Guest charging"
+            }
+          },
+          "next_event": {
+            "name": "Next charging step",
+            "state": {
+              "none": "Nothing scheduled",
+              "queued_command": "Queued change runs",
+              "plan_start": "Planned charge starts",
+              "target_reached": "Target expected",
+              "departure": "Target time"
+            }
+          },
+          "next_at": {
+            "name": "Time"
+          },
+          "vehicle": {
+            "name": "Vehicle",
+            "state": {
+              "unknown": "Unknown",
+              "none": "Not connected",
+              "connected": "Connected",
+              "confirmed": "Confirmed"
+            }
+          },
+          "target": {
+            "name": "Target",
+            "state": {
+              "level": "Charge level",
+              "energy": "Energy"
+            }
+          },
+          "target_value": {
+            "name": "Target value"
+          },
+          "target_deadline": {
+            "name": "Target time"
+          },
+          "pending": {
+            "name": "Pending change",
+            "state": {
+              "none": "No pending change",
+              "pause": "Pause charging",
+              "resume": "Resume charging",
+              "set_current": "Set charging current",
+              "single_phase": "Use one phase",
+              "all_phases": "Use all available phases",
+              "enable_charging": "Enable charging release",
+              "disable_charging": "Disable charging release",
+              "unlock": "Unlock wallbox",
+              "lock": "Lock wallbox"
+            }
+          },
+          "pending_at": {
+            "name": "Pending change runs at"
+          },
+          "energy_target": {
+            "name": "Energy target status",
+            "state": {
+              "disabled": "Disabled",
+              "active": "Active",
+              "reached": "Energy target reached",
+              "meter_unavailable": "Energy meter unavailable",
+              "meter_reset": "Energy meter reading decreased"
+            }
+          },
+          "cost_target": {
+            "name": "Cost target status",
+            "state": {
+              "disabled": "Disabled",
+              "active": "Active",
+              "reached": "Cost target reached",
+              "meter_unavailable": "Energy meter unavailable",
+              "meter_reset": "Energy meter reading decreased",
+              "price_unknown": "Price unknown"
+            }
+          },
+          "vehicle_target": {
+            "name": "Vehicle charge target status",
+            "state": {
+              "disabled": "Disabled",
+              "active": "Active",
+              "reached": "Target reached"
+            }
+          },
+          "departure_plan": {
+            "name": "Departure plan status",
+            "state": {
+              "disabled": "Disabled",
+              "waiting_for_target": "Waiting for vehicle charge target",
+              "waiting_for_capacity": "Waiting for battery capacity",
+              "waiting_for_soc": "Waiting for vehicle charge level",
+              "waiting_for_device": "Waiting for wallbox",
+              "vehicle_unconfirmed": "Car not confirmed",
+              "read_only": "Read only",
+              "guest_mode": "Guest charging has priority",
+              "queued": "Change queued",
+              "paused_until_start": "Paused until start",
+              "minimum_level": "Charging to the minimum level",
+              "charging": "Charging at full current",
+              "finishing": "Finishing at minimum current",
+              "unreachable": "Target may be unreachable",
+              "late": "Target time passed",
+              "estimated_reached": "Charged to the estimated target",
+              "reached": "Target reached",
+              "write_pending": "Write pending",
+              "error": "Error"
+            }
+          },
+          "plug_charge": {
+            "name": "Virtual Plug & Charge status",
+            "state": {
+              "waiting_vehicle": "Waiting for a vehicle",
+              "waiting_detection": "Waiting for fresh vehicle data",
+              "vehicle_not_selected": "Recognized vehicle not selected",
+              "waiting_release": "Waiting for charging release",
+              "authorized": "Vehicle authorized",
+              "manual_release": "Released by hand",
+              "blocked": "Charging blocked",
+              "disabled": "Disabled"
+            }
+          },
+          "plug_charge_blocked": {
+            "name": "Blocking reason",
+            "state": {
+              "connection_lost": "Connection lost",
+              "gate_inactive": "Release gate not active",
+              "read_only": "Read-only mode",
+              "departure_plan": "Departure plan is preparing the current",
+              "pause_requested": "Charging paused",
+              "release_off": "Charging release switched off",
+              "energy_goal_stop": "Energy target reached",
+              "wallbox_locked": "Wallbox locked",
+              "error_code": "Wallbox error",
+              "authorization_required": "Wallbox authorization enabled",
+              "register_unavailable": "Register value unavailable"
+            }
+          },
+          "planned_start": {
+            "name": "Planned start"
+          },
+          "estimated_finish": {
+            "name": "Estimated finish"
+          },
+          "estimated_level_at_departure": {
+            "name": "Estimated charge level at departure"
+          }
+        }
+      },
+      "plug_charge_decision": {
+        "name": "Plug & Charge decision",
+        "state": {
+          "disabled": "Disabled",
+          "waiting_vehicle": "Waiting for a vehicle",
+          "manual_release": "Released by hand",
+          "authorized": "Vehicle authorized",
+          "vehicle_not_selected": "Recognized vehicle not selected",
+          "connection_lost": "Connection lost",
+          "gate_inactive": "Release gate not active",
+          "read_only": "Read-only mode",
+          "departure_plan": "Departure plan is preparing the current",
+          "pause_requested": "Charging paused",
+          "release_off": "Charging release switched off",
+          "energy_goal_stop": "Charging target or stop limit is active",
+          "wallbox_locked": "Wallbox locked",
+          "error_code": "Wallbox error",
+          "authorization_required": "Wallbox authorization enabled",
+          "register_unavailable": "Register value unavailable",
+          "detection_not_configured": "No profile has vehicle detection configured",
+          "multiple_vehicles_match": "Multiple vehicles match this plug-in",
+          "vehicle_evidence_unknown": "Vehicle cable or location data are missing or stale",
+          "no_vehicle_matches": "No configured vehicle matches this plug-in",
+          "vehicle_unplugged": "Vehicle still reports its cable unplugged",
+          "vehicle_away": "Vehicle reports it is away from home",
+          "cable_unknown_or_stale": "Wallbox cable connected. Waiting for confirmation from the vehicle",
+          "location_unknown_or_stale": "Waiting for a fresh vehicle location",
+          "vehicle_binding_pending": "Waiting for the selected vehicle profile to be ready",
+          "plug_report_not_current": "Waiting for a cable report for this plug-in",
+          "session_time_unknown": "Wallbox plug-in time is unknown",
+          "settling": "Vehicle detected, confirming it before release",
+          "command_failed": "Release command failed, waiting to retry",
+          "write_rate_limited": "Waiting for the write interval before retrying",
+          "control_state_unknown": "The current wallbox state could not be confirmed. No charging release, unlock or phase-change command was sent. Check the connection and try again.",
+          "plug_charge_blocked": "Automatic charging is currently blocked. Check vehicle permission, manual pause and charging targets.",
+          "plug_charge_session_changed": "The vehicle connection or permission settings changed. Charging permission was not applied; wait for the current session to be recognized again.",
+          "plug_charge_authorization_expired": "The vehicle authorization has expired or is no longer valid. Wait for fresh matching vehicle data before trying again.",
+          "time_limit_reached": "The selected time has passed. Change or clear it before resuming.",
+          "energy_goal_stop_active": "Charging target or stop limit is active",
+          "read_only_mode": "Read-only mode"
+        }
+      }
+    },
+    "switch": {
+      "charging_paused": {
+        "name": "Charging paused"
+      },
+      "charging_release": {
+        "name": "Charging release"
+      },
+      "lock_evse": {
+        "name": "Wallbox locked"
+      },
+      "virtual_plug_charge": {
+        "name": "Virtual Plug & Charge"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activity",
+        "state_attributes": {
+          "event_type": {
+            "name": "Kind",
+            "state": {
+              "paused": "Charging paused",
+              "resumed": "Charging resumed",
+              "current_set": "Charging current set",
+              "single_phase_set": "One phase selected",
+              "all_phases_set": "All available phases selected",
+              "release_enabled": "Charging release enabled",
+              "release_disabled": "Charging release disabled",
+              "unlocked": "Wallbox unlocked",
+              "locked": "Wallbox locked",
+              "recovered": "Error recovery confirmed",
+              "pause_failed": "Pause charging failed",
+              "resume_failed": "Resume charging failed",
+              "set_current_failed": "Set charging current failed",
+              "single_phase_failed": "Use one phase failed",
+              "all_phases_failed": "Use all available phases failed",
+              "enable_charging_failed": "Enable charging release failed",
+              "disable_charging_failed": "Disable charging release failed",
+              "unlock_failed": "Unlock wallbox failed",
+              "lock_failed": "Lock wallbox failed",
+              "recover_failed": "Recover from error failed",
+              "pause_cancelled": "Pause charging cancelled",
+              "resume_cancelled": "Resume charging cancelled",
+              "set_current_cancelled": "Set charging current cancelled",
+              "single_phase_cancelled": "Use one phase cancelled",
+              "all_phases_cancelled": "Use all available phases cancelled",
+              "enable_charging_cancelled": "Enable charging release cancelled",
+              "disable_charging_cancelled": "Disable charging release cancelled",
+              "unlock_cancelled": "Unlock wallbox cancelled",
+              "lock_cancelled": "Lock wallbox cancelled",
+              "vehicle_plugged_in": "Vehicle plugged in",
+              "vehicle_unplugged": "Vehicle unplugged",
+              "charging_started": "Charging started",
+              "charging_stopped": "Charging stopped",
+              "error_occurred": "Error occurred",
+              "error_cleared": "Error cleared",
+              "authorized": "Authorized",
+              "authorization_rejected": "Authorization rejected",
+              "downgrade_started": "Downgrade started",
+              "downgrade_ended": "Downgrade ended",
+              "cable_locked": "Cable locked",
+              "cable_unlocked": "Cable unlocked",
+              "phases_switched": "Phases switched"
+            }
+          },
+          "action": {
+            "name": "Action",
+            "state": {
+              "pause": "Pause charging",
+              "resume": "Resume charging",
+              "set_current": "Set charging current",
+              "single_phase": "Use one phase",
+              "all_phases": "Use all available phases",
+              "enable_charging": "Enable charging release",
+              "disable_charging": "Disable charging release",
+              "unlock": "Unlock wallbox",
+              "lock": "Lock wallbox",
+              "recover": "Recover from error"
+            }
+          },
+          "result": {
+            "name": "Result",
+            "state": {
+              "executed": "Command completed",
+              "replaced": "Replaced",
+              "cancelled": "Cancelled",
+              "failed": "Failed",
+              "uncertain": "Result unconfirmed",
+              "recovery_succeeded": "Error recovery confirmed",
+              "recovery_failed": "Error recovery failed"
+            }
+          },
+          "reason": {
+            "name": "Reason",
+            "state": {
+              "completed": "Completed",
+              "replaced": "Replaced by another command",
+              "shutdown": "Integration stopped",
+              "phase_timeout": "Vehicle did not become ready in time",
+              "phase_unconfirmed": "Phase selection could not be confirmed",
+              "connection_error": "Connection failed",
+              "write_rejected": "Write rejected",
+              "permission_denied": "Writing not allowed",
+              "status_refresh_failed": "Status refresh failed",
+              "error_still_active": "Error is still active",
+              "unknown": "Unknown reason",
+              "user_cancelled": "Cancelled by user",
+              "energy_goal": "Stop requested by a target",
+              "deadline_expired": "Departure time expired",
+              "time_limit": "Target time reached",
+              "guest_confirmation": "Guest start requires confirmation",
+              "vehicle_authorized": "Recognized vehicle released for this connection",
+              "vehicle_waiting": "Waiting for an authorized vehicle",
+              "vehicle_left": "Vehicle unplugged"
+            }
+          },
+          "trigger": {
+            "name": "Trigger",
+            "state": {
+              "unknown": "Source not reported",
+              "home_assistant": "Home Assistant (control or automation)",
+              "app": "App interface",
+              "plug_charge": "Virtual Plug & Charge",
+              "departure_plan": "Departure plan",
+              "energy_goal": "Energy target",
+              "soc_goal": "Vehicle charge target",
+              "recovery": "Error recovery",
+              "guest": "Guest charging",
+              "unplug": "Unplugged"
+            }
+          },
+          "value": {
+            "name": "Requested register value",
+            "state": {
+              "0": "No software current limit"
+            }
+          },
+          "occurred_at": {
+            "name": "Occurred at"
+          },
+          "cp_state": {
+            "name": "Control pilot state",
+            "state": {
+              "a1": "A1: no vehicle",
+              "a2": "A2: no vehicle, current offered",
+              "b1": "B1: vehicle connected",
+              "b2": "B2: vehicle connected, current offered",
+              "c1": "C1: vehicle ready to charge",
+              "c2": "C2: charging",
+              "d1": "D1: vehicle ready, needs ventilation",
+              "d2": "D2: charging with ventilation",
+              "e": "E: error",
+              "f": "F: error",
+              "init": "Initializing"
+            }
+          },
+          "evse_state": {
+            "name": "Wallbox state",
+            "state": {
+              "charging": "Charging",
+              "error": "Error",
+              "ev_connected": "Vehicle connected",
+              "idle": "Ready, no vehicle",
+              "not_initialized": "Not initialized",
+              "preconditions_valid": "Preconditions met",
+              "ready_to_charge": "Ready to charge",
+              "service_mode": "Service mode"
+            }
+          },
+          "session_energy": {
+            "name": "Session energy"
+          },
+          "session_duration": {
+            "name": "Session duration"
+          },
+          "error_code": {
+            "name": "Error code"
+          },
+          "error_category": {
+            "name": "Error category",
+            "state": {
+              "connected_phases_mismatch": "Connected phases do not match",
+              "energy_manager_unavailable": "Energy manager unavailable",
+              "ev_overcurrent": "Vehicle overcurrent",
+              "no_error": "No error",
+              "other": "Other error",
+              "voltage_out_of_range": "Voltage out of range"
+            }
+          },
+          "authorization": {
+            "name": "Authorization",
+            "state": {
+              "authorized": "Authorized",
+              "not_authorized": "Not authorized",
+              "not_used": "Not used"
+            }
+          },
+          "downgrade_current": {
+            "name": "Downgrade current"
+          },
+          "cable_lock": {
+            "name": "Cable lock",
+            "state": {
+              "fixed_cable": "Fixed cable",
+              "locked": "Locked",
+              "undetermined": "Undetermined",
+              "unlocked": "Unlocked"
+            }
+          },
+          "phases": {
+            "name": "Phases",
+            "state": {
+              "all_available": "All available phases",
+              "single_phase": "Single phase only"
+            }
+          }
+        }
+      }
+    },
+    "datetime": {
+      "departure_time": {
+        "name": "Target time",
+        "state_attributes": {
+          "guest": {
+            "name": "Guest charge"
+          },
+          "vehicle": {
+            "name": "Vehicle"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "charging_current_invalid": {
+      "message": "{value} A is not a valid charging-current limit. The wallbox accepts 0 A (no limit) or at least {minimum} A; anything in between makes it signal 0 A to the vehicle."
+    },
+    "charging_current_zero": {
+      "message": "0 A does not stop charging on this wallbox: it removes the limit and the wallbox signals its maximum current. Use the charging-pause switch to pause, or call the \"Set charging current\" action with \"allow unlimited\" if you really want no limit."
+    },
+    "entry_not_loaded": {
+      "message": "The wallbox entry for device {device} is not loaded."
+    },
+    "no_wallbox_target": {
+      "message": "The action needs at least one MENNEKES AMTRON device as its target."
+    },
+    "phase_switch_unsupported": {
+      "message": "This wallbox cannot switch between one and three phases. Dynamic phase switching needs an 11 kW device that reports phase option 2."
+    },
+    "read_only_mode": {
+      "message": "This wallbox is in read-only mode. For a service connection, disable Read-only in the app, save and restart the app. For a direct USB or LAN connection, select Modbus master in the integration options."
+    },
+    "restart_requires_idle": {
+      "message": "The wallbox may only be restarted while it is idle. Unplug the vehicle first."
+    },
+    "unknown_device": {
+      "message": "Device {device} is not known to Home Assistant."
+    },
+    "write_failed": {
+      "message": "Writing {register} to the wallbox failed: {error}"
+    },
+    "write_rate_limited": {
+      "message": "Wait {seconds} s before writing this change again."
+    },
+    "phase_state_unknown": {
+      "message": "The current charging state could not be confirmed. No phases were switched. Check the connection and try again."
+    },
+    "phase_pause_timeout": {
+      "message": "The vehicle did not confirm the charging pause in time. No phase-change command was sent. Check the charging state before trying again."
+    },
+    "phase_pause_state_unknown": {
+      "message": "The charging pause could not be confirmed. No phase-change command was sent. Check the connection and charging state before trying again."
+    },
+    "restart_state_unknown": {
+      "message": "The current charging state could not be confirmed. No restart was requested. Check the connection and try again."
+    },
+    "recovery_not_applicable": {
+      "message": "The wallbox reports an error other than heartbeat error 200. No recovery commands were sent."
+    },
+    "recovery_state_unknown": {
+      "message": "The current error or charging-current state could not be confirmed. No recovery commands were sent."
+    },
+    "service_unavailable": {
+      "message": "The Modbus service is unavailable or could not confirm the command. Check the current state before repeating it."
+    },
+    "connection_unavailable": {
+      "message": "The wallbox or the Modbus service cannot be reached right now ({error}). Home Assistant retries automatically."
+    },
+    "service_auth_failed": {
+      "message": "The Modbus service rejected authentication. Renew its access under Settings > Devices & services."
+    },
+    "device_identity_changed": {
+      "message": "The connection reports a different wallbox or cannot confirm its configured identity. Check the device address and service or adapter configuration. Control stays unavailable until the configured wallbox can be confirmed again."
+    },
+    "service_version_mismatch": {
+      "message": "The Modbus service does not meet this integration’s API or minimum-version requirements. Use a compatible service version as described in the integration’s release notes. If both components need updating, update the app or standalone service first."
+    },
+    "control_state_unknown": {
+      "message": "The current wallbox state could not be confirmed. No charging release, unlock or phase-change command was sent. Check the connection and try again."
+    },
+    "energy_goal_invalid": {
+      "message": "Enter 0 to disable the energy target, or 0.1–1000 kWh in 0.1 kWh steps."
+    },
+    "energy_goal_unavailable": {
+      "message": "An energy target needs a supported total-energy meter and a fresh valid reading. Check the connection and try again."
+    },
+    "energy_goal_stop_active": {
+      "message": "A target is reached, so charging stays paused. To continue, raise or clear the energy target, cost target or vehicle charge target; after a meter reset, save the energy target again. Changing a target does not start charging by itself."
+    },
+    "energy_goal_not_supported": {
+      "message": "This Modbus service does not support energy targets. Update the app or standalone service first."
+    },
+    "soc_goal_invalid": {
+      "message": "Enter a target from 0 to 100%, no higher than the vehicle charge limit. 0 disables the vehicle charge target."
+    },
+    "soc_goal_unavailable": {
+      "message": "The vehicle charge target cannot be changed right now. Check the configured vehicle sources and try again."
+    },
+    "soc_goal_limit_unavailable": {
+      "message": "The selected vehicle charge limit has not provided a valid value yet. Wait for it to become available before setting a vehicle charge target. 0 remains available to disable the target."
+    },
+    "soc_goal_source_changed": {
+      "message": "The vehicle sources have changed. Reload the integration before changing its vehicle charge target."
+    },
+    "soc_goal_not_supported": {
+      "message": "The Modbus service does not support vehicle charge targets. Update the app to use this optional feature."
+    },
+    "loss_source_invalid": {
+      "message": "Select a supported charging loss source and configure its matching vehicle or sensor."
+    },
+    "loss_unavailable": {
+      "message": "No complete charging session is available to match. The wallbox connection must remain available from plugging in until unplugging."
+    },
+    "loss_energy_invalid": {
+      "message": "The vehicle energy cannot be matched. Select valid battery energy for this charge, greater than zero and no higher than the wallbox energy. You may correct the latest assignment."
+    },
+    "loss_storage_unavailable": {
+      "message": "The charging loss could not be saved. Check storage availability and try again."
+    },
+    "departure_state_invalid": {
+      "message": "The saved departure time could not be restored. Check the stored plan before charging again."
+    },
+    "departure_unavailable": {
+      "message": "Queued departure commands could not be checked. The integration will retry when the connection is available."
+    },
+    "departure_vehicle_unavailable": {
+      "message": "No usable upcoming departure was found for the selected vehicle. Check its integration, timer sensors and settings."
+    },
+    "gateway_authentication_failed": {
+      "message": "The adapter rejected its existing web password. Check the password used for its web interface."
+    },
+    "vehicle_profile_invalid": {
+      "message": "Select an existing, unambiguous vehicle profile."
+    },
+    "vehicle_selection_changed": {
+      "message": "The vehicle selection changed during setup. Setup will retry with the current selection."
+    },
+    "plug_charge_unavailable": {
+      "message": "Virtual Plug & Charge is currently unavailable. Check the wallbox or Modbus app connection and try again."
+    },
+    "plug_charge_blocked": {
+      "message": "Automatic charging is currently blocked. Check vehicle permission, manual pause and charging targets."
+    },
+    "plug_charge_session_changed": {
+      "message": "The vehicle connection or permission settings changed. Charging permission was not applied; wait for the current session to be recognized again."
+    },
+    "plug_charge_authorization_expired": {
+      "message": "The vehicle authorization has expired or is no longer valid. Wait for fresh matching vehicle data before trying again."
+    },
+    "wallbox_target_required": {
+      "message": "Several wallboxes are set up; name the wallbox this applies to."
+    },
+    "guest_confirmation_required": {
+      "message": "Guest charging was interrupted and needs a new start. Press Start guest charging again; until then charging stays paused."
+    },
+    "guest_start_uncertain": {
+      "message": "Guest charging start not confirmed: a charging change may already have been applied. Check the charging state."
+    },
+    "guest_start_not_permitted": {
+      "message": "Guest charging cannot start: plug in the car, unlock the wallbox, clear any wallbox error and wait for a current status. In read-only mode, enable writing first."
+    },
+    "guest_deadline_expired": {
+      "message": "The saved target time has expired. Choose a future time or clear it."
+    },
+    "calendar_not_configured": {
+      "message": "Set a calendar and the exact event title in the vehicle options first."
+    },
+    "calendar_reply_invalid": {
+      "message": "The calendar returned no usable list of events."
+    },
+    "calendar_no_event": {
+      "message": "No timed calendar event with this title in the next 14 days."
+    },
+    "intent_not_saved": {
+      "message": "The wallbox has the command, but the service could not save it. After a restart of the service the earlier setting may apply. Check the service's storage."
+    },
+    "target_time_not_future": {
+      "message": "Choose a time in the future, with its time zone."
+    },
+    "time_limit_reached": {
+      "message": "The selected time has passed. Change or clear it before resuming."
+    },
+    "cost_goal_invalid": {
+      "message": "Enter 0 to disable the cost target, or an amount from 0.10 to 1000."
+    },
+    "cost_goal_price_unknown": {
+      "message": "The cost target needs a current electricity price. Check the price source of the charging costs."
+    },
+    "settings_not_writable": {
+      "message": "The Modbus service has no place to store settings. Change them in its options file and restart it."
+    },
+    "busy": {
+      "message": "The Modbus app is saving other settings. Try again shortly."
+    },
+    "supervisor_unavailable": {
+      "message": "Home Assistant Supervisor did not answer the Modbus app. Nothing was saved."
+    },
+    "runtime_settings_invalid": {
+      "message": "The Modbus app rejected these settings."
+    }
+  },
+  "issues": {
+    "heartbeat_unavailable": {
+      "title": "Wallbox heartbeat is not confirmed",
+      "description": "The controller has not received confirmation of the wallbox heartbeat for at least one minute. Check power to the wallbox and adapter, the USB or LAN connection, and the RS485 wiring. In app mode, also check the app log. This notice clears automatically when the heartbeat is confirmed again."
+    },
+    "service_unavailable": {
+      "title": "Connection to the Modbus app is unavailable",
+      "description": "For at least one minute, Home Assistant could not verify its connection to the Modbus app. The app may continue its heartbeat independently. Check that the app is running and its network connection is working. This notice clears automatically when the connection returns."
+    },
+    "ems_fallback_not_configured": {
+      "description": "Register 0x030E is 0, so the wallbox keeps charging with the last values it received when the active Modbus master stops sending a heartbeat. Configure a fallback behaviour or a fallback current with the MENNEKES configuration tool to get a defined state during an outage.",
+      "title": "No energy-manager fallback configured"
+    },
+    "ems_heartbeat_lost": {
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "The wallbox reports error 200 after a missing heartbeat. When writes are enabled, automatic recovery reasserts the existing controls when heartbeat delivery resumes, including while charging is paused. Confirm to retry manually. A deliberate pause, device lock, disabled charging release and current setting are preserved. This does not resume charging. A resolved issue closes without sending commands.",
+            "title": "Wallbox lost the energy-manager heartbeat"
+          }
+        },
+        "error": {
+          "entry_unavailable": "The integration is not loaded. Restore its connection before retrying.",
+          "different_error": "The wallbox reports a different error. Heartbeat recovery does not reset that error.",
+          "read_only": "Disable Read-only in the app, save and restart the app before requesting recovery. For a direct USB or LAN connection, enable Modbus master mode in the integration options instead.",
+          "write_rate_limited": "A recent command is still inside its minimum write interval. Wait briefly and try again.",
+          "recovery_failed": "The recovery could not be confirmed. Check the connection and retry.",
+          "still_active": "The recovery commands were sent, but the wallbox still reports an error. Wait for its status to update; check the connection if the error persists."
+        }
+      },
+      "title": "Wallbox lost the energy-manager heartbeat"
+    },
+    "unsupported_modbus_layout": {
+      "description": "The wallbox reports register layout {layout}; this integration is validated against {validated_layout}. Entities for registers your firmware does not have are not created. A firmware update through the MENNEKES configuration tool enables them.",
+      "title": "Wallbox uses an older Modbus register layout"
+    },
+    "write_rejected": {
+      "description": "A write was not confirmed. Check the USB or LAN connection and the wallbox satellite configuration. This issue clears after the affected command succeeds. Historical failures remain in the diagnostic counter.",
+      "title": "Wallbox refused a write"
+    },
+    "service_intent_rejected": {
+      "title": "Charging blocked: saved settings rejected",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Charging blocked: saved settings rejected",
+            "description": "The saved charging settings could not be read. The old file is preserved and automatic charging is blocked. Confirm to replace it with safe defaults: paused, charging release off, 6 A resume current, no targets. Charging does not start. Afterwards check your vehicle profiles, targets and Plug & Charge, then deliberately enable release and resume. In read-only mode a physical charge cannot be stopped from here; check the wallbox first."
+          }
+        },
+        "error": {
+          "entry_unavailable": "The integration is not loaded. Restore its connection before retrying.",
+          "recovery_failed": "The recovery could not be confirmed. Check the connection and retry."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "menu_options": {
+          "wallbox": "Wallbox",
+          "vehicle": "Vehicles",
+          "costs": "Charging costs"
+        },
+        "description": "Start with Wallbox. Under Vehicles, each car has its own profile with everything that belongs to it: charge level, departure planning, charging losses, detection and Plug & Charge. Charging costs apply to every car. Each section is saved separately on its final form; only settings for the features you choose are shown."
+      },
+      "wallbox": {
+        "title": "Wallbox",
+        "menu_options": {
+          "wallbox_basic": "Current limit and polling",
+          "wallbox_advanced": "Measurements and switching delays",
+          "back": "Back without saving"
+        },
+        "description": "Set the maximum current Home Assistant may request, how often it reads status and whether it may write. USB/LAN connection changes belong in Reconfigure."
+      },
+      "wallbox_service": {
+        "title": "Wallbox settings of the app",
+        "description": "This wallbox runs through the Modbus app, so its settings are kept there and apply to Home Assistant as well.\n\nCharging current cap: {current_cap} A\nMinimum time between state changes: {state_change_interval} s\n\nChange these values, the polling intervals and the connection in the app under Open Web UI. Write permission is on the app’s Configuration tab. Phase-change settings, where shown below, are saved in the app and apply at once.",
+        "data": {
+          "minimal_diagnostics": "Minimal diagnostics",
+          "release_off_on_unplug": "Switch off charging release when unplugged",
+          "pause_before_phase_switch": "Pause before switching phases",
+          "phase_switch_grace_seconds": "Extra wait before phase changes"
+        },
+        "data_description": {
+          "minimal_diagnostics": "Share only connection status, register layout and error counts. Omit vehicle presence, identifiers, readings and event history.",
+          "release_off_on_unplug": "After a confirmed unplug, Charging release is switched off, so the next car needs an explicit release. Ignored while Virtual Plug & Charge is on.",
+          "pause_before_phase_switch": "Enable for vehicles that need a charging pause before switching phases. Disable only if all vehicles using this wallbox support a direct change.",
+          "phase_switch_grace_seconds": "Extra seconds to wait after the vehicle confirms its charging pause, before switching phases (default 5, range 0–30). Set 0 to skip only this extra wait; confirmation of the pause is still required."
+        }
+      },
+      "wallbox_basic": {
+        "title": "Current limit and polling",
+        "data": {
+          "control_mode": "Control mode",
+          "current_limit": "Charging current cap",
+          "scan_interval_seconds": "Status polling interval",
+          "minimal_diagnostics": "Minimal diagnostics",
+          "release_off_on_unplug": "Switch off charging release when unplugged"
+        },
+        "data_description": {
+          "control_mode": "Both modes send read requests and require exclusive bus access. Read only does not write registers. Modbus master additionally sends the heartbeat and enables control entities. Do not share this bus with another master.",
+          "current_limit": "Upper limit for the charging-current control, in amperes per phase. This is not a vehicle charge target or a pause command. The wallbox’s own limit also applies. Empty: the wallbox’s maximum, as soon as it is reached.",
+          "scan_interval_seconds": "How often charging status, errors and controls are read. The heartbeat runs independently.",
+          "minimal_diagnostics": "Share only connection status, register layout and error counts. Omit vehicle presence, identifiers, readings and event history.",
+          "release_off_on_unplug": "After a confirmed unplug, Charging release is switched off, so the next car needs an explicit release. Ignored while Virtual Plug & Charge is on."
+        },
+        "description": "The current cap limits what can be requested here; the wallbox’s own limit still applies."
+      },
+      "wallbox_advanced": {
+        "title": "Measurements and switching delays",
+        "data": {
+          "measurement_interval_seconds": "Measurement interval",
+          "state_change_interval_seconds": "Minimum time between state changes",
+          "pause_before_phase_switch": "Pause before switching phases",
+          "phase_switch_grace_seconds": "Extra wait before phase changes"
+        },
+        "data_description": {
+          "measurement_interval_seconds": "Power, voltage, current and session values: 30 seconds reduces database load. Status changes refresh immediately. Without a vehicle, at least 60 seconds. The status interval sets the shortest possible polling time.",
+          "state_change_interval_seconds": "Minimum seconds between charging starts, pauses, release changes, locking or unlocking, and phase changes (default 300). Early commands are queued; the latest command replaces the previous one. The five-second current-write interval still applies. Set 0 to disable the longer interval.",
+          "pause_before_phase_switch": "Enable for vehicles that need a charging pause before switching phases. Disable only if all vehicles using this wallbox support a direct change.",
+          "phase_switch_grace_seconds": "Extra seconds to wait after the vehicle confirms its charging pause, before switching phases (default 5, range 0–30). Set 0 to skip only this extra wait; confirmation of the pause is still required."
+        },
+        "description": "The defaults balance quick status updates, fewer stored measurements and gentle switching. A queued command shows its remaining wait in Home Assistant. These intervals do not slow the independent heartbeat."
+      },
+      "vehicle": {
+        "title": "Vehicles",
+        "description": "Selected vehicle: **{vehicle}**.\n\nOpen a profile to set up everything for that car in one place. Select vehicle decides which car charges now. To let cable and home signals choose the car instead, set up each profile’s Detection signals and choose **Automatic selection** in the **Active vehicle** entity on the wallbox device page. Adding a profile does not enable any charging feature.\n\nWithout profiles, the vehicle settings apply to every car. The first profile replaces these shared settings. Set up the desired sources and functions again for each profile; old settings are not imported.",
+        "menu_options": {
+          "vehicle_profile_add": "Add profile",
+          "vehicle_settings": "Vehicle settings without a profile",
+          "vehicle_profile_open": "Open a profile’s settings",
+          "vehicle_profile_select": "Select vehicle",
+          "vehicle_profile_reset": "Reset learned charging data",
+          "vehicle_profile_remove": "Remove profile",
+          "vehicle_profile_clear": "Select no vehicle",
+          "back": "Back without saving"
+        }
+      },
+      "vehicle_soc": {
+        "title": "Configure charge level",
+        "data": {
+          "vehicle_soc_entity": "Vehicle charge level entity",
+          "use_vehicle_limit": "Also use the vehicle’s charge limit"
+        },
+        "data_description": {
+          "vehicle_soc_entity": "Choose the vehicle sensor reporting its actual charge level in %. Missing data leaves charging unchanged until valid data returns. Changing the source clears the vehicle charge target without resuming charging. To disable it, use the previous menu.",
+          "use_vehicle_limit": "Enable this to select the vehicle’s own charge limit as an additional maximum. No setting is written to the vehicle."
+        },
+        "description": "Profile: **{vehicle}**.\n\nThis enables the optional vehicle charge target using an existing charge-level sensor. Afterwards, set the desired percentage on the wallbox device page. Setting a target only limits charging; it does not cancel a manual pause."
+      },
+      "vehicle_limit": {
+        "title": "Vehicle charge limit",
+        "data": {
+          "vehicle_charge_limit_entity": "Vehicle charge limit entity"
+        },
+        "data_description": {
+          "vehicle_charge_limit_entity": "Optional: additionally cap the vehicle charge target using the vehicle’s charge-limit entity. Without this entity, targets up to 100% are available. A lower limit reduces an existing target; a higher limit does not raise it. The last valid limit remains in force if this entity is unavailable. No setting is written to the vehicle."
+        },
+        "description": "Profile: **{vehicle}**.\n\nUse the vehicle’s configured charging limit as an additional maximum for the vehicle charge target. Select the desired limit reported by the car, not its current charge level."
+      },
+      "departure": {
+        "title": "Next departure",
+        "menu_options": {
+          "departure_configure": "Configure departure planning",
+          "departure_disable": "Disable departure planning",
+          "vehicle_profile": "Back to profile",
+          "wizard_next": "Next",
+          "wizard_finish": "Save and finish"
+        },
+        "description": "Profile: **{vehicle}**.\n\nIn use: departure **{departure_entity}**, battery capacity **{capacity_entity}**.\n\nWith departure planning, Home Assistant starts charging early enough to reach the vehicle charge target by the departure time instead of charging at once.\n\nPlan one next trip with a vehicle charge target, usable battery capacity and departure time. Choose the actual time afterwards on the device page, or copy it from an optional source. This is not a daily schedule. Disabling planning clears the trip and queued plan commands; the vehicle charge target remains."
+      },
+      "departure_requires_vehicle": {
+        "title": "Charge level required",
+        "menu_options": {
+          "vehicle_battery": "Charge level and charge limit",
+          "vehicle_profile": "Back to profile",
+          "wizard_next": "Next",
+          "wizard_finish": "Save and finish"
+        },
+        "description": "Profile: **{vehicle}**.\n\nDeparture planning needs to know how full this car’s battery is. Configure its charge level first, then return to Next departure."
+      },
+      "departure_configure": {
+        "title": "Configure departure planning",
+        "data": {
+          "capacity_source": "Battery capacity source",
+          "use_calendar": "Use a calendar",
+          "use_departure_entity": "Use a departure time entity",
+          "departure_minimum_soc": "Minimum charge level (%)",
+          "departure_reserve_minutes": "Reserve before the start (min)",
+          "use_vehicle_timer": "Use vehicle departure timers"
+        },
+        "description": "Profile: **{vehicle}**.\n\nManual date and time entry is always available. Enable only the additional sources you want; their settings appear next. An active plan can resume a manual pause to meet departure.",
+        "data_description": {
+          "capacity_source": "Use usable battery capacity: a fixed value, a kWh/Wh sensor, or the profile value when supported. The plan waits if its chosen capacity or charge level is unavailable.",
+          "use_calendar": "Adds a button to copy the next matching calendar event. Each press chooses one trip; use the supplied blueprint if you want scheduled calendar imports.",
+          "use_departure_entity": "Automatically adopts a new future date and time from the selected entity. Manual selection remains possible; a different future timestamp from this source can replace it.",
+          "departure_minimum_soc": "Below this charge level the car charges at once at full current, then waits for the planned start. 0 switches it off.",
+          "departure_reserve_minutes": "The plan starts this much earlier than calculated, for a charge slower than estimated. The car is then ready up to this much earlier. 0 starts exactly on time.",
+          "use_vehicle_timer": "Adds a button to copy one active departure/climate timer from the vehicle integration. It reads the reported timer; it does not switch on the car’s climate control."
+        }
+      },
+      "departure_capacity_fixed": {
+        "title": "Usable battery capacity",
+        "data": {
+          "departure_capacity_kwh": "Usable battery capacity (kWh)"
+        },
+        "data_description": {
+          "departure_capacity_kwh": "Enter the usable battery capacity, not the nominal capacity."
+        },
+        "description": "Profile: **{vehicle}**.\n\nEnter the energy the battery can actually store for driving. This value is used to estimate the required charging time; changing it does not change the car’s own battery settings."
+      },
+      "departure_capacity_entity": {
+        "title": "Battery capacity entity",
+        "data": {
+          "departure_capacity_entity": "Usable battery capacity entity"
+        },
+        "data_description": {
+          "departure_capacity_entity": "Select a sensor that reports usable battery capacity in kWh or Wh."
+        },
+        "description": "Profile: **{vehicle}**.\n\nChoose a sensor for usable capacity, not remaining energy or charge percentage. Its unit must be kWh or Wh. Without a valid value, the plan waits for capacity instead of guessing."
+      },
+      "departure_calendar": {
+        "title": "Departure calendar",
+        "data": {
+          "departure_calendar_entity": "Departure calendar",
+          "departure_calendar_title": "Exact calendar event title"
+        },
+        "data_description": {
+          "departure_calendar_entity": "Select a calendar and press Use next calendar event to copy one matching event into the departure time.",
+          "departure_calendar_title": "Only events with this exact title are eligible. All-day events are ignored."
+        },
+        "description": "Profile: **{vehicle}**.\n\nChoose a calendar and an exact event title, for example “Drive to work”. The event start becomes the departure time. The button searches the next 14 days; all-day events are ignored."
+      },
+      "departure_entity": {
+        "title": "Departure time entity",
+        "data": {
+          "departure_entity": "Departure time entity"
+        },
+        "data_description": {
+          "departure_entity": "Select a dated timestamp sensor or an input_datetime with date and time. A time of day alone cannot identify the next trip."
+        },
+        "description": "Profile: **{vehicle}**.\n\nChoose a source containing both date and time. A valid new future timestamp is adopted automatically. Configure only one source for this purpose; manual entry and the calendar/vehicle buttons remain available."
+      },
+      "departure_vehicle": {
+        "title": "Vehicle integration",
+        "data": {
+          "departure_vehicle_provider": "Vehicle integration"
+        },
+        "data_description": {
+          "departure_vehicle_provider": "The integration that already provides this car’s data in Home Assistant."
+        },
+        "description": "Choose an installed integration with a supported adapter. Generic HA entities can be selected without an adapter. Only existing local vehicle data is read."
+      },
+      "departure_vehicle_details": {
+        "title": "Vehicle departure timers",
+        "data": {
+          "departure_vehicle_device": "Vehicle",
+          "departure_vehicle_time_zone": "Vehicle time zone (optional)",
+          "departure_timer1_days": "BMW timer 1 weekdays (optional)",
+          "departure_timer2_days": "BMW timer 2 weekdays (optional)"
+        },
+        "data_description": {
+          "departure_vehicle_time_zone": "Vehicle time zone, for example Europe/Berlin. Leave empty to use the Home Assistant time zone. BMW timer clocks contain no time zone.",
+          "departure_timer1_days": "Choose the days configured for recurring climate timer 1 in the BMW. BavarianData does not expose these days. Leave empty to ignore this timer.",
+          "departure_timer2_days": "Choose the days configured for recurring climate timer 2 in the BMW. Leave empty to ignore this timer.",
+          "departure_vehicle_device": "The car in that integration whose entities are read."
+        },
+        "description": "Profile: **{vehicle}**.\n\nUse the departure button to copy one active timer from the selected vehicle. With a profile, the vehicle is already selected. For BavarianData, enable the timer action, hour and minute sensors; enter recurring weekdays here because the integration does not publish them."
+      },
+      "costs": {
+        "title": "Electricity price source",
+        "description": "Choose a fixed electricity price or an existing price sensor. Disabled turns off cost estimates. Additional network-tariff steps appear when Home Assistant’s country is Germany. Costs are estimates from an uncalibrated meter and not suitable for billing others.",
+        "data": {
+          "charging_cost_source": "Electricity price source"
+        },
+        "data_description": {
+          "charging_cost_source": "Fixed price suits a constant contract price; a sensor can follow a dynamic tariff such as Tibber. This estimates charging costs only and does not choose the cheapest charging times."
+        }
+      },
+      "cost_fixed": {
+        "title": "Fixed electricity price",
+        "data": {
+          "charging_price": "Gross electricity price"
+        },
+        "description": "Enter the price per kWh including taxes. Negative prices are supported. With no network adjustment, this must be your final price including network charges. Standing charges and annual credits are excluded. The initial suggestion is 0.40 per kWh; use your own contract price.",
+        "data_description": {
+          "charging_price": "Enter the price per kWh in Home Assistant’s currency, including taxes: 0.40 means forty hundredths per kWh. Use the energy price from your contract; any network-price adjustment is configured separately."
+        }
+      },
+      "cost_sensor": {
+        "title": "Electricity price sensor",
+        "data": {
+          "charging_price_entity": "Electricity price sensor"
+        },
+        "description": "Select a sensor with the current gross electricity price per kWh or MWh in Home Assistant’s currency, for example EUR/kWh (with euros, ct/kWh and the € symbol also work). Negative prices are allowed. Without network adjustment, the price must include network charges. A report stays valid for 90 minutes; reporting the same value renews it. Missing or expired prices leave that energy unpriced. Standing charges and annual credits are excluded.",
+        "data_description": {
+          "charging_price_entity": "Choose the price for electricity consumed now, not a daily average, forecast list or export price. Its unit must name Home Assistant’s currency per kWh or MWh."
+        }
+      },
+      "cost_module2": {
+        "title": "Module 2: reduced network price",
+        "data": {
+          "regular_network": "Regular network price (standard tariff)",
+          "price_includes_network": "Electricity price already includes the regular network price"
+        },
+        "data_description": {
+          "price_includes_network": "Enabled: subtract the regular network price before adding the selected network tariff. Disabled: the electricity source excludes network charges, so add the network tariff. Choose this carefully to avoid counting network charges twice.",
+          "regular_network": "Regular gross network energy price from the operator’s price sheet, in EUR/kWh. Enter the unreduced amount; the integration calculates the Module 2 reduction."
+        },
+        "description": "Enter the gross regular network price. Module 2 applies 40% of this component, not 40% of the whole electricity price."
+      },
+      "cost_module3_prices": {
+        "title": "Module 3: prices and time windows",
+        "data": {
+          "regular_network": "Regular network price (standard tariff)",
+          "high_network": "High network price (HT)",
+          "low_network": "Low network price (NT)",
+          "price_includes_network": "Electricity price already includes the regular network price",
+          "tariff_year": "Price-sheet year",
+          "high_periods": "High tariff periods",
+          "low_periods": "Low tariff periods",
+          "active_quarters": "Quarters with time-variable network prices"
+        },
+        "data_description": {
+          "price_includes_network": "Enabled: subtract the regular network price before adding the selected network tariff. Disabled: the electricity source excludes network charges, so add the network tariff. Choose this carefully to avoid counting network charges twice.",
+          "high_periods": "Enter one HH:MM-HH:MM period per line. Times must fall on 15-minute boundaries; overnight periods are allowed.",
+          "low_periods": "Enter one HH:MM-HH:MM period per line. Times must fall on 15-minute boundaries; overnight periods are allowed.",
+          "regular_network": "Standard gross network price in EUR/kWh. This applies outside the configured high/low periods and outside the selected quarters.",
+          "high_network": "Gross high-tariff network price (HT), in EUR/kWh. Enter the network component only, not the full household electricity price.",
+          "low_network": "Gross low-tariff network price (NT), in EUR/kWh. Use the same price-sheet year as the standard and high tariffs.",
+          "tariff_year": "Enter the year on the price sheet. Update the values each January. Cost estimates are unavailable until the tariff matches the current year.",
+          "active_quarters": "Select the quarters in which the operator offers these time-dependent prices. The standard tariff applies during the other quarters. Q1 = Jan–Mar, Q2 = Apr–Jun, Q3 = Jul–Sep, Q4 = Oct–Dec."
+        },
+        "description": "Copy the three gross network prices, time windows and active quarters from your operator’s price sheet. Use German local time (Europe/Berlin). The standard price applies at all other times. Confirm to save."
+      },
+      "losses": {
+        "title": "Charging losses",
+        "menu_options": {
+          "loss_sensor": "Charging losses from a sensor",
+          "loss_vehicle": "Vehicle charging history",
+          "loss_profile": "Use this profile’s charging history",
+          "loss_disable": "Disable loss estimates",
+          "vehicle_profile": "Back to profile",
+          "wizard_next": "Next",
+          "wizard_finish": "Save and finish"
+        },
+        "description": "Profile: **{vehicle}**.\n\nIn use: **{loss_entity}**.\n\nCharging losses show how much of the energy measured by the wallbox actually reached this car’s battery.\n\nCompare energy measured by the wallbox with energy added to the battery during the same completed charge. The last loss and average are estimates. Select the vehicle before charging; missing or ambiguous matches remain unknown instead of reusing another charge.\n\nIf this car’s charging history is unavailable, check its vehicle source under Name and vehicle source, or choose an energy sensor."
+      },
+      "loss_sensor": {
+        "title": "Charging losses from a sensor",
+        "description": "Profile: **{vehicle}**.\n\nSelect a sensor reporting the energy added to the vehicle battery during its last charge, in kWh or Wh. Do not select energy measured at the wallbox or a lifetime total. Without charge times, the result is an estimate. By default, confirm the matching charge with the “Assign vehicle charge energy” button.",
+        "data": {
+          "vehicle_last_charge_energy_entity": "Vehicle battery energy, last charge",
+          "charge_loss_auto_match": "Assign changed energy automatically"
+        },
+        "data_description": {
+          "charge_loss_auto_match": "Optional: assign a changed sensor value received within 30 minutes after unplugging, if this integration observed the complete charge. A changed value cannot prove that both readings belong to the same charge. Leave disabled to confirm each match yourself.",
+          "vehicle_last_charge_energy_entity": "Choose battery energy for the last completed charge in kWh or Wh. A charge level in %, the wallbox meter and a lifetime total cannot measure battery charging losses."
+        }
+      },
+      "loss_vehicle": {
+        "title": "Vehicle charging history",
+        "data": {
+          "charge_loss_vehicle_provider": "Vehicle integration"
+        },
+        "data_description": {
+          "charge_loss_vehicle_provider": "The integration that already provides this car’s data in Home Assistant."
+        },
+        "description": "Profile: **{vehicle}**.\n\nChoose an installed integration with a supported adapter. Generic HA entities can be selected without an adapter. Only existing local vehicle data is read."
+      },
+      "loss_vehicle_details": {
+        "title": "Vehicle for charging history",
+        "data": {
+          "charge_loss_vehicle_device": "Vehicle"
+        },
+        "data_description": {
+          "charge_loss_vehicle_device": "The car in that integration whose entities are read."
+        },
+        "description": "Profile: **{vehicle}**.\n\nSelect the vehicle connected to this wallbox. Only existing local charging history is read; no vehicle refresh is requested. Missing or ambiguous matches remain unknown."
+      },
+      "options_changed": {
+        "title": "Settings have changed",
+        "description": "These settings or the active vehicle changed while this form was open. Nothing from this form was saved. Continue to reopen the section with the current settings."
+      },
+      "cost_network": {
+        "title": "Network price adjustment",
+        "description": "The electricity price has already been selected. Choose no adjustment if it is your final price; otherwise select your agreed network tariff.",
+        "data": {
+          "charging_network_module": "Network price adjustment"
+        },
+        "data_description": {
+          "charging_network_module": "These options appear when Home Assistant’s country is Germany. Choose the module agreed for this connection. The integration calculates an estimate; it does not apply for a tariff or change your electricity contract."
+        }
+      },
+      "vehicle_profile_add": {
+        "title": "Add profile",
+        "description": "Give the profile a recognizable name and choose BavarianData or manual entity selection. A linked car's charge level, charge limit, battery capacity, charging history and detection signals are used right away; departure planning stays off.\n\nThe vehicle source links this profile to the car in a vehicle integration, so charge level, charge limit, capacity, departure timers, charging history and detection signals can be read from it. Choose None to select Home Assistant entities manually.\n\nOnly installed integrations with a supported vehicle are offered. Manual entity sources always remain available. If a saved vehicle integration is temporarily missing, renaming the profile keeps its existing vehicle and settings.\n\nNext, the setup guides you through charge level and charge limit, next departure, charging losses and detection signals. Choose **Next** to skip an area. Nothing is saved before **Save and finish** or the last step.",
+        "data": {
+          "vehicle_profile_name": "Profile name",
+          "vehicle_provider": "Vehicle integration"
+        },
+        "data_description": {
+          "vehicle_profile_name": "Enter a unique profile name with 1 to 80 characters.",
+          "vehicle_provider": "Choose BavarianData only if it is already installed and provides this car in Home Assistant. Manual sources work with other vehicle integrations or helpers; select their entities in each optional feature."
+        }
+      },
+      "vehicle_profile_edit": {
+        "title": "Edit profile",
+        "description": "Renaming keeps the settings. Changing the integration or vehicle clears this profile’s feature settings so data from the previous car cannot be reused; the new car's data is used right away.\n\nThe vehicle source links this profile to the car in a vehicle integration, so charge level, charge limit, capacity, departure timers, charging history and detection signals can be read from it. Choose None to select Home Assistant entities manually.\n\nOnly installed integrations with a supported vehicle are offered. Manual entity sources always remain available. If a saved vehicle integration is temporarily missing, renaming the profile keeps its existing vehicle and settings.\n\nNext, the setup guides you through charge level and charge limit, next departure, charging losses and detection signals. Choose **Next** to skip an area. Nothing is saved before **Save and finish** or the last step.",
+        "data": {
+          "vehicle_profile_name": "Profile name",
+          "vehicle_provider": "Vehicle integration"
+        },
+        "data_description": {
+          "vehicle_profile_name": "Enter a unique profile name with 1 to 80 characters.",
+          "vehicle_provider": "Choose BavarianData only if it is already installed and provides this car in Home Assistant. Manual sources work with other vehicle integrations or helpers; select their entities in each optional feature."
+        }
+      },
+      "vehicle_profile_select": {
+        "title": "Select vehicle",
+        "data": {
+          "vehicle_profile_id": "Vehicle profile"
+        },
+        "description": "Select the vehicle connected to this wallbox. Switching does not start charging. Each car keeps its own vehicle charge target and its own upcoming departure; a car without one starts without a departure. Each profile keeps its settings and loss average.",
+        "data_description": {
+          "vehicle_profile_id": "Select the actual car before starting a charge, especially when comparing charging losses. This manual choice disables automatic vehicle selection."
+        }
+      },
+      "vehicle_profile_reset": {
+        "title": "Reset learned charging data",
+        "description": "Clear the learned phase count, charging power and efficiency for one vehicle. Its profile, charge target and next departure are kept. Learning resumes during charging.",
+        "data": {
+          "vehicle_profile_id": "Vehicle profile",
+          "confirm": "Reset learned values"
+        }
+      },
+      "vehicle_profile_remove": {
+        "title": "Remove profile",
+        "description": "Remove the selected profile and its saved feature settings. Removing the active profile also clears its vehicle charge target and departure plan without starting charging. Removal also clears the saved target, phase count and learned charging data.",
+        "data": {
+          "vehicle_profile_id": "Vehicle profile",
+          "confirm": "Remove this profile"
+        },
+        "data_description": {
+          "vehicle_profile_id": "The profile to remove.",
+          "confirm": "Required: removal cannot be undone."
+        }
+      },
+      "vehicle_profile_device": {
+        "title": "Vehicle",
+        "description": "Select the actual vehicle device in BavarianData. Charge level, charge limit, capacity, departure timers and history can then use this same car; enable each feature separately.",
+        "data": {
+          "vehicle_device": "Vehicle"
+        },
+        "data_description": {
+          "vehicle_device": "Choose the car itself, not the wallbox. Supported data comes from this device only. Unavailable fields are not replaced with data from another car."
+        }
+      },
+      "vehicle_source": {
+        "title": "Configure charge level",
+        "description": "Profile: **{vehicle}**.\n\nChoose this profile’s reported charge level or select an entity manually. Only the chosen source’s settings follow.",
+        "data": {
+          "vehicle_soc_source": "Charge level source"
+        },
+        "data_description": {
+          "vehicle_soc_source": "The profile source reuses the selected vehicle integration. Manual selection lets you use a different percentage sensor for this profile without changing its other optional data sources."
+        }
+      },
+      "vehicle_profile_soc": {
+        "title": "Configure charge level",
+        "description": "Profile: **{vehicle}**.\n\nUse this profile’s reported charge level for the optional vehicle charge target. You can also use that car’s charge limit as an additional maximum. No setting is written to the vehicle.",
+        "data": {
+          "use_vehicle_limit": "Also use the vehicle’s charge limit"
+        },
+        "data_description": {
+          "use_vehicle_limit": "Optional and independent of the charge-level source. A lower vehicle limit reduces the target; a higher limit does not raise it. If this limit becomes unavailable, the last valid value remains in force."
+        }
+      },
+      "loss_profile": {
+        "title": "Vehicle charging history",
+        "description": "Use this profile’s local charging history. No vehicle refresh is requested. Missing or ambiguous matches remain unknown."
+      },
+      "vehicle_detection_source": {
+        "title": "Detection signals",
+        "description": "Profile: **{vehicle}**.\n\nIn use: plug **{plug_entity}**, location **{location_entity}**.\n\nDetection signals report that this car is plugged in and at home. Automatic vehicle selection and Virtual Plug & Charge use them.\n\nUse supported local entities from this profile’s vehicle integration, choose existing Home Assistant entities, or disable detection for this profile. Both cable connection and home presence are required. No additional cloud requests are made.",
+        "data": {
+          "vehicle_detection_source": "Source for detection"
+        },
+        "data_description": {
+          "vehicle_detection_source": "Where the cable and home signals of this car come from, or no detection."
+        }
+      },
+      "vehicle_detection_entities": {
+        "title": "Cable and home signals",
+        "description": "Profile: **{vehicle}**.\n\nChoose separate signals for this car. Cable connection must be a binary sensor with on = connected, or a sensor whose connected states you choose in the next step. Home presence must be a binary sensor with on = at home, or a person/device tracker with home = at home. Use signals reported to Home Assistant within 30 minutes. Reports do not prove when the car measured its location.",
+        "data": {
+          "vehicle_connected_entity": "Charging cable connected",
+          "vehicle_home_entity": "Vehicle at home"
+        },
+        "data_description": {
+          "vehicle_connected_entity": "Use this car’s cable-connected signal, not “currently charging”: the car must remain identifiable while paused or fully charged.",
+          "vehicle_home_entity": "Prefer the car’s own location signal. A person’s presence is only a useful substitute if it reliably indicates that this car is at home. Two matching cars or uncertain signals prevent automatic selection."
+        }
+      },
+      "vehicle_detection_connected_states": {
+        "title": "Cable connected states",
+        "description": "Profile: **{vehicle}**.\n\nChoose which states of `{entity}` mean that the charging cable is plugged into this car. Every other reported state counts as unplugged; unknown or unavailable prevents automatic selection.",
+        "data": {
+          "vehicle_connected_states": "Connected states"
+        },
+        "data_description": {
+          "vehicle_connected_states": "Pick the states the sensor reports for a plugged-in cable, or type one in exactly as the sensor shows it."
+        }
+      },
+      "vehicle_profile_open": {
+        "title": "Open profile",
+        "description": "Choose the car whose settings you want to change. Opening a profile does not select that car for charging.",
+        "data": {
+          "vehicle_profile_id": "Vehicle profile"
+        },
+        "data_description": {
+          "vehicle_profile_id": "The car whose settings open next."
+        }
+      },
+      "vehicle_profile": {
+        "title": "Vehicle profile",
+        "description": "Profile: **{vehicle}**.\n\nEverything here belongs only to this car and is kept even while another car is selected. Every item is optional:\n\n- **Name and vehicle source:** rename the profile or link it to the car in a vehicle integration such as BavarianData, so its data is read automatically.\n- **Charge level and charge limit:** lets Home Assistant stop at a vehicle charge target, for example 80 %. Needed for departure planning.\n- **Next departure:** starts charging in time to reach the target by a departure time instead of charging at once.\n- **Charging losses:** shows how much of the wallbox energy actually reached the battery.\n- **Detection signals:** cable and home signals that recognise this car. **Automatic selection** in the **Active vehicle** entity uses them, and with the wallbox switch **Virtual Plug & Charge** on, the recognised car starts charging when it is plugged in. With a planned departure it first pauses and starts in time; it charges at once if the time would otherwise be too short.",
+        "menu_options": {
+          "vehicle_profile_edit": "Name and vehicle source",
+          "vehicle_battery": "Charge level and charge limit",
+          "departure": "Next departure",
+          "losses": "Charging losses",
+          "vehicle_detection_signals": "Detection signals",
+          "vehicle": "Back to vehicles"
+        }
+      },
+      "vehicle_settings": {
+        "title": "Vehicle settings",
+        "description": "There are no vehicle profiles yet, so these settings apply to every car. Every item is optional:\n\n- **Charge level and charge limit:** lets Home Assistant stop at a vehicle charge target, for example 80 %. Needed for departure planning.\n- **Next departure:** starts charging in time to reach the target by a departure time instead of charging at once.\n- **Charging losses:** shows how much of the wallbox energy actually reached the battery.\n\nAdd a profile under Vehicles to keep separate settings for each car.",
+        "menu_options": {
+          "vehicle_battery": "Charge level and charge limit",
+          "departure": "Next departure",
+          "losses": "Charging losses",
+          "vehicle": "Back to vehicles"
+        }
+      },
+      "vehicle_battery": {
+        "title": "Charge level and charge limit",
+        "description": "Profile: **{vehicle}**.\n\nIn use: charge level **{soc_entity}**, charge limit **{limit_entity}**.\n\nThe charge level lets Home Assistant stop charging at a vehicle charge target, for example 80 %, and departure planning needs it to calculate the charging time. The car’s own charge limit can be used as an additional maximum. Set the target percentage afterwards on the wallbox device page.\n\nTo cancel only the current vehicle charge target, set Vehicle charge target to 0. Stop using vehicle charge level removes this profile’s source assignments here, including the optional maximum, and disables its departure planning; for the selected car it also clears the vehicle charge target and departure plan. The source entities in the vehicle integration remain unchanged, as do vehicle permission, the kWh target and charging state.",
+        "menu_options": {
+          "vehicle_soc": "Configure charge level",
+          "vehicle_source": "Configure charge level",
+          "vehicle_disable": "Stop using vehicle charge level",
+          "vehicle_profile": "Back to profile",
+          "wizard_next": "Next",
+          "wizard_finish": "Save and finish"
+        }
+      }
+    },
+    "error": {
+      "vehicle_soc_required": "Configure a vehicle charge-level source before adding its optional charge limit.",
+      "invalid_vehicle_entity": "Select an entity of the supported type.",
+      "loss_source_invalid": "Select a supported charging loss source and configure its matching vehicle or sensor.",
+      "cost_source_invalid": "Select a supported cost source and a sensor entity for a sensor-based price.",
+      "cost_price_invalid": "Enter a finite gross price per kWh between −1000 and 1000. Negative prices are allowed.",
+      "network_tariff_invalid": "Check the gross prices, tariff year, two to four active quarters and HT/NT periods. Use one 15-minute-aligned HH:MM-HH:MM period per line; periods must not overlap and must leave standard-tariff time.",
+      "departure_source_invalid": "Invalid timed-goal source",
+      "departure_calendar_required": "Choose a calendar for this event title",
+      "departure_calendar_title_required": "Enter the exact event title",
+      "departure_capacity_invalid": "Enter a usable capacity between 1 and 250 kWh",
+      "departure_weekdays_invalid": "Choose valid weekdays",
+      "departure_timezone_invalid": "Enter a valid time zone, for example Europe/Berlin",
+      "options_changed": "This section changed while you were editing it. Return and reopen it to use the latest values; your draft was not saved.",
+      "vehicle_provider_invalid": "Select a supported vehicle integration.",
+      "vehicle_device_invalid": "Select a vehicle belonging to the chosen integration.",
+      "capacity_source_invalid": "Select a fixed capacity, a capacity entity or the vehicle profile.",
+      "vehicle_profile_invalid": "Select an existing, unambiguous vehicle profile.",
+      "vehicle_profile_limit": "A maximum of eight vehicle profiles can be configured.",
+      "vehicle_profile_required": "Select a vehicle profile first.",
+      "vehicle_capability_unavailable": "The selected vehicle does not provide the required data. Enable the corresponding entity in its integration or choose a manual source.",
+      "vehicle_profile_name_invalid": "Enter a unique profile name with 1 to 80 characters.",
+      "vehicle_profile_confirm_required": "Confirm this action.",
+      "vehicle_detection_source_invalid": "Select one of the available detection sources.",
+      "vehicle_detection_entity_invalid": "Select an existing cable binary sensor and a supported home-presence entity.",
+      "vehicle_detection_entities_distinct": "Select separate entities for cable connection and home presence.",
+      "vehicle_connected_states_invalid": "Choose between one and eight connected states, each exactly as the sensor reports it.",
+      "service_settings_invalid": "The app rejected these values.",
+      "service_settings_failed": "The app could not save the setting reliably. Check it in the app under Runtime settings."
+    }
+  },
+  "selector": {
+    "control_mode": {
+      "options": {
+        "master": "Modbus master",
+        "read_only": "Read only"
+      }
+    },
+    "frame": {
+      "options": {
+        "8e1": "8E1 - 8 data bits, even parity, 1 stop bit",
+        "8n2": "8N2 - 8 data bits, no parity, 2 stop bits (default)",
+        "8o1": "8O1 - 8 data bits, odd parity, 1 stop bit"
+      }
+    },
+    "search": {
+      "options": {
+        "addresses": "Search every device address, about 20 seconds",
+        "full": "Search every address, baud rate and frame, several minutes",
+        "off": "Do not search, just report the error"
+      }
+    },
+    "recorder_profile": {
+      "options": {
+        "full": "Full history",
+        "detail": "Less detail",
+        "lean": "Energy and power statistics only"
+      }
+    },
+    "connection_type": {
+      "options": {
+        "rtu_over_tcp": "RTU over TCP (transparent adapter)",
+        "modbus_tcp": "Modbus TCP (translating gateway)"
+      }
+    },
+    "charging_network_module": {
+      "options": {
+        "none": "None; source is the final price",
+        "module_2": "Module 2; reduced network price",
+        "module_3": "Module 3; time-variable network price"
+      }
+    },
+    "charging_tariff_quarter": {
+      "options": {
+        "1": "Q1: January–March",
+        "2": "Q2: April–June",
+        "3": "Q3: July–September",
+        "4": "Q4: October–December"
+      }
+    },
+    "departure_weekdays": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "capacity_source": {
+      "options": {
+        "fixed": "Fixed capacity in kWh",
+        "entity": "Capacity from an entity",
+        "profile": "Usable capacity from the vehicle profile"
+      }
+    },
+    "vehicle_provider": {
+      "options": {
+        "bavariandata": "BavarianData",
+        "none": "Manual entity selection"
+      }
+    },
+    "charging_cost_source": {
+      "options": {
+        "fixed": "Fixed electricity price",
+        "sensor": "Electricity price sensor",
+        "disabled": "Disable cost estimates"
+      }
+    },
+    "vehicle_soc_source": {
+      "options": {
+        "profile": "From the active vehicle profile",
+        "entity": "Choose an entity manually"
+      }
+    },
+    "vehicle_detection_source": {
+      "options": {
+        "disabled": "Detection disabled for this profile",
+        "profile": "Use the vehicle integration",
+        "entities": "Select Home Assistant entities"
+      }
+    }
+  },
+  "services": {
+    "set_charging_current": {
+      "description": "Writes the energy-manager charging-current limit of a wallbox. 0 A means no limit, not a charging stop, so it needs the explicit opt-in below.",
+      "fields": {
+        "allow_unlimited": {
+          "description": "Allows writing 0 A, which removes the limit and makes the wallbox signal its maximum current.",
+          "name": "Allow unlimited"
+        },
+        "current": {
+          "description": "Charging-current limit in ampere. Use 0 A only together with \"allow unlimited\"; values between 0.01 A and 5.99 A are rejected because the wallbox would signal 0 A.",
+          "name": "Charging current"
+        },
+        "device_id": {
+          "description": "The wallbox device whose charging-current limit is written.",
+          "name": "Wallbox"
+        }
+      },
+      "name": "Set charging current"
+    },
+    "get_recorder_exclusions": {
+      "name": "Suggest Recorder exclusions",
+      "description": "Return a YAML suggestion using the actual entity IDs. Does not change Recorder or delete history. Merge the list into your existing configuration.",
+      "fields": {
+        "device_id": {
+          "name": "Wallboxes",
+          "description": "Wallboxes to include in the suggestion."
+        },
+        "profile": {
+          "name": "History profile",
+          "description": "Keep all history, reduce detail, or keep only energy and power statistics."
+        }
+      }
+    },
+    "start_guest_charging": {
+      "name": "Start guest charging",
+      "description": "Start immediately for this connection. The saved energy target, cost target and target time end the charge; the vehicle charge target does not apply to a guest.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "The wallbox this applies to. Can be left out when only one is set up."
+        }
+      }
+    },
+    "clear_target_time": {
+      "name": "Clear target time",
+      "description": "Clears the target time without changing the other targets."
+    },
+    "use_calendar_departure": {
+      "name": "Use next calendar event",
+      "description": "Take the next matching calendar event as the target time.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "The wallbox this applies to. Can be left out when only one is set up."
+        }
+      }
+    },
+    "use_vehicle_departure": {
+      "name": "Use vehicle departure",
+      "description": "Take the car's next departure as the target time.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "The wallbox this applies to. Can be left out when only one is set up."
+        }
+      }
+    },
+    "assign_vehicle_charge": {
+      "name": "Assign vehicle charge energy",
+      "description": "Assign the energy the car reports to the last charge.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "The wallbox this applies to. Can be left out when only one is set up."
+        }
+      }
+    }
+  }
+}

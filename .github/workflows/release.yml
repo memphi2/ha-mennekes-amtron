@@ -1,0 +1,322 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish, for example v1.1.0"
+        required: false
+        type: string
+
+# Serialize publication for a tag, including manual reruns. Never cancel a publisher.
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  # Tag refs can move. Never reuse or populate dependency caches across runs
+  # that may later execute with publication and attestation permissions.
+  PIP_NO_CACHE_DIR: "1"
+  RELEASE_SHA256SUMS: .release/SHA256SUMS
+  RELEASE_METADATA: .release/build-metadata.json
+  RELEASE_SBOM: .release/sbom.spdx.json
+
+jobs:
+  main-validation:
+    name: main validation gate
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+      - name: Require the tag to be the validated main commit
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          python3 scripts/check_git_privacy.py "refs/tags/${RELEASE_TAG}"
+          tag_sha="$(git rev-parse --verify "refs/tags/${RELEASE_TAG}^{commit}")"
+          git fetch --no-tags origin main
+          main_sha="$(git rev-parse origin/main)"
+          if [ "$tag_sha" != "$main_sha" ]; then
+            echo "::error::Release tag $RELEASE_TAG points to $tag_sha, but origin/main is $main_sha"
+            exit 1
+          fi
+
+          echo "commit=$tag_sha" >> "$GITHUB_OUTPUT"
+
+          # GitHub's run and job records are the evidence. A green workflow
+          # alone can include skipped jobs, so check the required names too.
+          for workflow in validate.yml codeql.yml; do
+            if [[ "$workflow" == validate.yml ]]; then
+              required='["validate (min-ha)", "validate (latest-ha)", "hacs", "hassfest", "dependabot", "runtime resource soak", "standalone Modbus service (amd64)", "standalone Modbus service (aarch64)"]'
+            else
+              required='["analyze (actions)", "analyze (python)"]'
+            fi
+            for attempt in $(seq 1 90); do
+              run="$(gh api --method GET "/repos/$REPOSITORY/actions/workflows/$workflow/runs" \
+                -f branch=main -f event=push -f head_sha="$tag_sha" -f per_page=1 --jq '.workflow_runs[0]')"
+              if [[ "$(jq -r '.status' <<<"$run")" == completed ]]; then
+                jq -e --arg sha "$tag_sha" --arg repo "$REPOSITORY" '
+                  .conclusion == "success" and .head_sha == $sha and .head_branch == "main"
+                  and .event == "push" and .head_repository.full_name == $repo' <<<"$run" >/dev/null
+                run_id="$(jq -r '.id' <<<"$run")"
+                gh api --paginate "/repos/$REPOSITORY/actions/runs/$run_id/jobs?filter=all&per_page=100" |
+                  jq -se --argjson required "$required" --arg sha "$tag_sha" '
+                    [.[].jobs[] | select(.head_sha == $sha)] as $jobs |
+                    all($required[]; . as $name |
+                      ([$jobs[] | select(.name == $name)] | max_by(.run_attempt, .id)) |
+                      .status == "completed" and .conclusion == "success")' >/dev/null
+                if [[ "$workflow" == validate.yml ]]; then
+                  echo "validation_run=$run_id" >> "$GITHUB_OUTPUT"
+                fi
+                echo "$workflow verified for $tag_sha (run $run_id)"
+                break
+              fi
+              if [[ "$attempt" == 90 ]]; then
+                echo "::error::Timed out waiting for $workflow on $tag_sha"
+                exit 1
+              fi
+              sleep 10
+            done
+          done
+
+      - name: Compare main validation with current stable Home Assistant
+        id: freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          VALIDATION_RUN: ${{ steps.source.outputs.validation_run }}
+        run: |
+          set -euo pipefail
+          latest="$(gh api repos/home-assistant/core/releases/latest --jq 'select(.draft == false and .prerelease == false) | .tag_name')"
+          [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          reusable="$(gh api --paginate "/repos/$REPOSITORY/actions/runs/$VALIDATION_RUN/artifacts?per_page=100" |
+            jq -s --arg prefix "latest-ha-$latest-attempt-" 'any(.[].artifacts[]; .expired == false and (.name | startswith($prefix)))')"
+          echo "reusable=$reusable" >> "$GITHUB_OUTPUT"
+          if [[ "$reusable" == false ]]; then
+            python="$(gh api "repos/home-assistant/core/contents/.python-version?ref=$latest" --jq '.content | @base64d')"
+            [[ "$python" =~ ^(3\.[0-9]+)(\.[0-9]+)?$ ]]
+            echo "python=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up Python for refreshed latest HA validation
+        if: steps.freshness.outputs.reusable == 'false'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.freshness.outputs.python }}
+      - name: Validate latest HA when main has no current evidence
+        if: steps.freshness.outputs.reusable == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install --upgrade homeassistant
+          python -m pip install -r requirements-dev.txt
+          python scripts/check_pymodbus_pin.py --install-only
+          python -m pip check
+          python scripts/check_ha_channel.py --expected latest
+          python scripts/check_validate.py --runtime-only
+
+  service-plan:
+    name: plan independent app release
+    needs: [main-validation]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      catalog_required: ${{ steps.plan.outputs.catalog_required }}
+      digest: ${{ steps.plan.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Require the checked-out main to match the validated commit
+        env:
+          VALIDATED_COMMIT: ${{ needs.main-validation.outputs.commit }}
+        run: |
+          set -euo pipefail
+          checked_out_commit="$(git rev-parse --verify HEAD)"
+          if [ "$checked_out_commit" != "$VALIDATED_COMMIT" ]; then
+            echo "::error::Main changed since validation; rerun the release for the validated main commit"
+            exit 1
+          fi
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -c requirements-release.txt packaging PyYAML
+      - name: Compare app inputs and verify any reusable publication
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: python scripts/plan_service_release.py --tag "$RELEASE_TAG" --repository "$GITHUB_REPOSITORY"
+
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs:
+      - main-validation
+      - service-plan
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ needs.main-validation.outputs.commit }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install release validation tools
+        run: |
+          python -m pip install -r requirements-release.txt
+          python -m pip check
+      - name: Resolve release tag
+        id: release-tag
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          python scripts/check_release_tag.py "$RELEASE_TAG"
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "ref=refs/tags/$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Build HACS release zip
+        run: |
+          zip_path="$(python scripts/build_hacs_release.py --print-path)"
+          echo "RELEASE_ZIP=$zip_path" >> "$GITHUB_ENV"
+      - name: Generate release metadata
+        env:
+          RELEASE_TAG: ${{ steps.release-tag.outputs.tag }}
+        run: |
+          python scripts/write_release_assets.py \
+            --zip "$RELEASE_ZIP" \
+            --tag "$RELEASE_TAG" \
+            --repository "$GITHUB_REPOSITORY" \
+            --sha256sums "$RELEASE_SHA256SUMS" \
+            --metadata "$RELEASE_METADATA" \
+            --sbom "$RELEASE_SBOM"
+      - name: Validate SPDX SBOM
+        run: pyspdxtools -i "$RELEASE_SBOM"
+      - name: Verify release assets
+        run: |
+          test -s "$RELEASE_ZIP"
+          test -s "$RELEASE_SHA256SUMS"
+          test -s "$RELEASE_METADATA"
+          test -s "$RELEASE_SBOM"
+          (cd .release && sha256sum -c SHA256SUMS)
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ha-mennekes-amtron-release
+          include-hidden-files: true
+          path: |
+            ${{ env.RELEASE_ZIP }}
+            ${{ env.RELEASE_SHA256SUMS }}
+            ${{ env.RELEASE_METADATA }}
+            ${{ env.RELEASE_SBOM }}
+          if-no-files-found: error
+      # Artifact attestations need a public repository or a paid plan. The
+      # release is still reproducible from the committed SHA256SUMS and SBOM
+      # without them, and the steps start working by themselves once the
+      # repository is published.
+      - name: Generate artifact attestation
+        id: provenance_attestation
+        if: github.event.repository.private == false
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ env.RELEASE_ZIP }}
+      - name: Generate SBOM attestation
+        id: sbom_attestation
+        if: github.event.repository.private == false
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ env.RELEASE_ZIP }}
+          sbom-path: ${{ env.RELEASE_SBOM }}
+      - name: Verify generated attestations
+        if: github.event.repository.private == false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_REF: ${{ steps.release-tag.outputs.ref }}
+          RELEASE_COMMIT: ${{ steps.release-tag.outputs.commit }}
+          PROVENANCE_BUNDLE: ${{ steps.provenance_attestation.outputs.bundle-path }}
+          SBOM_BUNDLE: ${{ steps.sbom_attestation.outputs.bundle-path }}
+        run: |
+          gh attestation verify "$RELEASE_ZIP" \
+            --repo "$GITHUB_REPOSITORY" \
+            --bundle "$PROVENANCE_BUNDLE" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --source-ref "$RELEASE_REF" \
+            --source-digest "$RELEASE_COMMIT"
+          gh attestation verify "$RELEASE_ZIP" \
+            --repo "$GITHUB_REPOSITORY" \
+            --bundle "$SBOM_BUNDLE" \
+            --predicate-type "https://spdx.dev/Document/v2.3" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --source-ref "$RELEASE_REF" \
+            --source-digest "$RELEASE_COMMIT"
+      - name: Publish GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release-tag.outputs.tag }}
+        run: |
+          python scripts/publish_release.py --tag "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
+      - name: Verify the published release against the approved source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ steps.release-tag.outputs.commit }}
+        run: python scripts/release_check.py --ref "$RELEASE_COMMIT" --published --repo "$GITHUB_REPOSITORY"
+
+  service-catalog:
+    name: publish app catalog
+    needs: [publish, main-validation, service-plan]
+    if: >-
+      ${{ always() && needs.publish.result == 'success' &&
+          needs.main-validation.result == 'success' &&
+          needs.service-plan.result == 'success' && needs.service-plan.outputs.catalog_required == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: service-catalog
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.main-validation.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -c requirements-release.txt packaging PyYAML
+      - name: Advance app catalog after release verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          RELEASE_DIGEST: ${{ needs.service-plan.outputs.digest }}
+        run: python scripts/publish_service_catalog.py --tag "$RELEASE_TAG" --digest "$RELEASE_DIGEST"

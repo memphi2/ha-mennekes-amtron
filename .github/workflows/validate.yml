@@ -1,0 +1,349 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "43 5 10 * *"
+  workflow_dispatch:
+
+# Superseded PR heads can stop; main and scheduled evidence must complete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ha-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      changed: ${{ steps.core.outputs.changed }}
+      python: ${{ steps.core.outputs.python }}
+    steps:
+      - name: Resolve stable HA and its Python series
+        id: core
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release="$(gh api repos/home-assistant/core/releases/latest)"
+          tag="$(jq -er '.tag_name' <<< "$release")"
+          [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            published="$(jq -er '.published_at' <<< "$release")"
+            previous="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/validate.yml/runs?event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].created_at // empty')"
+            if [[ -n "$previous" && "$previous" > "$published" ]]; then
+              echo "HA $tag already checked"
+              exit 0
+            fi
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          python="$(gh api "repos/home-assistant/core/contents/.python-version?ref=$tag" --jq '.content | @base64d')"
+          [[ "$python" =~ ^(3\.[0-9]+)(\.[0-9]+)?$ ]]
+          echo "python=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+
+  validate:
+    needs: ha-release
+    if: &validate-run >-
+      !cancelled() && (github.event_name != 'schedule' || needs.ha-release.outputs.changed == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The minimum entry proves the integration runs on the oldest
+          # supported release; latest stable additionally type-checks it,
+          # because Home Assistant's own annotations moved from voluptuous to
+          # probatio in 2026.10 and cannot both be satisfied at once.
+          - name: min-ha
+            python-version: "3.14"
+            homeassistant: "2026.9.0"
+            requirements-lock: requirements-dev-min-ha.txt
+            validate-arguments: "--skip-typing"
+          - name: latest-ha
+            python-version: ${{ needs.ha-release.outputs.python || '3.14' }}
+            homeassistant: "latest"
+            requirements-lock: requirements-dev.txt
+            validate-arguments: ""
+    name: validate (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            ${{ matrix.requirements-lock }}
+            custom_components/mennekes_amtron_rtu/manifest.json
+      - name: Install Python validation tools
+        env:
+          HA_TARGET: ${{ matrix.homeassistant }}
+          REQUIREMENTS_LOCK: ${{ matrix.requirements-lock }}
+        run: |
+          if [ "$HA_TARGET" = latest ]; then
+            python -m pip install --upgrade homeassistant
+          else
+            python -m pip install "homeassistant==$HA_TARGET"
+          fi
+          python -m pip install -r "$REQUIREMENTS_LOCK"
+          python scripts/check_pymodbus_pin.py --install-only
+          python -m pip check
+      - name: Verify installed Home Assistant target
+        env:
+          HA_TARGET: ${{ matrix.homeassistant }}
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/check_ha_channel.py --expected "$HA_TARGET"
+      - name: Validation gates
+        run: python scripts/check_validate.py --runtime-only ${{ matrix.validate-arguments }}
+
+      - name: Record the validated stable HA version
+        id: evidence
+        if: matrix.homeassistant == 'latest' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          python -c 'from importlib.metadata import version; print(version("homeassistant"))' > "$RUNNER_TEMP/tested-ha.txt"
+          echo "version=$(cat "$RUNNER_TEMP/tested-ha.txt")" >> "$GITHUB_OUTPUT"
+      - name: Save latest HA evidence for release
+        if: steps.evidence.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: latest-ha-${{ steps.evidence.outputs.version }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tested-ha.txt
+          if-no-files-found: error
+
+  modbus-service:
+    needs: ha-release
+    if: *validate-run
+    name: standalone Modbus service (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: amd64
+            runner: ubuntu-24.04
+          - architecture: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Build and install the standalone package without Home Assistant
+        run: |
+          python -m pip wheel --no-deps . --wheel-dir /tmp/amtron-wheel
+          python -m venv /tmp/amtron-service
+          /tmp/amtron-service/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-service.txt
+          /tmp/amtron-service/bin/python -m pip install --no-deps /tmp/amtron-wheel/*.whl
+          /tmp/amtron-service/bin/python -m pip check
+          /tmp/amtron-service/bin/python -c 'import importlib.util; import amtron_device.server; assert importlib.util.find_spec("homeassistant") is None'
+          /tmp/amtron-service/bin/amtron-modbus-service --help
+      - name: Verify the app export and build the actual release Docker context
+        run: |
+          python scripts/build_service_app.py --output /tmp/amtron-app
+          # Both source builds share the locked base and Python layers.
+          docker build -t amtron-service:test .
+          docker run --rm amtron-service:test amtron-modbus-service --help
+          docker run --rm amtron-service:test python -m pip check
+          # The image's own user, with the group of serial adapters.
+          test "$(docker run --rm amtron-service:test id -u)" = 10001
+          docker run --rm amtron-service:test id -Gn | grep -qw dialout
+          python -m pip install -c requirements-release.txt packaging
+          python scripts/service_image.py --image amtron-service:test
+          # The way Supervisor runs it: root, default capabilities, then none.
+          docker build -t amtron-app:test /tmp/amtron-app
+          python scripts/service_image.py --image amtron-app:test --as-root
+          docker run --rm --network none -i amtron-app:test python -I - < scripts/check_service_licenses.py
+      - name: Record the locally built app dependencies
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          image: amtron-app:test
+          format: spdx-json
+          output-file: service-${{ matrix.architecture }}.spdx.json
+          artifact-name: service-${{ matrix.architecture }}.spdx.json
+          upload-release-assets: false
+          dependency-snapshot: false
+      - name: Install AppArmor validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends apparmor
+      - name: Require the service to run under its AppArmor profile
+        run: python scripts/check_service_apparmor.py --image amtron-service:test
+      - name: Show test-profile denials after a failed validation
+        if: failure()
+        run: |
+          sudo journalctl --dmesg --no-pager --since '10 minutes ago' |
+            grep -F 'profile="amtron-ci-' | tail -n 60 || true
+
+  # Preview checks are maintenance signals, not part of the PR/release matrix.
+  # Follow the interpreter used by Core development, including a Python transition.
+  next-ha:
+    needs: ha-release
+    name: next-ha (early warning)
+    if: &maintenance-run >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && needs.ha-release.outputs.changed == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Resolve the next HA Python series
+        id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python="$(gh api 'repos/home-assistant/core/contents/.python-version?ref=dev' --jq '.content | @base64d')"
+          [[ "$python" =~ ^(3\.[0-9]+)(\.[0-9]+)?$ ]]
+          echo "python=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.preview.outputs.python }}
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            custom_components/mennekes_amtron_rtu/manifest.json
+      - name: Install the next Home Assistant
+        run: |
+          python -m pip install --pre --upgrade homeassistant
+          python -m pip install -r requirements-dev.txt
+          python scripts/check_pymodbus_pin.py --install-only
+          python -m pip check
+      - name: Report the resolved version
+        run: |
+          python - <<'PY'
+          from importlib.metadata import version
+
+          print(f"::notice::next-ha resolved homeassistant=={version('homeassistant')}")
+          PY
+      - name: Validation gates
+        run: python scripts/check_validate.py --runtime-only
+
+  runtime-soak:
+    needs: ha-release
+    if: *validate-run
+    name: runtime resource soak
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ needs.ha-release.outputs.python || '3.14' }}
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            custom_components/mennekes_amtron_rtu/manifest.json
+      - &install-stable
+        name: Install latest stable HA and validation tools
+        run: |
+          python -m pip install --upgrade homeassistant
+          python -m pip install "$(grep '^pytest==' requirements-dev.txt)"
+          python scripts/check_pymodbus_pin.py --install
+          python -m pip check
+      - &verify-stable
+        name: Verify latest stable HA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/check_ha_channel.py
+      - name: Measure repeated lifecycle, recovery and serial cleanup
+        run: python scripts/check_runtime_soak.py --cycles 30 --idle-seconds 10
+
+  runtime-steady:
+    needs: ha-release
+    name: continuous runtime soak
+    if: *maintenance-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ needs.ha-release.outputs.python || '3.14' }}
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            custom_components/mennekes_amtron_rtu/manifest.json
+      - *install-stable
+      - *verify-stable
+      - name: Measure one hour of serial operation and Recorder maintenance
+        run: python scripts/check_runtime_steady.py --seconds 3600 --json-output /tmp/amtron-steady.json
+      - name: Retain measurements
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: amtron-steady-runtime
+          path: /tmp/amtron-steady.json
+          if-no-files-found: error
+
+  public-privacy:
+    needs: ha-release
+    name: public privacy audit
+    if: *maintenance-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Inspect published text and release assets without modifying GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/audit_github_public.py
+
+  dependabot:
+    needs: ha-release
+    if: *validate-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Check Git history for private email
+        run: python3 scripts/check_git_privacy.py HEAD
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            requirements-static.txt
+            requirements-release.txt
+      - name: Check Dependabot and repository rules
+        run: |
+          python -m pip install -r requirements-static.txt
+          python scripts/check_validate.py --static-only
+      - name: Test app JavaScript
+        timeout-minutes: 2
+        run: node --test tests/*.test.cjs
+
+  hacs:
+    needs: ha-release
+    if: *validate-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: HACS validation
+        uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
+        with:
+          category: integration
+
+  hassfest:
+    needs: ha-release
+    if: *validate-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Hassfest
+        uses: home-assistant/actions/hassfest@cd6f3635a740c84d8a14f6121a90068b8ece6bf6 # master

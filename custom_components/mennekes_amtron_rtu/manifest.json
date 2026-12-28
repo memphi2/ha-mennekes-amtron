@@ -1,0 +1,26 @@
+{
+  "domain": "mennekes_amtron_rtu",
+  "name": "Mennekes Amtron RTU",
+  "after_dependencies": [
+    "hassio"
+  ],
+  "categories": [
+    "energy.ev_charging"
+  ],
+  "codeowners": [
+    "@memphi2"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/memphi2/ha-mennekes-amtron",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/memphi2/ha-mennekes-amtron/issues",
+  "loggers": [
+    "pymodbus"
+  ],
+  "requirements": [
+    "pymodbus[serial]>=3.13.1"
+  ],
+  "version": "1.1.0"
+}

@@ -1,0 +1,242 @@
+# Eine manuelle Karte (Mushroom): Statuskachel und zwei Chip-Reihen. Entity-IDs bei Bedarf anpassen.
+type: vertical-stack
+cards:
+  - type: custom:mushroom-template-card
+    entity: sensor.mennekes_amtron_ladestatus
+    primary: "AMTRON · {{ states('sensor.mennekes_amtron_gesamtleistung', with_unit=True) if has_value('sensor.mennekes_amtron_gesamtleistung') else '—' }}"
+    secondary: >-
+      {%- set p = namespace(l=[]) -%}
+      {%- set c = states('number.mennekes_amtron_kostenziel') | float(0) -%}
+      {%- set e = states('number.mennekes_amtron_ladeziel') | float(0) -%}
+      {%- set g = ' (%d %%)' % (states('sensor.mennekes_amtron_zielfortschritt') | int) if has_value('sensor.mennekes_amtron_zielfortschritt') else '' -%}
+      {%- if c > 0 %}{% set p.l = p.l + [states('number.mennekes_amtron_kostenziel', with_unit=True) ~ g] %}{% elif e > 0 %}{% set p.l = p.l + ['%g kWh' % e ~ g] %}{% endif -%}
+      {%- if has_value('datetime.mennekes_amtron_zielzeitpunkt') %}{% set p.l = p.l + ['bis ' ~ as_local(as_datetime(states('datetime.mennekes_amtron_zielzeitpunkt'))).strftime('%H:%M')] %}{% endif -%}
+      {%- set s = states('number.mennekes_amtron_fahrzeug_ladeziel') | float(0) -%}
+      {%- if s > 0 %}{% set p.l = p.l + ['%d %%' % s] %}{% endif -%}
+      {%- set t = state_attr('sensor.mennekes_amtron_wartegrund_beim_laden', 'departure_plan') -%}
+      {{ 'Warte auf erste Messung' if is_state(entity, 'unknown') else 'Verbindung unterbrochen' if is_state(entity, 'unavailable') else state_translated(entity) }} · {{ states('sensor.mennekes_amtron_energie_der_sitzung', with_unit=True) if has_value('sensor.mennekes_amtron_energie_der_sitzung') else '—' }}
+      {%- if has_value('sensor.mennekes_amtron_geschatzte_ladekosten_aktuelle_ladung') %} · {{ states('sensor.mennekes_amtron_geschatzte_ladekosten_aktuelle_ladung', with_unit=True) }}{% endif %}
+
+      {{ 'Ziele: ' ~ p.l | join(' · ') if p.l else 'Kein Ziel' }}
+      {%- if t not in [none, 'disabled'] %} · Planung: {{ state_attr_translated('sensor.mennekes_amtron_wartegrund_beim_laden', 'departure_plan') }}{% endif %}
+    multiline_secondary: true
+    icon: mdi:ev-station
+    color: >-
+      {% set s = states(entity) %}{{ 'green' if s == 'charging' else 'amber' if s in ['paused', 'phase_switching']
+      else 'red' if s in ['wallbox_error', 'unavailable']
+      else 'amber' if s in ['state_uncertain', 'data_missing']
+      else 'grey' if s in ['unknown', 'checking_status', 'initializing'] else 'blue' }}
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-chips-card
+    chips:
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: switch.mennekes_amtron_virtuelles_plug_charge
+            state_not: [unknown, unavailable]
+        chip:
+          type: template
+          entity: switch.mennekes_amtron_virtuelles_plug_charge
+          content: >-
+            {{ 'P&C bereit' if state_attr('sensor.mennekes_amtron_wartegrund_beim_laden', 'plug_charge') in ['authorized', 'manual_release']
+            else 'P&C wartet' if is_state(entity, 'on') else 'P&C aus' }}
+          icon: mdi:car-key
+          icon_color: >-
+            {{ 'green' if state_attr('sensor.mennekes_amtron_wartegrund_beim_laden', 'plug_charge') in ['authorized', 'manual_release']
+            else 'amber' if is_state(entity, 'on') else 'grey' }}
+          tap_action:
+            action: more-info
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: select.mennekes_amtron_aktives_fahrzeug
+            state_not: [unknown, unavailable]
+        chip:
+          type: template
+          entity: select.mennekes_amtron_aktives_fahrzeug
+          content: "{{ states(entity) }}"
+          icon: mdi:car
+          icon_color: green
+          tap_action:
+            action: more-info
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: number.mennekes_amtron_ladestrom_begrenzung
+            state_not: [unknown, unavailable]
+        chip:
+          type: template
+          entity: number.mennekes_amtron_ladestrom_begrenzung
+          content: "{{ states(entity) | int(0) }} A"
+          icon: mdi:current-ac
+          tap_action:
+            action: more-info
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: select.mennekes_amtron_angeforderte_phasen
+            state_not: [unknown, unavailable]
+        chip:
+          type: template
+          entity: select.mennekes_amtron_angeforderte_phasen
+          content: "{{ '1 Phase' if is_state(entity, 'single_phase') else 'Alle Phasen' }}"
+          icon: mdi:sine-wave
+          tap_action:
+            action: more-info
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: button.mennekes_amtron_vorgemerkte_anderung_abbrechen
+            state_not: unavailable
+        chip:
+          type: template
+          content: "Änderung abbrechen"
+          icon: mdi:close-circle-outline
+          icon_color: amber
+          tap_action:
+            action: perform-action
+            perform_action: button.press
+            target:
+              entity_id: button.mennekes_amtron_vorgemerkte_anderung_abbrechen
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: switch.mennekes_amtron_laden_pausiert
+            state_not: [unknown, unavailable]
+        chip:
+          type: template
+          entity: switch.mennekes_amtron_laden_pausiert
+          content: "{{ 'Pausiert' if is_state(entity, 'on') else 'Pause' }}"
+          icon: mdi:pause
+          icon_color: "{{ 'amber' if is_state(entity, 'on') else 'grey' }}"
+          tap_action:
+            action: toggle
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: switch.mennekes_amtron_ladefreigabe
+            state_not: [unknown, unavailable]
+        chip:
+          type: template
+          entity: switch.mennekes_amtron_ladefreigabe
+          content: "{{ 'Freigabe' if is_state(entity, 'on') else 'Freigabe aus' }}"
+          icon: "{{ 'mdi:lock-open-variant' if is_state(entity, 'on') else 'mdi:lock' }}"
+          icon_color: "{{ 'green' if is_state(entity, 'on') else 'red' }}"
+          tap_action:
+            action: more-info
+  - type: custom:mushroom-chips-card
+    chips:
+      - type: template
+        entity: number.mennekes_amtron_ladeziel
+        content: >-
+          {% set e = states(entity) | float(0) %}{{ '%g kWh' % e if e > 0 else 'Ladeziel' }}
+        icon: mdi:lightning-bolt
+        icon_color: "{{ 'blue' if states(entity) | float(0) > 0 else 'grey' }}"
+        tap_action:
+          action: more-info
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: number.mennekes_amtron_kostenziel
+            state_not: unavailable
+        chip:
+          type: template
+          entity: number.mennekes_amtron_kostenziel
+          content: >-
+            {{ states(entity, with_unit=True) if states(entity) | float(0) > 0 else 'Kostenziel' }}
+          icon: mdi:cash
+          icon_color: "{{ 'blue' if states(entity) | float(0) > 0 else 'grey' }}"
+          tap_action:
+            action: more-info
+      - type: template
+        entity: datetime.mennekes_amtron_zielzeitpunkt
+        content: >-
+          {{ as_local(as_datetime(states(entity))).strftime('%d.%m. %H:%M') if has_value(entity) else 'Zielzeitpunkt' }}
+        icon: mdi:clock-outline
+        icon_color: "{{ 'blue' if has_value(entity) else 'grey' }}"
+        tap_action:
+          action: more-info
+        hold_action:
+          action: perform-action
+          perform_action: mennekes_amtron_rtu.clear_target_time
+          target:
+            entity_id: datetime.mennekes_amtron_zielzeitpunkt
+          confirmation:
+            text: "Zielzeitpunkt löschen? Die anderen Ziele bleiben."
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: button.mennekes_amtron_ziele_aufheben
+            state_not: unavailable
+        chip:
+          type: template
+          content: "Ziele aufheben"
+          icon: mdi:target-variant
+          icon_color: amber
+          tap_action:
+            action: perform-action
+            perform_action: button.press
+            target:
+              entity_id: button.mennekes_amtron_ziele_aufheben
+            confirmation:
+              text: "Alle Ziele aufheben? Zielzeitpunkt, Lade-, Kosten- und Fahrzeugziel werden gelöscht."
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: number.mennekes_amtron_fahrzeug_ladeziel
+            state_not: unavailable
+        chip:
+          type: template
+          entity: number.mennekes_amtron_fahrzeug_ladeziel
+          content: >-
+            {% set s = states(entity) | float(0) %}{{ '%d %%' % s if s > 0 else 'Fahrzeugziel' }}
+          icon: mdi:battery-charging-80
+          icon_color: "{{ 'blue' if states(entity) | float(0) > 0 else 'grey' }}"
+          tap_action:
+            action: more-info
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: binary_sensor.mennekes_amtron_gastladen
+            state: "off"
+        chip:
+          type: template
+          content: "Gast starten"
+          icon: mdi:account-arrow-right
+          icon_color: blue
+          tap_action:
+            action: perform-action
+            perform_action: button.press
+            target:
+              entity_id: button.mennekes_amtron_gastladen_starten
+            confirmation:
+              text: "Gastladen jetzt starten? Die Ladung endet beim gewählten kWh- oder Geldlimit oder zur Endzeit, je nachdem, was zuerst eintritt."
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: select.mennekes_amtron_aktives_fahrzeug
+            state_not: unavailable
+        chip:
+          type: template
+          content: "Kalender"
+          icon: mdi:calendar-import
+          tap_action:
+            action: perform-action
+            perform_action: mennekes_amtron_rtu.use_calendar_departure
+            confirmation:
+              text: "Abfahrt übernehmen? Ein Abfahrtsplan darf eine manuelle Pause aufheben."
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: select.mennekes_amtron_aktives_fahrzeug
+            state_not: unavailable
+        chip:
+          type: template
+          content: "Fahrzeugtimer"
+          icon: mdi:car-clock
+          tap_action:
+            action: perform-action
+            perform_action: mennekes_amtron_rtu.use_vehicle_departure
+            confirmation:
+              text: "Abfahrt übernehmen? Ein Abfahrtsplan darf eine manuelle Pause aufheben."

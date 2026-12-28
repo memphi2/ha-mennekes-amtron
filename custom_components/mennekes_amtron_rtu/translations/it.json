@@ -1,0 +1,2018 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Questa wallbox è già configurata.",
+      "reconfigure_successful": "La connessione è stata aggiornata.",
+      "reauth_successful": "L’accesso è stato aggiornato.",
+      "unique_id_mismatch": "Questa connessione appartiene a un’altra wallbox.",
+      "invalid_service_discovery": "L'app ha fornito dati di connessione non validi.",
+      "service_identity_changed": "La wallbox rilevata è cambiata. Riavvia la configurazione.",
+      "service_discovery_updated": "L'integrazione esistente ora usa la connessione dell'app rilevata.",
+      "multiple_service_apps": "Sono state trovate più app Modbus. Seleziona l'app rilevata corretta in Dispositivi e servizi.",
+      "connection_settings_changed": "Le impostazioni di connessione sono cambiate durante l’autenticazione. Le credenziali verificate non sono state salvate. Controlla la connessione attuale prima di riprovare.",
+      "reauth_not_supported": "Questo collegamento non usa l’accesso TCP dell’adattatore. Modifica le impostazioni tramite « Cambia collegamento »."
+    },
+    "error": {
+      "cannot_connect": "Impossibile aprire la porta seriale oppure la wallbox non ha risposto. Controlla il cablaggio (Modbus A è +, B è -), la porta e i parametri del bus.",
+      "invalid_response": "Il dispositivo ha risposto, ma non ha comunicato la versione della mappa Modbus. Controlla l'indirizzo del dispositivo e che i DIP switch 4 e 5 del banco S1 siano attivi.",
+      "not_found": "Nessuna wallbox ha risposto su questa porta. Controlla il cablaggio (Modbus A è +, B è -, GND collegato) e che i DIP switch 4 e 5 del banco S1 siano attivi, quindi riavvia la wallbox.",
+      "cannot_connect_service": "L'app non è raggiungibile in rete. Verifica che sia in esecuzione e accetti connessioni sulla porta 8765.",
+      "service_discovery_requires_serial": "L'app non ha ancora letto un numero di serie. Controlla la connessione alla wallbox e riprova.",
+      "service_auth_failed": "Il servizio Modbus ha rifiutato l’autenticazione. Per un’app di Supervisor, conferma di nuovo per recuperare le credenziali attuali. Per un servizio ospitato separatamente, inserisci il suo token di accesso attuale.",
+      "service_not_ready": "L'autenticazione all'app è riuscita, ma i dati della wallbox non sono ancora disponibili. Controlla il registro dell'app e riprova.",
+      "service_invalid_response": "L’app risponde, ma i suoi dati non sono stati accettati. Il registro di Home Assistant indica la sezione dei dati interessata. Controlla il registro e scarica la diagnostica prima di riavviare l’app.",
+      "invalid_network_config": "Inserisci un nome host o un indirizzo IP senza schema URL, una porta TCP da 1 a 65535 e il protocollo di connessione corretto.",
+      "cannot_connect_network": "L’adattatore LAN non è raggiungibile o la wallbox non risponde. Controlla host, porta, protocollo e impostazioni seriali dell’adattatore.",
+      "invalid_network_response": "L’adattatore ha risposto, ma non ha indicato una mappa registri Modbus valida. Controlla indirizzo della wallbox, protocollo dell’adattatore e modalità satellite.",
+      "service_discovery_unavailable": "Non è stato possibile recuperare le credenziali attuali di questa app. Controlla l’app e Supervisor, avvia o riavvia l’app se necessario, quindi conferma di nuovo.",
+      "service_version_mismatch": "Il servizio Modbus non soddisfa i requisiti di API o di versione minima di questa integrazione. Usa una versione compatibile del servizio come indicato nelle note di rilascio dell’integrazione. Se entrambi i componenti richiedono un aggiornamento, aggiorna prima l’app o il servizio ospitato separatamente.",
+      "invalid_tcp_auth_password": "Inserisci la password web attuale: da 1 a 9 caratteri ASCII stampabili, senza spazi.",
+      "invalid_gateway_config": "Verifica baud rate supportato, formato e password web attuale. L’accesso TCP richiede una password valida.",
+      "gateway_unsupported": "Questo modello, firmware o modalità non può essere configurato automaticamente. Configura manualmente l’adattatore e disattiva « Configura adattatore LAN ».",
+      "gateway_unreachable": "Impossibile leggere le impostazioni. Verifica indirizzo e accesso alla rete locale oppure usa la configurazione manuale.",
+      "gateway_changed": "Le impostazioni sono cambiate dopo questa anteprima. Riavvia la configurazione della connessione per leggere i valori attuali.",
+      "gateway_apply_failed": "Impossibile applicare e verificare le impostazioni. Verifica la password web attuale e la connessione all’adattatore.",
+      "gateway_rollback_failed": "Impossibile confermare le impostazioni precedenti dopo l’errore. La vecchia connessione dell’integrazione resta arrestata. Controlla manualmente l’adattatore prima di riconnetterti.",
+      "gateway_authentication_failed": "L’adattatore ha rifiutato la password web attuale. Controlla la password della sua interfaccia web."
+    },
+    "progress": {
+      "searching": "Ricerca di una wallbox sul bus: fino a {candidates} combinazioni, circa {minutes} minuti più le verifiche di connessione. Non viene scritto alcun registro. Durante la riconfigurazione, la connessione esistente e l'heartbeat vengono sospesi; si applica il comportamento di fallback configurato nella wallbox."
+    },
+    "step": {
+      "reconfigure": {
+        "title": "Modifica connessione",
+        "menu_options": {
+          "server": "Connetti al servizio Modbus",
+          "serial_reconfigure": "Modifica connessione seriale",
+          "network_reconfigure": "Modifica connessione adattatore LAN"
+        },
+        "description": "Scegli la nuova connessione della wallbox. Se la connessione è gestita dall’app Modbus, modifica lì le impostazioni USB o LAN. Mantieni attiva una sola connessione Modbus alla wallbox."
+      },
+      "search_result": {
+        "description": "Una wallbox ha risposto dopo {attempts} tentativi:\n\n- Indirizzo del dispositivo: **{device_id}**\n- Bus: **{baudrate} baud, {frame}**\n- Mappa Modbus: **{layout}**\n- Numero di serie: **{serial_number}**\n\nConferma per configurare la wallbox con questi valori.",
+        "title": "Wallbox trovata"
+      },
+      "user": {
+        "title": "Connetti la wallbox",
+        "menu_options": {
+          "server": "Servizio Modbus (continua durante i riavvii di HA)",
+          "serial": "Connessione seriale diretta",
+          "network": "Connessione diretta tramite adattatore LAN"
+        },
+        "description": "Scegli come Home Assistant raggiunge la wallbox. Si consiglia l’app Modbus facoltativa: mantiene l’heartbeat durante un riavvio di Home Assistant. Un’app Supervisor in esecuzione viene rilevata automaticamente. Le connessioni dirette USB o LAN non richiedono l’app."
+      },
+      "serial": {
+        "data": {
+          "baudrate": "Velocità seriale (baud)",
+          "device_id": "Indirizzo del dispositivo Modbus",
+          "frame": "Formato dei dati seriali",
+          "port": "Porta seriale",
+          "search": "Se questi valori non funzionano"
+        },
+        "data_description": {
+          "baudrate": "Deve corrispondere all’impostazione della wallbox. Il valore di fabbrica è 57600 baud.",
+          "device_id": "Il valore di fabbrica è 50. Con lo strumento di configurazione MENNEKES si possono impostare indirizzi da 10 a 50.",
+          "frame": "Bit di dati, parità e bit di stop devono corrispondere alla wallbox. L’impostazione di fabbrica è 8N2.",
+          "port": "Percorso dell'adattatore USB RS-485. Preferisci un percorso /dev/serial/by-id: /dev/ttyUSB0 può cambiare tra un riavvio e l'altro.",
+          "search": "L'indirizzo del dispositivo e i parametri del bus possono essere modificati con lo strumento di configurazione MENNEKES. Un impianto esistente può quindi usare valori diversi. La ricerca invia richieste di lettura. Usala solo su un bus senza altri master Modbus."
+        },
+        "description": "La wallbox deve essere configurata come satellite Modbus: attiva i DIP switch 4 e 5 del banco S1, quindi riavvia la wallbox. Questa integrazione è verificata con la mappa dei registri {validated_layout}.",
+        "title": "Mennekes Amtron RTU"
+      },
+      "serial_reconfigure": {
+        "data": {
+          "baudrate": "Velocità seriale (baud)",
+          "device_id": "Indirizzo del dispositivo Modbus",
+          "frame": "Formato dei dati seriali",
+          "port": "Porta seriale",
+          "search": "Se questi valori non funzionano"
+        },
+        "data_description": {
+          "baudrate": "Deve corrispondere all’impostazione della wallbox. Il valore di fabbrica è 57600 baud.",
+          "device_id": "Il valore di fabbrica è 50. Con lo strumento di configurazione MENNEKES si possono impostare indirizzi da 10 a 50.",
+          "frame": "Bit di dati, parità e bit di stop devono corrispondere alla wallbox. L’impostazione di fabbrica è 8N2.",
+          "port": "Percorso dell'adattatore USB RS-485. Preferisci un percorso /dev/serial/by-id: /dev/ttyUSB0 può cambiare tra un riavvio e l'altro.",
+          "search": "L'indirizzo del dispositivo e i parametri del bus possono essere modificati con lo strumento di configurazione MENNEKES. Un impianto esistente può quindi usare valori diversi. La ricerca invia richieste di lettura. Usala solo su un bus senza altri master Modbus."
+        },
+        "description": "La wallbox deve essere configurata come satellite Modbus: attiva i DIP switch 4 e 5 del banco S1, quindi riavvia la wallbox. Questa integrazione è verificata con la mappa dei registri {validated_layout}.",
+        "title": "Mennekes Amtron RTU"
+      },
+      "server": {
+        "title": "Connetti al servizio Modbus",
+        "description": "Le app Supervisor si connettono automaticamente senza inserire URL o token. Questo modulo è per un servizio su un host separato.",
+        "data": {
+          "server_url": "URL del servizio",
+          "server_token": "Token di accesso"
+        },
+        "data_description": {
+          "server_url": "Indirizzo HTTP del servizio Modbus indipendente, normalmente sulla porta 8765. Non inserire qui l’indirizzo dell’adattatore Modbus LAN.",
+          "server_token": "Usa il token di accesso configurato nel servizio ospitato separatamente. L’app Supervisor fornisce il token automaticamente; questo modulo non serve per quell’app."
+        }
+      },
+      "hassio_confirm": {
+        "title": "Connetti l'app Modbus",
+        "description": "L'app Modbus è stata rilevata automaticamente. L'indirizzo e il token di accesso vengono forniti automaticamente. Conferma la connessione. Una voce esistente per questa wallbox mantiene gli ID del dispositivo e delle entità. Una voce disabilitata rimane tale finché non la riabiliti."
+      },
+      "network": {
+        "title": "Connessione tramite adattatore LAN",
+        "description": "Collega una wallbox RTU supportata tramite un adattatore Ethernet-RS-485. Scegli RTU over TCP trasparente oppure un gateway che traduce Modbus TCP in RTU. Imposta velocità e formato seriale sull’adattatore. Usa una rete privata affidabile e l’accesso esclusivo al bus. Mappa registri verificata: {validated_layout}.",
+        "data": {
+          "connection_type": "Protocollo di connessione",
+          "host": "Indirizzo IP o nome host dell’adattatore",
+          "tcp_port": "Porta TCP adattatore",
+          "device_id": "Indirizzo dispositivo Modbus",
+          "tcp_authentication": "Connetti tramite accesso TCP",
+          "configure_gateway": "Configura adattatore LAN"
+        },
+        "data_description": {
+          "connection_type": "Deve corrispondere alla modalità dell’adattatore: RTU over TCP trasparente oppure traduzione da Modbus TCP a RTU.",
+          "host": "Nome host o indirizzo IP dell’adattatore LAN, senza http:// o percorsi URL.",
+          "tcp_port": "Porta TCP configurata sull’adattatore; valore predefinito 502. Non è la porta HTTP 8765 del servizio indipendente.",
+          "device_id": "Indirizzo della wallbox dietro l’adattatore; predefinito 50, intervallo supportato 10–50.",
+          "tcp_authentication": "Usa l’accesso già attivato sull’adattatore. Questo interruttore da solo non lo attiva sull’adattatore; scegli “Configura adattatore LAN” per modificare tale impostazione. L’accesso non cifra il traffico. Con il firmware 1.523 può essere aggirato; usa una rete locale protetta.",
+          "configure_gateway": "Rileva un adattatore compatibile, quindi permette di impostarne accesso TCP, velocità seriale, formato dati, protocollo e porta TCP. Controlla i valori nella pagina successiva prima di salvarli."
+        }
+      },
+      "network_reconfigure": {
+        "title": "Connessione tramite adattatore LAN",
+        "description": "Collega una wallbox RTU supportata tramite un adattatore Ethernet-RS-485. Scegli RTU over TCP trasparente oppure un gateway che traduce Modbus TCP in RTU. Imposta velocità e formato seriale sull’adattatore. Usa una rete privata affidabile e l’accesso esclusivo al bus. Mappa registri verificata: {validated_layout}.",
+        "data": {
+          "connection_type": "Protocollo di connessione",
+          "host": "Indirizzo IP o nome host dell’adattatore",
+          "tcp_port": "Porta TCP adattatore",
+          "device_id": "Indirizzo dispositivo Modbus",
+          "tcp_authentication": "Connetti tramite accesso TCP",
+          "configure_gateway": "Configura adattatore LAN"
+        },
+        "data_description": {
+          "connection_type": "Deve corrispondere alla modalità dell’adattatore: RTU over TCP trasparente oppure traduzione da Modbus TCP a RTU.",
+          "host": "Nome host o indirizzo IP dell’adattatore LAN, senza http:// o percorsi URL.",
+          "tcp_port": "Porta TCP configurata sull’adattatore; valore predefinito 502. Non è la porta HTTP 8765 del servizio indipendente.",
+          "device_id": "Indirizzo della wallbox dietro l’adattatore; predefinito 50, intervallo supportato 10–50.",
+          "tcp_authentication": "Usa l’accesso già attivato sull’adattatore. Questo interruttore da solo non lo attiva sull’adattatore; scegli “Configura adattatore LAN” per modificare tale impostazione. L’accesso non cifra il traffico. Con il firmware 1.523 può essere aggirato; usa una rete locale protetta.",
+          "configure_gateway": "Rileva un adattatore compatibile, quindi permette di impostarne accesso TCP, velocità seriale, formato dati, protocollo e porta TCP. Controlla i valori nella pagina successiva prima di salvarli."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Rinnovare l’accesso al servizio",
+        "description": "Inserisci il token di accesso attuale del servizio Modbus ospitato separatamente. L’URL del servizio e la configurazione esistente della wallbox vengono mantenuti.",
+        "data": {
+          "server_token": "Token di accesso"
+        },
+        "data_description": {
+          "server_token": "Il token di accesso che il servizio Modbus accetta ora."
+        }
+      },
+      "reauth_app": {
+        "title": "Rinnovare l’accesso all’app",
+        "description": "Conferma per recuperare da Supervisor le credenziali attuali di questa app Modbus. L’app deve essere in esecuzione. Non devi inserire alcun token."
+      },
+      "network_auth": {
+        "title": "Accedi all’adattatore LAN",
+        "description": "Inserisci la password web attuale dell’adattatore compatibile. La connessione viene verificata senza modificare impostazioni o password. Usa da 1 a 9 caratteri ASCII stampabili, senza spazi. L’accesso non cifra il traffico. Con il firmware 1.523 può essere aggirato; usa una rete locale protetta.",
+        "data": {
+          "tcp_auth_password": "Password web attuale dell’adattatore"
+        },
+        "data_description": {
+          "tcp_auth_password": "La password dell’interfaccia web dell’adattatore, non una password di Home Assistant o un token di accesso all’app. L’accesso TCP accetta da 1 a 9 caratteri ASCII stampabili senza spazi."
+        }
+      },
+      "network_adapter": {
+        "title": "Configura adattatore LAN",
+        "description": "Rilevato: **{model}**, firmware **{firmware}**. Impostazioni attuali: **{baudrate} baud, {frame}**, porta TCP **{tcp_port}**.\n\nConfermando vengono applicati protocollo e porta TCP scelti nella pagina precedente insieme alle impostazioni seguenti, poi viene verificata l’identità della wallbox. In caso di errore vengono ripristinate le impostazioni precedenti, se l’adattatore è raggiungibile. La password web attuale non viene modificata. Viene inoltre impostato il server TCP passivo, disattivando interrogazioni/cache Modbus interne, controllo di flusso, preamboli di connessione, ripetizione dei dati seriali memorizzati, invio automatico dei parametri e riavvii attivati dai dati.",
+        "data": {
+          "baudrate": "Velocità seriale (baud)",
+          "frame": "Formato dei dati seriali",
+          "tcp_authentication": "Attiva l’accesso TCP sull’adattatore",
+          "tcp_auth_password": "Password web attuale dell’adattatore"
+        },
+        "data_description": {
+          "tcp_authentication": "Il salvataggio attiva o disattiva l’accesso sull’adattatore e configura questa integrazione di conseguenza. Viene usata la password web attuale dell’adattatore; non viene creata né modificata alcuna password. L’accesso non cifra il traffico. Con il firmware 1.523 può essere aggirato; usa una rete locale protetta.",
+          "tcp_auth_password": "Inserisci la password web attuale, se impostata. L’accesso TCP richiede da 1 a 9 caratteri ASCII stampabili, senza spazi. La password viene salvata solo con accesso TCP attivo.",
+          "baudrate": "Deve corrispondere all’impostazione della wallbox. Il valore di fabbrica è 57600 baud.",
+          "frame": "Bit di dati, parità e bit di stop devono corrispondere alla wallbox. L’impostazione di fabbrica è 8N2."
+        }
+      },
+      "network_reauth": {
+        "title": "Accedi all’adattatore LAN",
+        "description": "Inserisci la password web attuale dell’adattatore compatibile. La connessione viene verificata senza modificare impostazioni o password. Usa da 1 a 9 caratteri ASCII stampabili, senza spazi. L’accesso non cifra il traffico. Con il firmware 1.523 può essere aggirato; usa una rete locale protetta.",
+        "data": {
+          "tcp_auth_password": "Password web attuale dell’adattatore"
+        },
+        "data_description": {
+          "tcp_auth_password": "La password dell’interfaccia web dell’adattatore, non una password di Home Assistant o un token di accesso all’app. L’accesso TCP accetta da 1 a 9 caratteri ASCII stampabili senza spazi."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "charging": {
+        "name": "Ricarica"
+      },
+      "error": {
+        "name": "Errore",
+        "state_attributes": {
+          "heartbeat_lost": {
+            "name": "Fallback del gestore energetico attivo"
+          },
+          "code": {
+            "name": "Codice di errore"
+          },
+          "category": {
+            "name": "Categoria",
+            "state": {
+              "connected_phases_mismatch": "Fasi collegate non corrispondenti",
+              "energy_manager_unavailable": "Gestore energetico non disponibile",
+              "ev_overcurrent": "Sovracorrente del veicolo",
+              "no_error": "Nessun errore",
+              "other": "Altro errore",
+              "voltage_out_of_range": "Tensione fuori intervallo"
+            }
+          },
+          "fallback": {
+            "name": "Comportamento di fallback",
+            "state": {
+              "disabled": "Disattivato, la ricarica continua",
+              "fallback_current": "Corrente di fallback",
+              "pause_on_timeout": "Pausa alla perdita dell’heartbeat"
+            }
+          },
+          "fallback_current": {
+            "name": "Corrente di fallback"
+          }
+        }
+      },
+      "vehicle_connected": {
+        "name": "Veicolo collegato"
+      },
+      "guest_charging": {
+        "name": "Ricarica ospite"
+      }
+    },
+    "button": {
+      "recover_from_error": {
+        "name": "Ripristina dopo un errore"
+      },
+      "restart": {
+        "name": "Riavvia"
+      },
+      "cancel_pending_change": {
+        "name": "Annulla modifica in attesa"
+      },
+      "clear_targets": {
+        "name": "Cancella obiettivi"
+      },
+      "guest_start": {
+        "name": "Avvia ricarica ospite"
+      }
+    },
+    "number": {
+      "charging_current_limit": {
+        "name": "Limite di corrente di ricarica"
+      },
+      "energy_goal": {
+        "name": "Obiettivo energetico"
+      },
+      "cost_goal": {
+        "name": "Obiettivo di costo"
+      },
+      "soc_goal": {
+        "name": "Obiettivo di carica del veicolo"
+      }
+    },
+    "select": {
+      "requested_phases": {
+        "name": "Fasi richieste",
+        "state": {
+          "all_available": "Tutte le fasi disponibili",
+          "single_phase": "Solo una fase"
+        },
+        "state_attributes": {
+          "switched": {
+            "name": "Fasi che la wallbox userà",
+            "state": {
+              "all_available": "Tutte le fasi disponibili",
+              "single_phase": "Solo una fase"
+            }
+          }
+        }
+      },
+      "solar_charging_mode": {
+        "name": "Modalità di visualizzazione solare",
+        "state": {
+          "fast": "Ricarica rapida",
+          "not_active": "Non attiva",
+          "sunshine": "Sunshine",
+          "sunshine_plus": "Sunshine+"
+        }
+      },
+      "active_vehicle": {
+        "name": "Veicolo attivo",
+        "state": {
+          "none": "Nessun veicolo selezionato",
+          "automatic": "Selezione automatica"
+        },
+        "state_attributes": {
+          "active_vehicle": {
+            "name": "Profilo selezionato"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "authorization_status": {
+        "name": "Autorizzazione",
+        "state": {
+          "authorized": "Autorizzato",
+          "not_authorized": "Non autorizzato",
+          "not_used": "Non utilizzata"
+        },
+        "state_attributes": {
+          "enabled": {
+            "name": "Autorizzazione richiesta"
+          }
+        }
+      },
+      "cable_lock_status": {
+        "name": "Blocco del cavo",
+        "state": {
+          "fixed_cable": "Cavo fisso",
+          "locked": "Bloccato",
+          "undetermined": "Non determinato",
+          "unlocked": "Sbloccato"
+        },
+        "state_attributes": {
+          "permanent": {
+            "name": "Blocco permanente"
+          }
+        }
+      },
+      "detected_ev_phases": {
+        "name": "Fasi del veicolo rilevate",
+        "state": {
+          "not_initialized": "Non inizializzato",
+          "one_phase": "1 fase",
+          "three_phases": "3 fasi",
+          "two_phases": "2 fasi"
+        }
+      },
+      "energy_total": {
+        "name": "Energia totale"
+      },
+      "power_total": {
+        "name": "Potenza totale",
+        "state_attributes": {
+          "current_l1": {
+            "name": "Corrente L1"
+          },
+          "current_l2": {
+            "name": "Corrente L2"
+          },
+          "current_l3": {
+            "name": "Corrente L3"
+          },
+          "voltage_l1": {
+            "name": "Tensione L1"
+          },
+          "voltage_l2": {
+            "name": "Tensione L2"
+          },
+          "voltage_l3": {
+            "name": "Tensione L3"
+          },
+          "power_l1": {
+            "name": "Potenza L1"
+          },
+          "power_l2": {
+            "name": "Potenza L2"
+          },
+          "power_l3": {
+            "name": "Potenza L3"
+          }
+        }
+      },
+      "session_energy": {
+        "name": "Energia della sessione",
+        "state_attributes": {
+          "duration_minutes": {
+            "name": "Durata (minuti)"
+          },
+          "maximum_current": {
+            "name": "Corrente massima della sessione"
+          },
+          "sessions": {
+            "name": "Sessioni di ricarica totali"
+          }
+        }
+      },
+      "signaled_current": {
+        "name": "Corrente comunicata al veicolo"
+      },
+      "temperature": {
+        "name": "Temperatura"
+      },
+      "wallbox_settings": {
+        "name": "Impostazioni della wallbox",
+        "state_attributes": {
+          "max_current_house": {
+            "name": "Corrente massima dell'allacciamento"
+          },
+          "max_evse_current": {
+            "name": "Corrente massima della wallbox"
+          },
+          "phase_rotation": {
+            "name": "Rotazione delle fasi",
+            "state": {
+              "l1_l2_l3": "L1-L2-L3",
+              "l2_l3_l1": "L2-L3-L1",
+              "l3_l1_l2": "L3-L1-L2"
+            }
+          },
+          "grid_phases_connected": {
+            "name": "Fasi di rete collegate",
+            "state": {
+              "l1": "Solo L1",
+              "l1_l2_l3": "L1, L2 e L3"
+            }
+          },
+          "phase_options": {
+            "name": "Opzioni di fase",
+            "state": {
+              "one_or_three_phases": "Una o tre fasi",
+              "one_phase_only": "Solo una fase",
+              "three_phases_only": "Solo tre fasi"
+            }
+          },
+          "phase_switching_mode": {
+            "name": "Commutazione di fase",
+            "state": {
+              "solar_dynamic": "Solare: dinamico",
+              "solar_one_phase": "Solare: una fase",
+              "solar_three_phases": "Solare: tre fasi"
+            }
+          },
+          "phase_switching_pause_seconds": {
+            "name": "Pausa di commutazione di fase (secondi)"
+          },
+          "grid_imbalance_monitoring": {
+            "name": "Monitoraggio dello squilibrio"
+          },
+          "grid_imbalance_threshold": {
+            "name": "Limite di squilibrio"
+          },
+          "solar_min_current": {
+            "name": "Corrente minima per la ricarica solare"
+          }
+        }
+      },
+      "charging_status": {
+        "name": "Stato di ricarica",
+        "state": {
+          "initializing": "Inizializzazione",
+          "wallbox_error": "Errore della wallbox",
+          "service_mode": "Modalità manutenzione",
+          "no_vehicle": "Nessun veicolo collegato",
+          "charging": "Ricarica in corso",
+          "locked": "Wallbox bloccata",
+          "release_disabled": "Abilitazione alla ricarica disattivata",
+          "paused": "Ricarica in pausa",
+          "authorization_required": "Autorizzazione richiesta",
+          "preparing": "Preparazione della ricarica",
+          "waiting_for_vehicle": "In attesa del veicolo",
+          "checking_status": "Verifica dello stato",
+          "phase_switching": "Cambio di fase in corso",
+          "state_uncertain": "Stato non univoco",
+          "data_missing": "In attesa di letture"
+        },
+        "state_attributes": {
+          "downgraded_to": {
+            "name": "Limitazione di rete attiva"
+          },
+          "evse_state": {
+            "name": "Stato della wallbox",
+            "state": {
+              "charging": "In ricarica",
+              "error": "Errore",
+              "ev_connected": "Veicolo collegato",
+              "idle": "Pronto, nessun veicolo",
+              "not_initialized": "Non inizializzato",
+              "preconditions_valid": "Condizioni soddisfatte",
+              "ready_to_charge": "Pronto per la ricarica",
+              "service_mode": "Modalità di manutenzione"
+            }
+          },
+          "cp_state": {
+            "name": "Segnale del veicolo (CP)",
+            "state": {
+              "a1": "A1: nessun veicolo",
+              "a2": "A2: nessun veicolo, corrente offerta",
+              "b1": "B1: veicolo collegato",
+              "b2": "B2: veicolo collegato, corrente offerta",
+              "c1": "C1: veicolo pronto per la ricarica",
+              "c2": "C2: in ricarica",
+              "d1": "D1: veicolo pronto, richiede ventilazione",
+              "d2": "D2: in ricarica con ventilazione",
+              "e": "E: errore",
+              "f": "F: errore",
+              "init": "Inizializzazione"
+            }
+          }
+        }
+      },
+      "connection_quality": {
+        "name": "Qualità della connessione",
+        "state": {
+          "good": "Buona",
+          "degraded": "Errori di comunicazione rilevati"
+        },
+        "state_attributes": {
+          "heartbeat": {
+            "name": "Heartbeat",
+            "state": {
+              "ok": "OK",
+              "problem": "Problema"
+            }
+          }
+        }
+      },
+      "target_progress": {
+        "name": "Avanzamento obiettivo",
+        "state_attributes": {
+          "target": {
+            "name": "Obiettivo",
+            "state": {
+              "energy": "Energia",
+              "cost": "Costo"
+            }
+          },
+          "target_value": {
+            "name": "Valore obiettivo"
+          }
+        }
+      },
+      "last_charging_loss": {
+        "name": "Perdita di ricarica stimata, ultima ricarica",
+        "state_attributes": {
+          "association": {
+            "name": "Abbinamento dell’ultima ricarica",
+            "state": {
+              "history": "Cronologia di ricarica corrispondente",
+              "changed_value": "Valore del sensore modificato",
+              "manual": "Abbinamento manuale"
+            }
+          },
+          "sample_count": {
+            "name": "Ricariche incluse"
+          },
+          "status": {
+            "name": "Ultima ricarica",
+            "state": {
+              "disabled": "Disattivato",
+              "waiting_for_session": "Nessuna ricarica finora",
+              "waiting_for_vehicle": "In attesa del valore del veicolo",
+              "invalid": "Valore del veicolo inutilizzabile",
+              "matched": "Misurato",
+              "too_small": "Ricaricato troppo poco per misurare",
+              "no_capacity": "Capacità utile sconosciuta",
+              "above_wallbox": "Più nella batteria che erogato"
+            }
+          }
+        }
+      },
+      "average_charging_loss": {
+        "name": "Perdita di ricarica stimata media",
+        "state_attributes": {
+          "sample_count": {
+            "name": "Ricariche incluse"
+          }
+        }
+      },
+      "current_estimated_charging_cost": {
+        "name": "Costo di ricarica stimato, ricarica attuale",
+        "state_attributes": {
+          "complete": {
+            "name": "Tutta l’energia ha un prezzo"
+          }
+        }
+      },
+      "last_estimated_charging_cost": {
+        "name": "Costo di ricarica stimato, ultima ricarica",
+        "state_attributes": {
+          "complete": {
+            "name": "Tutta l’energia ha un prezzo"
+          },
+          "energy_kwh": {
+            "name": "Energia di ricarica"
+          },
+          "unpriced_kwh": {
+            "name": "Energia senza prezzo"
+          }
+        }
+      },
+      "operation_waiting": {
+        "name": "Motivo di attesa della ricarica",
+        "state": {
+          "none": "Nulla trattiene la ricarica",
+          "wallbox_unavailable": "Wallbox non raggiungibile",
+          "no_vehicle": "Nessun veicolo collegato",
+          "release_off": "Abilitazione alla ricarica disattivata",
+          "plug_charge_waiting": "Il Plug & Charge virtuale non ha abilitato il veicolo",
+          "meter_unavailable": "In attesa del contatore di energia",
+          "vehicle_unconfirmed": "Veicolo non confermato",
+          "until_planned_start": "In pausa fino all’avvio pianificato",
+          "estimated_target_reached": "Caricato fino all’obiettivo stimato",
+          "waiting_for_device": "In attesa wallbox",
+          "waiting_for_soc": "In attesa livello di carica",
+          "waiting_for_capacity": "In attesa capacità",
+          "waiting_for_target": "In attesa obiettivo di carica del veicolo",
+          "read_only": "Sola lettura",
+          "command_pending": "Modifica in coda",
+          "target_reached": "Obiettivo raggiunto",
+          "paused": "Ricarica in pausa"
+        },
+        "state_attributes": {
+          "controller": {
+            "name": "Controllo della ricarica",
+            "state": {
+              "unavailable": "Wallbox non raggiungibile",
+              "departure_plan": "Pianificazione della partenza",
+              "direct": "Controllo diretto",
+              "guest": "Ricarica ospite"
+            }
+          },
+          "next_event": {
+            "name": "Prossimo passo della ricarica",
+            "state": {
+              "none": "Nulla in programma",
+              "queued_command": "La modifica in coda viene eseguita",
+              "plan_start": "Inizia la ricarica pianificata",
+              "target_reached": "Obiettivo previsto",
+              "departure": "Orario obiettivo"
+            }
+          },
+          "next_at": {
+            "name": "Orario"
+          },
+          "vehicle": {
+            "name": "Veicolo",
+            "state": {
+              "unknown": "Sconosciuto",
+              "none": "Non collegato",
+              "connected": "Collegato",
+              "confirmed": "Confermato"
+            }
+          },
+          "target": {
+            "name": "Obiettivo",
+            "state": {
+              "level": "Livello di carica",
+              "energy": "Energia"
+            }
+          },
+          "target_value": {
+            "name": "Valore obiettivo"
+          },
+          "target_deadline": {
+            "name": "Orario obiettivo"
+          },
+          "pending": {
+            "name": "Modifica in attesa",
+            "state": {
+              "none": "Nessuna modifica in attesa",
+              "pause": "Metti in pausa la ricarica",
+              "resume": "Riprendere la ricarica",
+              "set_current": "Impostare la corrente di ricarica",
+              "single_phase": "Usare una fase",
+              "all_phases": "Usare tutte le fasi disponibili",
+              "enable_charging": "Autorizzare la ricarica",
+              "disable_charging": "Disabilita il consenso alla ricarica",
+              "unlock": "Sbloccare la wallbox",
+              "lock": "Blocca la wallbox"
+            }
+          },
+          "pending_at": {
+            "name": "Modifica in sospeso alle"
+          },
+          "energy_target": {
+            "name": "Stato dell’obiettivo energetico",
+            "state": {
+              "disabled": "Disattivato",
+              "active": "Attivo",
+              "reached": "Obiettivo energetico raggiunto",
+              "meter_unavailable": "Misurazione energetica non disponibile",
+              "meter_reset": "Lettura del contatore diminuita"
+            }
+          },
+          "cost_target": {
+            "name": "Stato dell’obiettivo di costo",
+            "state": {
+              "disabled": "Disattivato",
+              "active": "Attivo",
+              "reached": "Obiettivo di costo raggiunto",
+              "meter_unavailable": "Contatore di energia non disponibile",
+              "meter_reset": "Lettura del contatore diminuita",
+              "price_unknown": "Prezzo sconosciuto"
+            }
+          },
+          "vehicle_target": {
+            "name": "Stato dell’obiettivo di carica del veicolo",
+            "state": {
+              "disabled": "Disattivato",
+              "active": "Attivo",
+              "reached": "Obiettivo raggiunto"
+            }
+          },
+          "departure_plan": {
+            "name": "Stato pianificazione partenza",
+            "state": {
+              "disabled": "Disattivato",
+              "waiting_for_target": "In attesa obiettivo di carica del veicolo",
+              "waiting_for_capacity": "In attesa capacità",
+              "waiting_for_soc": "In attesa livello di carica",
+              "waiting_for_device": "In attesa wallbox",
+              "vehicle_unconfirmed": "Veicolo non confermato",
+              "read_only": "Sola lettura",
+              "guest_mode": "La ricarica ospite ha priorità",
+              "queued": "Modifica in coda",
+              "paused_until_start": "In pausa fino all’avvio",
+              "minimum_level": "Ricarica fino al livello minimo",
+              "charging": "Ricarica alla corrente massima",
+              "finishing": "Completa alla corrente minima",
+              "unreachable": "Obiettivo forse irraggiungibile",
+              "late": "Orario obiettivo superato",
+              "estimated_reached": "Caricato fino all’obiettivo stimato",
+              "reached": "Obiettivo raggiunto",
+              "write_pending": "Scrittura in attesa",
+              "error": "Errore"
+            }
+          },
+          "plug_charge": {
+            "name": "Stato di Plug & Charge virtuale",
+            "state": {
+              "waiting_vehicle": "In attesa del veicolo",
+              "waiting_detection": "In attesa di dati aggiornati",
+              "vehicle_not_selected": "Veicolo riconosciuto non selezionato",
+              "waiting_release": "In attesa del consenso alla ricarica",
+              "authorized": "Veicolo autorizzato",
+              "manual_release": "Abilitato manualmente",
+              "blocked": "Ricarica bloccata",
+              "disabled": "Disattivato"
+            }
+          },
+          "plug_charge_blocked": {
+            "name": "Motivo del blocco",
+            "state": {
+              "connection_lost": "Connessione persa",
+              "gate_inactive": "Blocco di abilitazione non attivo",
+              "read_only": "Modalità sola lettura",
+              "departure_plan": "La pianificazione della partenza prepara la corrente",
+              "pause_requested": "Ricarica in pausa",
+              "release_off": "Abilitazione alla ricarica disattivata",
+              "energy_goal_stop": "Obiettivo energetico raggiunto",
+              "wallbox_locked": "Wallbox bloccata",
+              "error_code": "Errore della wallbox",
+              "authorization_required": "Autorizzazione attiva sulla wallbox",
+              "register_unavailable": "Valore del registro non disponibile"
+            }
+          },
+          "planned_start": {
+            "name": "Avvio pianificato"
+          },
+          "estimated_finish": {
+            "name": "Fine stimata"
+          },
+          "estimated_level_at_departure": {
+            "name": "Livello di carica stimato alla partenza"
+          }
+        }
+      },
+      "plug_charge_decision": {
+        "name": "Esito Plug & Charge",
+        "state": {
+          "disabled": "Disattivato",
+          "waiting_vehicle": "In attesa del veicolo",
+          "manual_release": "Abilitato manualmente",
+          "authorized": "Veicolo autorizzato",
+          "vehicle_not_selected": "Veicolo riconosciuto non selezionato",
+          "connection_lost": "Connessione persa",
+          "gate_inactive": "Blocco di abilitazione non attivo",
+          "read_only": "Modalità sola lettura",
+          "departure_plan": "La pianificazione della partenza prepara la corrente",
+          "pause_requested": "Ricarica in pausa",
+          "release_off": "Abilitazione alla ricarica disattivata",
+          "energy_goal_stop": "Obiettivo o limite di arresto attivo",
+          "wallbox_locked": "Wallbox bloccata",
+          "error_code": "Errore della wallbox",
+          "authorization_required": "Autorizzazione attiva sulla wallbox",
+          "register_unavailable": "Valore del registro non disponibile",
+          "detection_not_configured": "Nessun profilo con rilevamento veicolo",
+          "multiple_vehicles_match": "Più veicoli corrispondono al collegamento",
+          "vehicle_evidence_unknown": "Stato del cavo o posizione mancanti o obsoleti",
+          "no_vehicle_matches": "Nessun veicolo configurato corrisponde",
+          "vehicle_unplugged": "Il veicolo segnala ancora il cavo scollegato",
+          "vehicle_away": "Il veicolo risulta fuori casa",
+          "cable_unknown_or_stale": "Cavo collegato alla wallbox. In attesa della conferma del veicolo",
+          "location_unknown_or_stale": "In attesa della posizione aggiornata",
+          "vehicle_binding_pending": "In attesa del profilo veicolo selezionato",
+          "plug_report_not_current": "In attesa del segnale cavo per questo collegamento",
+          "session_time_unknown": "Orario del collegamento sconosciuto",
+          "settling": "Veicolo rilevato, conferma in corso",
+          "command_failed": "Autorizzazione fallita, nuovo tentativo previsto",
+          "write_rate_limited": "In attesa dell’intervallo di scrittura per riprovare",
+          "control_state_unknown": "Non è stato possibile confermare lo stato attuale della wallbox. Non è stato inviato alcun comando di autorizzazione alla ricarica, sblocco o cambio delle fasi. Controlla la connessione e riprova.",
+          "plug_charge_blocked": "La ricarica automatica è bloccata. Verifica consenso del veicolo, pausa manuale e obiettivi.",
+          "plug_charge_session_changed": "La connessione del veicolo o le impostazioni di consenso sono cambiate. Il consenso non è stato applicato; attendi il nuovo riconoscimento della sessione attuale.",
+          "plug_charge_authorization_expired": "Il consenso del veicolo è scaduto o non è più valido. Attendi dati recenti e coerenti prima di riprovare.",
+          "time_limit_reached": "L’orario scelto è passato. Modificarlo o cancellarlo prima di riprendere.",
+          "energy_goal_stop_active": "Obiettivo o limite di arresto attivo",
+          "read_only_mode": "Modalità sola lettura"
+        }
+      }
+    },
+    "switch": {
+      "charging_paused": {
+        "name": "Ricarica in pausa"
+      },
+      "charging_release": {
+        "name": "Consenso alla ricarica"
+      },
+      "lock_evse": {
+        "name": "Wallbox bloccata"
+      },
+      "virtual_plug_charge": {
+        "name": "Plug & Charge virtuale"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Attività",
+        "state_attributes": {
+          "event_type": {
+            "name": "Tipo",
+            "state": {
+              "paused": "Ricarica in pausa",
+              "resumed": "Ricarica ripresa",
+              "current_set": "Corrente di ricarica impostata",
+              "single_phase_set": "Una fase selezionata",
+              "all_phases_set": "Tutte le fasi disponibili selezionate",
+              "release_enabled": "Consenso alla ricarica attivato",
+              "release_disabled": "Consenso alla ricarica disattivato",
+              "unlocked": "Wallbox sbloccata",
+              "locked": "Wallbox bloccata",
+              "recovered": "Risoluzione dell’errore confermata",
+              "pause_failed": "Non riuscito: metti in pausa la ricarica",
+              "resume_failed": "Non riuscito: riprendere la ricarica",
+              "set_current_failed": "Non riuscito: impostare la corrente di ricarica",
+              "single_phase_failed": "Non riuscito: usare una fase",
+              "all_phases_failed": "Non riuscito: usare tutte le fasi disponibili",
+              "enable_charging_failed": "Non riuscito: autorizzare la ricarica",
+              "disable_charging_failed": "Non riuscito: disabilita il consenso alla ricarica",
+              "unlock_failed": "Non riuscito: sbloccare la wallbox",
+              "lock_failed": "Non riuscito: blocca la wallbox",
+              "recover_failed": "Non riuscito: risolvere l’errore",
+              "pause_cancelled": "Annullato: metti in pausa la ricarica",
+              "resume_cancelled": "Annullato: riprendere la ricarica",
+              "set_current_cancelled": "Annullato: impostare la corrente di ricarica",
+              "single_phase_cancelled": "Annullato: usare una fase",
+              "all_phases_cancelled": "Annullato: usare tutte le fasi disponibili",
+              "enable_charging_cancelled": "Annullato: autorizzare la ricarica",
+              "disable_charging_cancelled": "Annullato: disabilita il consenso alla ricarica",
+              "unlock_cancelled": "Annullato: sbloccare la wallbox",
+              "lock_cancelled": "Annullato: blocca la wallbox",
+              "vehicle_plugged_in": "Veicolo collegato",
+              "vehicle_unplugged": "Veicolo scollegato",
+              "charging_started": "Ricarica avviata",
+              "charging_stopped": "Ricarica terminata",
+              "error_occurred": "Errore rilevato",
+              "error_cleared": "Errore risolto",
+              "authorized": "Autorizzato",
+              "authorization_rejected": "Autorizzazione rifiutata",
+              "downgrade_started": "Riduzione di potenza iniziata",
+              "downgrade_ended": "Riduzione di potenza terminata",
+              "cable_locked": "Cavo bloccato",
+              "cable_unlocked": "Cavo sbloccato",
+              "phases_switched": "Fasi commutate"
+            }
+          },
+          "action": {
+            "name": "Azione",
+            "state": {
+              "pause": "Metti in pausa la ricarica",
+              "resume": "Riprendere la ricarica",
+              "set_current": "Impostare la corrente di ricarica",
+              "single_phase": "Usare una fase",
+              "all_phases": "Usare tutte le fasi disponibili",
+              "enable_charging": "Autorizzare la ricarica",
+              "disable_charging": "Disabilita il consenso alla ricarica",
+              "unlock": "Sbloccare la wallbox",
+              "lock": "Blocca la wallbox",
+              "recover": "Risolvere l’errore"
+            }
+          },
+          "result": {
+            "name": "Esito",
+            "state": {
+              "executed": "Comando completato",
+              "replaced": "Sostituito",
+              "cancelled": "Annullato",
+              "failed": "Non riuscito",
+              "uncertain": "Esito non confermato",
+              "recovery_succeeded": "Risoluzione dell’errore confermata",
+              "recovery_failed": "Risoluzione dell’errore non riuscita"
+            }
+          },
+          "reason": {
+            "name": "Motivo",
+            "state": {
+              "completed": "Completato",
+              "replaced": "Sostituito da un altro comando",
+              "shutdown": "Integrazione arrestata",
+              "phase_timeout": "Il veicolo non era pronto in tempo",
+              "phase_unconfirmed": "Impossibile confermare la selezione delle fasi",
+              "connection_error": "Connessione non riuscita",
+              "write_rejected": "Scrittura rifiutata",
+              "permission_denied": "Scrittura non consentita",
+              "status_refresh_failed": "Aggiornamento dello stato non riuscito",
+              "error_still_active": "L’errore è ancora attivo",
+              "unknown": "Motivo sconosciuto",
+              "user_cancelled": "Annullato dall’utente",
+              "energy_goal": "Arresto richiesto da un obiettivo",
+              "deadline_expired": "Ora di partenza trascorsa",
+              "time_limit": "Orario obiettivo raggiunto",
+              "guest_confirmation": "Conferma avvio ospite",
+              "vehicle_authorized": "Veicolo riconosciuto autorizzato per questo collegamento",
+              "vehicle_waiting": "In attesa di un veicolo autorizzato",
+              "vehicle_left": "Veicolo scollegato"
+            }
+          },
+          "trigger": {
+            "name": "Origine",
+            "state": {
+              "unknown": "Origine non comunicata",
+              "home_assistant": "Home Assistant (comando o automazione)",
+              "app": "Interfaccia app",
+              "plug_charge": "Plug & Charge virtuale",
+              "departure_plan": "Pianificazione partenza",
+              "energy_goal": "Protezione obiettivo energetico",
+              "soc_goal": "Obiettivo di carica del veicolo",
+              "recovery": "Ripristino dopo errore",
+              "guest": "Ricarica ospite",
+              "unplug": "Scollegato"
+            }
+          },
+          "value": {
+            "name": "Valore registro richiesto",
+            "state": {
+              "0": "Nessun limite software di corrente"
+            }
+          },
+          "occurred_at": {
+            "name": "Ora evento"
+          },
+          "cp_state": {
+            "name": "Stato del control pilot",
+            "state": {
+              "a1": "A1: nessun veicolo",
+              "a2": "A2: nessun veicolo, corrente offerta",
+              "b1": "B1: veicolo collegato",
+              "b2": "B2: veicolo collegato, corrente offerta",
+              "c1": "C1: veicolo pronto per la ricarica",
+              "c2": "C2: in ricarica",
+              "d1": "D1: veicolo pronto, richiede ventilazione",
+              "d2": "D2: in ricarica con ventilazione",
+              "e": "E: errore",
+              "f": "F: errore",
+              "init": "Inizializzazione"
+            }
+          },
+          "evse_state": {
+            "name": "Stato della wallbox",
+            "state": {
+              "charging": "In ricarica",
+              "error": "Errore",
+              "ev_connected": "Veicolo collegato",
+              "idle": "Pronto, nessun veicolo",
+              "not_initialized": "Non inizializzato",
+              "preconditions_valid": "Condizioni soddisfatte",
+              "ready_to_charge": "Pronto per la ricarica",
+              "service_mode": "Modalità di manutenzione"
+            }
+          },
+          "session_energy": {
+            "name": "Energia della sessione"
+          },
+          "session_duration": {
+            "name": "Durata della sessione"
+          },
+          "error_code": {
+            "name": "Codice di errore"
+          },
+          "error_category": {
+            "name": "Categoria di errore",
+            "state": {
+              "connected_phases_mismatch": "Fasi collegate non corrispondenti",
+              "energy_manager_unavailable": "Gestore energetico non disponibile",
+              "ev_overcurrent": "Sovracorrente del veicolo",
+              "no_error": "Nessun errore",
+              "other": "Altro errore",
+              "voltage_out_of_range": "Tensione fuori intervallo"
+            }
+          },
+          "authorization": {
+            "name": "Autorizzazione",
+            "state": {
+              "authorized": "Autorizzato",
+              "not_authorized": "Non autorizzato",
+              "not_used": "Non utilizzata"
+            }
+          },
+          "downgrade_current": {
+            "name": "Corrente ridotta"
+          },
+          "cable_lock": {
+            "name": "Blocco del cavo",
+            "state": {
+              "fixed_cable": "Cavo fisso",
+              "locked": "Bloccato",
+              "undetermined": "Non determinato",
+              "unlocked": "Sbloccato"
+            }
+          },
+          "phases": {
+            "name": "Fasi",
+            "state": {
+              "all_available": "Tutte le fasi disponibili",
+              "single_phase": "Solo una fase"
+            }
+          }
+        }
+      }
+    },
+    "datetime": {
+      "departure_time": {
+        "name": "Orario obiettivo",
+        "state_attributes": {
+          "guest": {
+            "name": "Ricarica ospite"
+          },
+          "vehicle": {
+            "name": "Veicolo"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "charging_current_invalid": {
+      "message": "{value} A non è un limite di corrente di ricarica valido. La wallbox accetta 0 A (nessun limite) oppure almeno {minimum} A; i valori intermedi le fanno comunicare 0 A al veicolo."
+    },
+    "charging_current_zero": {
+      "message": "Su questa wallbox, 0 A non interrompe la ricarica: rimuove il limite e la wallbox comunica la corrente massima. Per mettere in pausa usa l'interruttore di pausa della ricarica; se vuoi rimuovere il limite, esegui l'azione «Imposta corrente di ricarica» abilitando «Consenti corrente senza limite»."
+    },
+    "entry_not_loaded": {
+      "message": "La voce della wallbox per il dispositivo {device} non è caricata."
+    },
+    "no_wallbox_target": {
+      "message": "L'azione richiede almeno un dispositivo MENNEKES AMTRON come destinazione."
+    },
+    "phase_switch_unsupported": {
+      "message": "Questa wallbox non può commutare tra una e tre fasi. La commutazione dinamica richiede un dispositivo da 11 kW che riporti l'opzione fasi 2."
+    },
+    "read_only_mode": {
+      "message": "Questa wallbox è in modalità di sola lettura. Per una connessione al servizio, disattiva Sola lettura nell'app, salva e riavvia l'app. Per una connessione USB o LAN diretta, seleziona Master Modbus nelle opzioni dell'integrazione."
+    },
+    "restart_requires_idle": {
+      "message": "La wallbox può essere riavviata solo quando è inattiva. Scollega prima il veicolo."
+    },
+    "unknown_device": {
+      "message": "Il dispositivo {device} non è noto a Home Assistant."
+    },
+    "write_failed": {
+      "message": "Scrittura di {register} sulla wallbox non riuscita: {error}"
+    },
+    "write_rate_limited": {
+      "message": "Attendere {seconds} s prima di scrivere nuovamente questa modifica."
+    },
+    "phase_state_unknown": {
+      "message": "Impossibile confermare lo stato di ricarica attuale. Le fasi non sono state commutate. Controlla la connessione e riprova."
+    },
+    "phase_pause_timeout": {
+      "message": "Il veicolo non ha confermato in tempo la pausa della ricarica. Non è stato inviato alcun comando di cambio delle fasi. Controllare lo stato della ricarica prima di riprovare."
+    },
+    "phase_pause_state_unknown": {
+      "message": "Non è stato possibile confermare la pausa della ricarica. Non è stato inviato alcun comando di cambio delle fasi. Controllare il collegamento e lo stato della ricarica prima di riprovare."
+    },
+    "restart_state_unknown": {
+      "message": "Impossibile confermare lo stato di ricarica attuale. Non è stato richiesto alcun riavvio. Controlla la connessione e riprova."
+    },
+    "recovery_not_applicable": {
+      "message": "La wallbox segnala un errore diverso dall'errore heartbeat 200. Non sono stati inviati comandi di ripristino."
+    },
+    "recovery_state_unknown": {
+      "message": "Impossibile confermare l'errore o lo stato della corrente di ricarica attuali. Non sono stati inviati comandi di ripristino."
+    },
+    "service_unavailable": {
+      "message": "Il servizio Modbus non è disponibile o non ha potuto confermare il comando. Controlla lo stato attuale prima di ripeterlo."
+    },
+    "connection_unavailable": {
+      "message": "La wallbox o il servizio Modbus non è raggiungibile al momento ({error}). Home Assistant riprova automaticamente."
+    },
+    "service_auth_failed": {
+      "message": "Il servizio Modbus ha rifiutato l’autenticazione. Rinnova l’accesso in Impostazioni > Dispositivi e servizi."
+    },
+    "device_identity_changed": {
+      "message": "La connessione segnala una wallbox diversa o non può confermarne l’identità configurata. Controlla l’indirizzo del dispositivo e la configurazione del servizio o dell’adattatore. I comandi restano indisponibili finché non è possibile confermare nuovamente la wallbox configurata."
+    },
+    "service_version_mismatch": {
+      "message": "Il servizio Modbus non soddisfa i requisiti di API o di versione minima di questa integrazione. Usa una versione compatibile del servizio come indicato nelle note di rilascio dell’integrazione. Se entrambi i componenti richiedono un aggiornamento, aggiorna prima l’app o il servizio ospitato separatamente."
+    },
+    "control_state_unknown": {
+      "message": "Non è stato possibile confermare lo stato attuale della wallbox. Non è stato inviato alcun comando di autorizzazione alla ricarica, sblocco o cambio delle fasi. Controlla la connessione e riprova."
+    },
+    "energy_goal_invalid": {
+      "message": "Inserisci 0 per disattivare l’obiettivo energetico, oppure un valore da 0,1 a 1000 kWh a incrementi di 0,1 kWh."
+    },
+    "energy_goal_unavailable": {
+      "message": "Un obiettivo energetico richiede un contatore di energia totale supportato e una lettura recente valida. Controlla la connessione e riprova."
+    },
+    "energy_goal_stop_active": {
+      "message": "Un obiettivo è raggiunto, quindi la ricarica resta in pausa. Per continuare, aumentare o cancellare l’obiettivo energetico, l’obiettivo di costo o l’obiettivo di carica del veicolo; dopo un azzeramento del contatore, salvare di nuovo l’obiettivo energetico. Modificare un obiettivo non avvia la ricarica."
+    },
+    "energy_goal_not_supported": {
+      "message": "Questo servizio Modbus non supporta gli obiettivi energetici. Aggiorna prima l’app o il servizio autonomo."
+    },
+    "soc_goal_invalid": {
+      "message": "Inserisci un obiettivo da 0 al 100%, senza superare il limite del veicolo. 0 disattiva l’obiettivo di carica del veicolo."
+    },
+    "soc_goal_unavailable": {
+      "message": "Non è possibile modificare ora l’obiettivo del veicolo. Controlla le fonti selezionate e riprova."
+    },
+    "soc_goal_limit_unavailable": {
+      "message": "Il limite di carica selezionato non ha ancora fornito un valore valido. Attendi un valore disponibile prima di impostare un obiettivo. Puoi comunque disattivarlo con 0."
+    },
+    "soc_goal_source_changed": {
+      "message": "Le fonti del veicolo sono cambiate. Ricarica l’integrazione prima di modificare l’obiettivo di carica del veicolo."
+    },
+    "soc_goal_not_supported": {
+      "message": "Il servizio Modbus non supporta gli obiettivi di carica del veicolo. Aggiorna l’app per usare questa funzione facoltativa."
+    },
+    "loss_source_invalid": {
+      "message": "Seleziona una fonte supportata per le perdite di ricarica e configura il veicolo o il sensore corrispondente."
+    },
+    "loss_unavailable": {
+      "message": "Non è disponibile una sessione di ricarica osservata per intero da abbinare. La connessione alla wallbox deve rimanere disponibile dal collegamento allo scollegamento."
+    },
+    "loss_energy_invalid": {
+      "message": "L’energia del veicolo non può essere abbinata. Usa un’energia della batteria valida per questa ricarica, maggiore di zero e non superiore all’energia della wallbox. Puoi correggere l’ultimo abbinamento."
+    },
+    "loss_storage_unavailable": {
+      "message": "Impossibile salvare la perdita di ricarica. Verifica la disponibilità dello spazio di archiviazione e riprova."
+    },
+    "departure_state_invalid": {
+      "message": "Impossibile ripristinare l’ora di partenza salvata. Controlla il piano prima di ricaricare."
+    },
+    "departure_unavailable": {
+      "message": "Non è stato possibile verificare i comandi di partenza in attesa. L’integrazione riproverà quando la connessione sarà disponibile."
+    },
+    "departure_vehicle_unavailable": {
+      "message": "Nessuna prossima partenza utilizzabile trovata per il veicolo scelto. Controlla l’integrazione, i sensori dei timer e le impostazioni."
+    },
+    "gateway_authentication_failed": {
+      "message": "L’adattatore ha rifiutato la password web attuale. Controlla la password della sua interfaccia web."
+    },
+    "vehicle_profile_invalid": {
+      "message": "Seleziona un profilo veicolo esistente e identificabile senza ambiguità."
+    },
+    "vehicle_selection_changed": {
+      "message": "La selezione del veicolo è cambiata durante la configurazione. La configurazione verrà ripetuta con la selezione attuale."
+    },
+    "plug_charge_unavailable": {
+      "message": "Plug & Charge virtuale non è attualmente disponibile. Controlla la connessione alla wallbox o all’app Modbus e riprova."
+    },
+    "plug_charge_blocked": {
+      "message": "La ricarica automatica è bloccata. Verifica consenso del veicolo, pausa manuale e obiettivi."
+    },
+    "plug_charge_session_changed": {
+      "message": "La connessione del veicolo o le impostazioni di consenso sono cambiate. Il consenso non è stato applicato; attendi il nuovo riconoscimento della sessione attuale."
+    },
+    "plug_charge_authorization_expired": {
+      "message": "Il consenso del veicolo è scaduto o non è più valido. Attendi dati recenti e coerenti prima di riprovare."
+    },
+    "wallbox_target_required": {
+      "message": "Sono configurate più wallbox; indica la wallbox interessata."
+    },
+    "guest_confirmation_required": {
+      "message": "La ricarica ospite è stata interrotta e va riavviata. Premere di nuovo Avvia ricarica ospite; fino ad allora la ricarica resta in pausa."
+    },
+    "guest_start_uncertain": {
+      "message": "Avvio della ricarica ospite non confermato: una modifica della ricarica potrebbe essere già stata applicata. Controllare lo stato di ricarica."
+    },
+    "guest_start_not_permitted": {
+      "message": "La ricarica ospite non parte: collegare il veicolo, sbloccare la wallbox, eliminare gli errori e attendere uno stato attuale. In sola lettura, abilitare prima la scrittura."
+    },
+    "guest_deadline_expired": {
+      "message": "L’orario obiettivo salvato è passato. Scegliere un orario futuro o cancellarlo."
+    },
+    "calendar_not_configured": {
+      "message": "Impostare prima un calendario e il titolo esatto dell’evento nelle opzioni del veicolo."
+    },
+    "calendar_reply_invalid": {
+      "message": "Il calendario non ha restituito un elenco di eventi utilizzabile."
+    },
+    "calendar_no_event": {
+      "message": "Nessun evento con orario e questo titolo nei prossimi 14 giorni."
+    },
+    "intent_not_saved": {
+      "message": "La wallbox ha ricevuto il comando, ma il servizio non ha potuto salvarlo. Dopo un riavvio del servizio può valere l’impostazione precedente. Controllare l’archiviazione del servizio."
+    },
+    "target_time_not_future": {
+      "message": "Scegliere un orario futuro, con il fuso orario."
+    },
+    "time_limit_reached": {
+      "message": "L’orario scelto è passato. Modificarlo o cancellarlo prima di riprendere."
+    },
+    "cost_goal_invalid": {
+      "message": "Inserire 0 per disattivare l’obiettivo di costo, oppure un importo da 0,10 a 1000."
+    },
+    "cost_goal_price_unknown": {
+      "message": "L’obiettivo di costo richiede un prezzo dell’elettricità attuale. Controllare la fonte del prezzo dei costi di ricarica."
+    },
+    "settings_not_writable": {
+      "message": "Il servizio Modbus non può salvare impostazioni. Modificale nel suo file di opzioni e riavvialo."
+    },
+    "busy": {
+      "message": "L’app Modbus sta salvando altre impostazioni. Riprova tra poco."
+    },
+    "supervisor_unavailable": {
+      "message": "Home Assistant Supervisor non ha risposto all’app Modbus. Non è stato salvato nulla."
+    },
+    "runtime_settings_invalid": {
+      "message": "L’app Modbus ha rifiutato queste impostazioni."
+    }
+  },
+  "issues": {
+    "heartbeat_unavailable": {
+      "title": "Heartbeat della wallbox non confermato",
+      "description": "Da almeno un minuto il controller non riceve conferma del heartbeat della wallbox. Controlla l’alimentazione della wallbox e dell’adattatore, la connessione USB o LAN e il cablaggio RS485. In modalità app, controlla anche il registro dell’app. Questo avviso scompare automaticamente quando il heartbeat viene nuovamente confermato."
+    },
+    "service_unavailable": {
+      "title": "Connessione all’app Modbus non disponibile",
+      "description": "Da almeno un minuto Home Assistant non riesce a verificare la connessione all’app Modbus. L’app potrebbe continuare a inviare il heartbeat in modo indipendente. Verifica che l’app sia in esecuzione e che la sua connessione di rete funzioni. Questo avviso scompare automaticamente al ripristino della connessione."
+    },
+    "ems_fallback_not_configured": {
+      "description": "Il registro 0x030E è impostato a 0, quindi la wallbox continua a caricare con gli ultimi valori ricevuti quando il master Modbus attivo smette di inviare l'heartbeat. Configura un comportamento o una corrente di fallback con lo strumento di configurazione MENNEKES per ottenere uno stato definito in caso di interruzione.",
+      "title": "Nessun fallback del gestore energetico configurato"
+    },
+    "ems_heartbeat_lost": {
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "La wallbox segnala l'errore 200 dopo un heartbeat mancante. Quando la scrittura è abilitata, il ripristino automatico riapplica le impostazioni esistenti appena riprende l'heartbeat, anche durante una pausa della ricarica. Conferma per riprovare manualmente. Una pausa intenzionale, il blocco della wallbox, il consenso alla ricarica disattivato e la corrente impostata vengono mantenuti. La ricarica non riprende. Un problema già risolto viene chiuso senza inviare comandi.",
+            "title": "La wallbox ha perso l'heartbeat del gestore energetico"
+          }
+        },
+        "error": {
+          "entry_unavailable": "L'integrazione non è caricata. Ripristina la connessione prima di riprovare.",
+          "different_error": "La wallbox segnala un errore diverso. Il ripristino dell'heartbeat non risolve tale errore.",
+          "read_only": "Disattiva Sola lettura nell'app, salva e riavvia l'app prima di richiedere il ripristino. Per una connessione USB o LAN diretta, abilita invece Master Modbus nelle opzioni dell'integrazione.",
+          "write_rate_limited": "Un comando recente è ancora nel suo intervallo minimo di scrittura. Attendi brevemente e riprova.",
+          "recovery_failed": "Impossibile confermare il ripristino. Controlla la connessione e riprova.",
+          "still_active": "I comandi di ripristino sono stati inviati, ma la wallbox segnala ancora un errore. Attendi l'aggiornamento dello stato; controlla la connessione se l'errore persiste."
+        }
+      },
+      "title": "La wallbox ha perso l'heartbeat del gestore energetico"
+    },
+    "unsupported_modbus_layout": {
+      "description": "La wallbox riporta la mappa dei registri {layout}; questa integrazione è verificata con la mappa {validated_layout}. Le entità per i registri non presenti nel firmware non vengono create. Un aggiornamento del firmware tramite lo strumento di configurazione MENNEKES le rende disponibili.",
+      "title": "La wallbox usa una mappa dei registri Modbus precedente"
+    },
+    "write_rejected": {
+      "description": "Una scrittura non è stata confermata. Controlla la connessione USB o LAN e la configurazione satellite della wallbox. Questo problema scompare quando il comando interessato riesce. Gli errori precedenti rimangono nel contatore diagnostico.",
+      "title": "La wallbox ha rifiutato una scrittura"
+    },
+    "service_intent_rejected": {
+      "title": "Ricarica bloccata: impostazioni salvate rifiutate",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Ricarica bloccata: impostazioni salvate rifiutate",
+            "description": "Non è possibile leggere le impostazioni salvate. Il file resta conservato e la ricarica automatica è bloccata. Conferma per sostituirlo: pausa attiva, consenso disattivato, corrente di ripresa 6 A, nessun obiettivo. La ricarica non parte. Controlla poi profili, obiettivi e Plug & Charge prima di riprendere. In sola lettura la ricarica non può essere fermata da qui: controlla prima la wallbox."
+          }
+        },
+        "error": {
+          "entry_unavailable": "L'integrazione non è caricata. Ripristina la connessione prima di riprovare.",
+          "recovery_failed": "Impossibile confermare il ripristino. Controlla la connessione e riprova."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Impostazioni",
+        "menu_options": {
+          "wallbox": "Wallbox",
+          "vehicle": "Veicoli",
+          "costs": "Costi di ricarica"
+        },
+        "description": "Inizia da Wallbox. In Veicoli ogni auto ha il proprio profilo con tutto ciò che la riguarda: livello di carica, pianificazione della partenza, perdite di ricarica, rilevamento e Plug & Charge. I costi di ricarica valgono per tutte le auto. Ogni sezione viene salvata separatamente nel suo ultimo modulo; vengono mostrate solo le impostazioni delle funzioni scelte."
+      },
+      "wallbox": {
+        "title": "Wallbox",
+        "menu_options": {
+          "wallbox_basic": "Limite di corrente e lettura",
+          "wallbox_advanced": "Misure e tempi di attesa",
+          "back": "Indietro senza salvare"
+        },
+        "description": "Imposta la corrente massima che Home Assistant può richiedere, la frequenza di lettura dello stato e il permesso di scrittura. Modifica USB/LAN tramite Riconfigura."
+      },
+      "wallbox_service": {
+        "title": "Impostazioni della wallbox nell’app",
+        "description": "Questa wallbox passa dall’app Modbus. Le sue impostazioni si trovano quindi lì e valgono anche per Home Assistant.\n\nLimite di corrente: {current_cap} A\nTempo minimo tra i cambi di stato: {state_change_interval} s\n\nModifica questi valori, gli intervalli di lettura e la connessione nell’app, in Apri interfaccia utente web. Il permesso di scrittura si trova nella scheda Configurazione dell’app. Le impostazioni del cambio di fase, se mostrate qui sotto, vengono salvate nell’app e valgono subito.",
+        "data": {
+          "minimal_diagnostics": "Diagnostica minima",
+          "release_off_on_unplug": "Disattiva l'abilitazione alla ricarica allo scollegamento",
+          "pause_before_phase_switch": "Sospendi prima del cambio di fase",
+          "phase_switch_grace_seconds": "Attesa aggiuntiva prima del cambio delle fasi"
+        },
+        "data_description": {
+          "minimal_diagnostics": "Esporta solo stato della connessione, versione dei registri e contatori degli errori. Esclude presenza, identificativi, misure e cronologia.",
+          "release_off_on_unplug": "Dopo uno scollegamento confermato l’abilitazione alla ricarica viene disattivata; il veicolo successivo richiede un’abilitazione esplicita. Ignorato con Virtual Plug & Charge attivo.",
+          "pause_before_phase_switch": "Attiva se un veicolo richiede una pausa prima del cambio di fase. Disattiva solo se tutti i veicoli supportano il cambio diretto.",
+          "phase_switch_grace_seconds": "Secondi di attesa aggiuntivi tra la conferma della pausa di ricarica da parte del veicolo e il cambio delle fasi (predefinito 5, da 0 a 30). Impostare 0 per eliminare solo questa attesa aggiuntiva; la conferma della pausa rimane obbligatoria."
+        }
+      },
+      "wallbox_basic": {
+        "title": "Limite di corrente e lettura",
+        "data": {
+          "control_mode": "Modalità di controllo",
+          "current_limit": "Corrente massima di ricarica",
+          "scan_interval_seconds": "Intervallo di lettura dello stato",
+          "minimal_diagnostics": "Diagnostica minima",
+          "release_off_on_unplug": "Disattiva l'abilitazione alla ricarica allo scollegamento"
+        },
+        "data_description": {
+          "control_mode": "Entrambe le modalità inviano richieste di lettura e richiedono l'accesso esclusivo al bus. Sola lettura non scrive registri. Master Modbus invia anche l'heartbeat e abilita le entità di controllo. Non condividere questo bus con un altro master.",
+          "current_limit": "Limite superiore del controllo della corrente, in ampere per fase. Non è un obiettivo di carica del veicolo né un comando di pausa. Si applica anche il limite della wallbox. Vuoto: il massimo della wallbox, appena è raggiungibile.",
+          "scan_interval_seconds": "Frequenza di lettura dello stato di ricarica, degli errori e dei controlli. L'heartbeat funziona indipendentemente.",
+          "minimal_diagnostics": "Esporta solo stato della connessione, versione dei registri e contatori degli errori. Esclude presenza, identificativi, misure e cronologia.",
+          "release_off_on_unplug": "Dopo uno scollegamento confermato l’abilitazione alla ricarica viene disattivata; il veicolo successivo richiede un’abilitazione esplicita. Ignorato con Virtual Plug & Charge attivo."
+        },
+        "description": "Il limite di corrente delimita ciò che si può richiedere qui; resta valido il limite della wallbox."
+      },
+      "wallbox_advanced": {
+        "title": "Misure e tempi di attesa",
+        "data": {
+          "measurement_interval_seconds": "Intervallo delle misurazioni",
+          "state_change_interval_seconds": "Intervallo minimo tra cambiamenti di stato",
+          "pause_before_phase_switch": "Sospendi prima del cambio di fase",
+          "phase_switch_grace_seconds": "Attesa aggiuntiva prima del cambio delle fasi"
+        },
+        "data_description": {
+          "measurement_interval_seconds": "Potenza, tensione, corrente e valori di sessione: 30 secondi riducono il carico sul database. I cambiamenti di stato aggiornano subito le letture. Senza veicolo, almeno 60 secondi. L'intervallo di stato determina il tempo minimo tra le letture.",
+          "state_change_interval_seconds": "Intervallo minimo in secondi tra avvii, pause e cambiamenti del consenso alla ricarica, del blocco o delle fasi (predefinito 300). I comandi anticipati vengono accodati; l’ultimo sostituisce il precedente. Rimane l’intervallo di cinque secondi tra le scritture della corrente. Impostare 0 per disabilitare l’intervallo più lungo.",
+          "pause_before_phase_switch": "Attiva se un veicolo richiede una pausa prima del cambio di fase. Disattiva solo se tutti i veicoli supportano il cambio diretto.",
+          "phase_switch_grace_seconds": "Secondi di attesa aggiuntivi tra la conferma della pausa di ricarica da parte del veicolo e il cambio delle fasi (predefinito 5, da 0 a 30). Impostare 0 per eliminare solo questa attesa aggiuntiva; la conferma della pausa rimane obbligatoria."
+        },
+        "description": "I valori predefiniti bilanciano aggiornamenti rapidi, meno misure memorizzate e cambi di stato graduali. Home Assistant mostra l’attesa residua dei comandi accodati. Questi intervalli non rallentano l’heartbeat indipendente."
+      },
+      "vehicle": {
+        "title": "Veicoli",
+        "description": "Veicolo selezionato: **{vehicle}**.\n\nApri un profilo per configurare tutto di quell’auto in un unico punto. Seleziona veicolo decide quale auto ricarica ora. Per far scegliere l’auto ai segnali di cavo e presenza, configura i Segnali di rilevamento di ogni profilo e scegli **Selezione automatica** nell’entità **Veicolo attivo** nella pagina del dispositivo della wallbox. Aggiungere un profilo non attiva alcuna funzione di ricarica.\n\nSenza profili, le impostazioni del veicolo valgono per ogni auto. Il primo profilo sostituisce queste impostazioni comuni. Configura di nuovo fonti e funzioni desiderate per ogni profilo; le vecchie impostazioni non vengono importate.",
+        "menu_options": {
+          "vehicle_profile_add": "Aggiungi profilo",
+          "vehicle_settings": "Impostazioni del veicolo senza profilo",
+          "vehicle_profile_open": "Apri le impostazioni di un profilo",
+          "vehicle_profile_select": "Seleziona veicolo",
+          "vehicle_profile_reset": "Azzera i dati di ricarica appresi",
+          "vehicle_profile_remove": "Rimuovi profilo",
+          "vehicle_profile_clear": "Nessun veicolo selezionato",
+          "back": "Indietro senza salvare"
+        }
+      },
+      "vehicle_soc": {
+        "title": "Configura il livello di carica",
+        "data": {
+          "vehicle_soc_entity": "Entità del livello di carica del veicolo",
+          "use_vehicle_limit": "Usa anche il limite di carica del veicolo"
+        },
+        "data_description": {
+          "vehicle_soc_entity": "Scegli il sensore del livello reale di carica in %. In assenza di dati, la ricarica prosegue invariata finché tornano valori validi. Cambiare fonte cancella l’obiettivo senza avviare la carica. Per disattivarlo usa il menu precedente.",
+          "use_vehicle_limit": "Attiva questa opzione per usare il limite del veicolo come massimo aggiuntivo. Non vengono modificate le impostazioni del veicolo."
+        },
+        "description": "Profilo: **{vehicle}**.\n\nAbilita l’obiettivo di carica del veicolo facoltativo tramite un sensore di carica esistente. Imposta poi la percentuale desiderata nella pagina del dispositivo wallbox. Un obiettivo limita la carica; non annulla una pausa manuale."
+      },
+      "vehicle_limit": {
+        "title": "Limite di carica del veicolo",
+        "data": {
+          "vehicle_charge_limit_entity": "Entità del limite di carica del veicolo"
+        },
+        "data_description": {
+          "vehicle_charge_limit_entity": "Facoltativo: limita ulteriormente l’obiettivo con l’entità del limite di carica del veicolo. Senza questa entità sono possibili obiettivi fino al 100%. Un limite inferiore riduce l’obiettivo esistente; un aumento non lo alza. Se l’entità non è disponibile rimane valido l’ultimo limite noto. Nessuna impostazione del veicolo viene modificata."
+        },
+        "description": "Profilo: **{vehicle}**.\n\nUsa il limite di ricarica impostato nel veicolo come massimo aggiuntivo per l’obiettivo di Home Assistant. Seleziona il limite desiderato riportato dall’auto, non il suo livello di carica attuale."
+      },
+      "departure": {
+        "title": "Prossima partenza",
+        "menu_options": {
+          "departure_configure": "Configura la pianificazione della partenza",
+          "departure_disable": "Disattiva la pianificazione della partenza",
+          "vehicle_profile": "Torna al profilo",
+          "wizard_next": "Avanti",
+          "wizard_finish": "Salva e termina"
+        },
+        "description": "Profilo: **{vehicle}**.\n\nIn uso: partenza **{departure_entity}**, capacità della batteria **{capacity_entity}**.\n\nCon la pianificazione della partenza, Home Assistant avvia la ricarica abbastanza presto da raggiungere l’obiettivo di carica del veicolo all’ora di partenza invece di caricare subito.\n\nPianifica il prossimo singolo viaggio con obiettivo di carica del veicolo, capacità utile e ora di partenza. Scegli poi l’orario nella pagina del dispositivo o copialo da una fonte facoltativa. Non è un programma giornaliero. La disattivazione cancella il viaggio e i comandi in attesa; l’obiettivo di carica del veicolo rimane."
+      },
+      "departure_requires_vehicle": {
+        "title": "Livello di carica necessario",
+        "menu_options": {
+          "vehicle_battery": "Livello e limite di carica",
+          "vehicle_profile": "Torna al profilo",
+          "wizard_next": "Avanti",
+          "wizard_finish": "Salva e termina"
+        },
+        "description": "Profilo: **{vehicle}**.\n\nLa pianificazione della partenza deve sapere quanto è carica la batteria di questa auto. Configura prima il suo livello di carica, poi torna a Prossima partenza."
+      },
+      "departure_configure": {
+        "title": "Configura la pianificazione della partenza",
+        "data": {
+          "capacity_source": "Fonte della capacità della batteria",
+          "use_calendar": "Usa un calendario",
+          "use_departure_entity": "Usa un’entità per l’orario di partenza",
+          "departure_minimum_soc": "Livello di carica minimo (%)",
+          "departure_reserve_minutes": "Riserva prima dell’avvio (min)",
+          "use_vehicle_timer": "Usa gli orari di partenza del veicolo"
+        },
+        "description": "Profilo: **{vehicle}**.\n\nData e ora restano sempre inseribili manualmente. Attiva solo le fonti aggiuntive desiderate; seguiranno le relative impostazioni. Un piano attivo può annullare una pausa manuale per raggiungere l’obiettivo di partenza.",
+        "data_description": {
+          "capacity_source": "Usa la capacità utile: valore fisso, sensore in kWh/Wh o valore del profilo se supportato. Il piano attende se la capacità scelta o il livello di carica non sono disponibili.",
+          "use_calendar": "Aggiunge un pulsante per copiare il prossimo evento corrispondente. Ogni pressione sceglie un viaggio; usa il blueprint fornito per importazioni pianificate.",
+          "use_departure_entity": "Adotta automaticamente una nuova data e ora future dall’entità scelta. La selezione manuale resta possibile; un nuovo orario futuro di questa fonte può sostituirla.",
+          "departure_minimum_soc": "Sotto questo livello l’auto si ricarica subito a piena corrente, poi attende l’avvio pianificato. 0 disattiva la funzione.",
+          "departure_reserve_minutes": "Il piano parte con questo anticipo rispetto al calcolo, nel caso la ricarica sia più lenta del previsto. L’auto è poi pronta fino a questo anticipo. 0 parte esattamente in tempo.",
+          "use_vehicle_timer": "Aggiunge un pulsante per copiare un timer attivo di partenza/climatizzazione dall’integrazione del veicolo. Legge il timer riportato; non accende il climatizzatore."
+        }
+      },
+      "departure_capacity_fixed": {
+        "title": "Capacità utile della batteria",
+        "data": {
+          "departure_capacity_kwh": "Capacità utile batteria (kWh)"
+        },
+        "data_description": {
+          "departure_capacity_kwh": "Inserisci la capacità utile della batteria, non quella nominale."
+        },
+        "description": "Profilo: **{vehicle}**.\n\nInserisci l’energia effettivamente utilizzabile per guidare. Serve a stimare il tempo di ricarica necessario; non cambia le impostazioni della batteria dell’auto."
+      },
+      "departure_capacity_entity": {
+        "title": "Entità della capacità della batteria",
+        "data": {
+          "departure_capacity_entity": "Entità capacità utile"
+        },
+        "data_description": {
+          "departure_capacity_entity": "Seleziona un sensore di capacità utile in kWh o Wh."
+        },
+        "description": "Profilo: **{vehicle}**.\n\nScegli un sensore della capacità utile, non dell’energia residua o della percentuale. L’unità deve essere kWh o Wh. Senza un valore valido, il piano attende la capacità senza stimarla."
+      },
+      "departure_calendar": {
+        "title": "Calendario delle partenze",
+        "data": {
+          "departure_calendar_entity": "Calendario partenze (facoltativo)",
+          "departure_calendar_title": "Titolo esatto evento (facoltativo)"
+        },
+        "data_description": {
+          "departure_calendar_entity": "Seleziona un calendario, poi copia un evento con il pulsante dedicato.",
+          "departure_calendar_title": "Sono validi solo gli eventi con questo titolo esatto. Gli eventi di tutto il giorno sono ignorati."
+        },
+        "description": "Profilo: **{vehicle}**.\n\nScegli un calendario e un titolo esatto, ad esempio «Viaggio al lavoro». L’inizio dell’evento diventa l’ora di partenza. Il pulsante cerca nei prossimi 14 giorni; ignora gli eventi di giornata intera."
+      },
+      "departure_entity": {
+        "title": "Entità dell’orario di partenza",
+        "data": {
+          "departure_entity": "Entità ora di partenza"
+        },
+        "data_description": {
+          "departure_entity": "Seleziona un timestamp con data e ora o un input_datetime completo. La sola ora non basta."
+        },
+        "description": "Profilo: **{vehicle}**.\n\nScegli una fonte con data e ora. Un nuovo orario futuro valido viene adottato automaticamente. Configura una sola fonte per questo scopo; inserimento manuale e pulsanti calendario/veicolo restano disponibili."
+      },
+      "departure_vehicle": {
+        "title": "Integrazione del veicolo",
+        "data": {
+          "departure_vehicle_provider": "Integrazione del veicolo"
+        },
+        "data_description": {
+          "departure_vehicle_provider": "L’integrazione che fornisce già i dati di questo veicolo in Home Assistant."
+        },
+        "description": "Scegli un’integrazione installata con un adattatore supportato. Le entità HA generiche funzionano senza adattatore. Vengono letti solo dati locali già disponibili."
+      },
+      "departure_vehicle_details": {
+        "title": "Orari di partenza del veicolo",
+        "data": {
+          "departure_vehicle_device": "Veicolo",
+          "departure_vehicle_time_zone": "Fuso orario del veicolo (facoltativo)",
+          "departure_timer1_days": "Giorni del timer BMW 1 (facoltativo)",
+          "departure_timer2_days": "Giorni del timer BMW 2 (facoltativo)"
+        },
+        "data_description": {
+          "departure_vehicle_time_zone": "Fuso orario del veicolo, ad esempio Europe/Rome. Se vuoto, viene usato quello di Home Assistant. Gli orari BMW non includono un fuso orario.",
+          "departure_timer1_days": "Seleziona i giorni impostati nel BMW per il timer climatizzazione 1. BavarianData non fornisce questi giorni. Lascia vuoto per ignorare il timer.",
+          "departure_timer2_days": "Seleziona i giorni impostati nel BMW per il timer 2. Lascia vuoto per ignorarlo.",
+          "departure_vehicle_device": "Il veicolo in quell’integrazione di cui vengono lette le entità."
+        },
+        "description": "Profilo: **{vehicle}**.\n\nUsa il pulsante di partenza per copiare un timer attivo del veicolo selezionato. Con un profilo il veicolo è già scelto. In BavarianData attiva i sensori di azione, ora e minuto; inserisci qui i giorni ricorrenti perché l’integrazione non li pubblica."
+      },
+      "costs": {
+        "title": "Fonte del prezzo dell’energia",
+        "description": "Scegli un prezzo fisso o un sensore di prezzo esistente. Disabilitato spegne la stima dei costi. I passaggi relativi alla tariffa di rete appaiono se il Paese di Home Assistant è Germania. I costi sono stime basate su un contatore non tarato e non sono adatti alla fatturazione a terzi.",
+        "data": {
+          "charging_cost_source": "Fonte del prezzo dell’energia"
+        },
+        "data_description": {
+          "charging_cost_source": "Il prezzo fisso è adatto a un contratto costante; un sensore può seguire una tariffa dinamica come Tibber. Questa funzione stima i costi e non sceglie gli orari più economici."
+        }
+      },
+      "cost_fixed": {
+        "title": "Prezzo fisso dell’elettricità",
+        "data": {
+          "charging_price": "Prezzo dell’elettricità lordo"
+        },
+        "description": "Inserisci il prezzo per kWh comprensivo di imposte. Sono ammessi prezzi negativi. Senza adeguamento della rete, deve essere il prezzo finale comprensivo degli oneri di rete. Canoni fissi e accrediti annuali sono esclusi. Il valore iniziale suggerito è 0,40 per kWh; usa il prezzo del tuo contratto.",
+        "data_description": {
+          "charging_price": "Inserisci il prezzo per kWh nella valuta di Home Assistant, tasse incluse: 0,40 significa 40 centesimi per kWh. Usa il prezzo del contratto; l’eventuale modifica degli oneri di rete si configura separatamente."
+        }
+      },
+      "cost_sensor": {
+        "title": "Sensore del prezzo dell’elettricità",
+        "data": {
+          "charging_price_entity": "Sensore del prezzo dell’elettricità"
+        },
+        "description": "Seleziona un sensore con il prezzo attuale dell’elettricità comprensivo di imposte per kWh o MWh nella valuta di Home Assistant, ad esempio EUR/kWh (in euro valgono anche ct/kWh e il simbolo €). Sono ammessi prezzi negativi. Senza adeguamento della rete, il prezzo deve includere gli oneri di rete. Un valore ricevuto è valido per 90 minuti; ricevere nuovamente lo stesso valore rinnova la durata. Prezzi assenti o scaduti lasciano l’energia interessata senza prezzo. Canoni fissi e accrediti annuali sono esclusi.",
+        "data_description": {
+          "charging_price_entity": "Scegli il prezzo dell’elettricità consumata ora, non una media giornaliera, un elenco di previsioni o il prezzo di immissione. L’unità deve indicare la valuta di Home Assistant per kWh o MWh."
+        }
+      },
+      "cost_module2": {
+        "title": "Modulo 2: tariffa di rete ridotta",
+        "data": {
+          "regular_network": "Prezzo di rete ordinario (tariffa standard)",
+          "price_includes_network": "Il prezzo dell’elettricità include già il prezzo di rete ordinario"
+        },
+        "data_description": {
+          "price_includes_network": "Attivato: sottrai il prezzo di rete ordinario prima di aggiungere la tariffa scelta. Disattivato: la fonte esclude gli oneri di rete, quindi aggiungi la tariffa di rete. Scegli in base alla fonte per evitare un doppio conteggio.",
+          "regular_network": "Prezzo lordo ordinario dell’energia di rete dal listino del gestore, in EUR/kWh. Inserisci l’importo non ridotto; l’integrazione calcola la riduzione del modulo 2."
+        },
+        "description": "Inserisci la tariffa di rete ordinaria lorda. Il modulo 2 applica il 40% a questa componente, non all’intero prezzo dell’elettricità."
+      },
+      "cost_module3_prices": {
+        "title": "Modulo 3: prezzi e fasce orarie",
+        "data": {
+          "regular_network": "Prezzo di rete ordinario (tariffa standard)",
+          "high_network": "Prezzo di rete alto (HT)",
+          "low_network": "Prezzo di rete basso (NT)",
+          "price_includes_network": "Il prezzo dell’elettricità include già il prezzo di rete ordinario",
+          "tariff_year": "Anno del tariffario",
+          "high_periods": "Periodi tariffa alta",
+          "low_periods": "Periodi tariffa bassa",
+          "active_quarters": "Trimestri con prezzi di rete variabili"
+        },
+        "data_description": {
+          "price_includes_network": "Attivato: sottrai il prezzo di rete ordinario prima di aggiungere la tariffa scelta. Disattivato: la fonte esclude gli oneri di rete, quindi aggiungi la tariffa di rete. Scegli in base alla fonte per evitare un doppio conteggio.",
+          "high_periods": "Un periodo HH:MM-HH:MM per riga, con confini di 15 minuti. È possibile attraversare la mezzanotte.",
+          "low_periods": "Un periodo HH:MM-HH:MM per riga, con confini di 15 minuti. È possibile attraversare la mezzanotte.",
+          "regular_network": "Prezzo lordo standard di rete in EUR/kWh. Si applica fuori dalle fasce alte/basse e dai trimestri scelti.",
+          "high_network": "Prezzo lordo di rete nella fascia alta (HT), in EUR/kWh. Inserisci solo la componente di rete, non il prezzo totale dell’elettricità.",
+          "low_network": "Prezzo lordo di rete nella fascia bassa (NT), in EUR/kWh. Usa lo stesso anno del listino delle tariffe standard e alta.",
+          "tariff_year": "Inserisci l’anno del listino. Aggiorna i valori ogni gennaio. La stima dei costi richiede una tariffa per l’anno in corso.",
+          "active_quarters": "Seleziona i trimestri in cui valgono questi prezzi variabili. Negli altri si applica il prezzo standard. Q1 = gen–mar, Q2 = apr–giu, Q3 = lug–set, Q4 = ott–dic."
+        },
+        "description": "Riporta dal listino del gestore le tre tariffe di rete IVA inclusa, le fasce orarie e i trimestri attivi. Usa l’ora locale tedesca (Europe/Berlin). Negli altri orari si applica la tariffa standard. Conferma per salvare."
+      },
+      "losses": {
+        "title": "Perdite di ricarica",
+        "menu_options": {
+          "loss_sensor": "Perdite di ricarica da un sensore",
+          "loss_vehicle": "Cronologia di ricarica del veicolo",
+          "loss_profile": "Usa la cronologia di ricarica di questo profilo",
+          "loss_disable": "Disattiva la stima delle perdite",
+          "vehicle_profile": "Torna al profilo",
+          "wizard_next": "Avanti",
+          "wizard_finish": "Salva e termina"
+        },
+        "description": "Profilo: **{vehicle}**.\n\nIn uso: **{loss_entity}**.\n\nLe perdite di ricarica mostrano quanta parte dell’energia misurata dalla wallbox è davvero arrivata nella batteria di questa auto.\n\nConfronta l’energia misurata dalla wallbox con quella aggiunta alla batteria nella stessa ricarica completata. Ultima perdita e media sono stime. Seleziona il veicolo prima della ricarica; corrispondenze mancanti o ambigue restano sconosciute.\n\nSe la cronologia di ricarica di questa auto non è disponibile, controlla la sua sorgente in Nome e sorgente del veicolo oppure scegli un sensore di energia."
+      },
+      "loss_sensor": {
+        "title": "Perdite di ricarica da un sensore",
+        "description": "Profilo: **{vehicle}**.\n\nSeleziona un sensore che riporti l’energia aggiunta alla batteria del veicolo durante l’ultima ricarica, in kWh o Wh. Non usare l’energia misurata dalla wallbox né un contatore totale. Senza gli orari di ricarica, il risultato è una stima. Per impostazione predefinita, conferma la corrispondenza con il pulsante « Abbina l’energia di ricarica del veicolo ».",
+        "data": {
+          "vehicle_last_charge_energy_entity": "Energia della batteria, ultima ricarica",
+          "charge_loss_auto_match": "Abbinare automaticamente il valore di energia modificato"
+        },
+        "data_description": {
+          "charge_loss_auto_match": "Facoltativo: abbina un valore modificato ricevuto entro 30 minuti dallo scollegamento, se l’integrazione ha osservato l’intera ricarica. Una variazione del valore non dimostra che entrambe le misure appartengano alla stessa ricarica. Lascia disattivato per confermare ogni abbinamento.",
+          "vehicle_last_charge_energy_entity": "Scegli l’energia ricevuta dalla batteria nell’ultima ricarica completata, in kWh o Wh. Percentuale di carica, contatore della wallbox e totale cumulativo non sono adatti."
+        }
+      },
+      "loss_vehicle": {
+        "title": "Cronologia di ricarica del veicolo",
+        "data": {
+          "charge_loss_vehicle_provider": "Integrazione del veicolo"
+        },
+        "data_description": {
+          "charge_loss_vehicle_provider": "L’integrazione che fornisce già i dati di questo veicolo in Home Assistant."
+        },
+        "description": "Profilo: **{vehicle}**.\n\nScegli un’integrazione installata con un adattatore supportato. Le entità HA generiche funzionano senza adattatore. Vengono letti solo dati locali già disponibili."
+      },
+      "loss_vehicle_details": {
+        "title": "Veicolo per la cronologia di ricarica",
+        "data": {
+          "charge_loss_vehicle_device": "Veicolo"
+        },
+        "data_description": {
+          "charge_loss_vehicle_device": "Il veicolo in quell’integrazione di cui vengono lette le entità."
+        },
+        "description": "Profilo: **{vehicle}**.\n\nSeleziona il veicolo collegato a questa wallbox. Viene letta solo la cronologia locale esistente, senza aggiornare il veicolo. Le corrispondenze mancanti o ambigue restano sconosciute."
+      },
+      "options_changed": {
+        "title": "Le impostazioni sono cambiate",
+        "description": "Le impostazioni o il veicolo attivo sono cambiati mentre il modulo era aperto. Nulla di questo modulo è stato salvato. Prosegui per riaprire la sezione con le impostazioni attuali."
+      },
+      "cost_network": {
+        "title": "Adeguamento della tariffa di rete",
+        "description": "Il prezzo dell’energia è già selezionato. Non applicare adeguamenti se è il prezzo finale; altrimenti seleziona il modulo di rete concordato.",
+        "data": {
+          "charging_network_module": "Adeguamento della tariffa di rete"
+        },
+        "data_description": {
+          "charging_network_module": "Queste opzioni appaiono se il Paese di Home Assistant è Germania. Scegli il modulo concordato per questa utenza. L’integrazione calcola una stima; non richiede tariffe né modifica il contratto elettrico."
+        }
+      },
+      "vehicle_profile_add": {
+        "title": "Aggiungi profilo",
+        "description": "Assegna al profilo un nome riconoscibile e scegli BavarianData o la selezione manuale delle entità. Livello di carica, limite di carica, capacità della batteria, cronologia di ricarica e segnali di rilevamento di un’auto collegata vengono usati subito; la pianificazione della partenza resta disattivata.\n\nLa sorgente del veicolo collega questo profilo all’auto in un’integrazione del veicolo, così livello e limite di carica, capacità, timer di partenza, cronologia di ricarica e segnali di rilevamento possono essere letti da lì. Scegli Nessuna per selezionare manualmente entità di Home Assistant.\n\nSono proposte solo integrazioni installate con un veicolo supportato. Le entità scelte manualmente restano sempre disponibili. Se un’integrazione salvata manca temporaneamente, rinominare il profilo conserva il veicolo e le sue impostazioni.\n\nPoi la configurazione ti guida attraverso livello e limite di carica, prossima partenza, perdite di ricarica e segnali di rilevamento. Scegli **Avanti** per saltare una parte. Nulla viene salvato prima di **Salva e termina** o dell’ultimo passaggio.",
+        "data": {
+          "vehicle_profile_name": "Nome del profilo",
+          "vehicle_provider": "Integrazione del veicolo"
+        },
+        "data_description": {
+          "vehicle_profile_name": "Inserisci un nome di profilo univoco da 1 a 80 caratteri.",
+          "vehicle_provider": "Scegli BavarianData se è già installata e fornisce questa auto in Home Assistant. Le fonti manuali funzionano con altre integrazioni o helper; seleziona le loro entità nelle singole funzioni facoltative."
+        }
+      },
+      "vehicle_profile_edit": {
+        "title": "Modifica profilo",
+        "description": "Rinominare conserva le impostazioni. Cambiare integrazione o veicolo cancella le impostazioni delle funzioni del profilo, per evitare di riutilizzare i dati dell’auto precedente; i dati della nuova auto vengono usati subito.\n\nLa sorgente del veicolo collega questo profilo all’auto in un’integrazione del veicolo, così livello e limite di carica, capacità, timer di partenza, cronologia di ricarica e segnali di rilevamento possono essere letti da lì. Scegli Nessuna per selezionare manualmente entità di Home Assistant.\n\nSono proposte solo integrazioni installate con un veicolo supportato. Le entità scelte manualmente restano sempre disponibili. Se un’integrazione salvata manca temporaneamente, rinominare il profilo conserva il veicolo e le sue impostazioni.\n\nPoi la configurazione ti guida attraverso livello e limite di carica, prossima partenza, perdite di ricarica e segnali di rilevamento. Scegli **Avanti** per saltare una parte. Nulla viene salvato prima di **Salva e termina** o dell’ultimo passaggio.",
+        "data": {
+          "vehicle_profile_name": "Nome del profilo",
+          "vehicle_provider": "Integrazione del veicolo"
+        },
+        "data_description": {
+          "vehicle_profile_name": "Inserisci un nome di profilo univoco da 1 a 80 caratteri.",
+          "vehicle_provider": "Scegli BavarianData se è già installata e fornisce questa auto in Home Assistant. Le fonti manuali funzionano con altre integrazioni o helper; seleziona le loro entità nelle singole funzioni facoltative."
+        }
+      },
+      "vehicle_profile_select": {
+        "title": "Seleziona veicolo",
+        "data": {
+          "vehicle_profile_id": "Profilo veicolo"
+        },
+        "description": "Seleziona il veicolo collegato a questa wallbox. Il cambio non avvia la ricarica. Ogni auto conserva il proprio obiettivo di carica del veicolo e la propria partenza prevista; un’auto senza partenza salvata parte senza partenza. Ogni profilo conserva impostazioni e perdite medie.",
+        "data_description": {
+          "vehicle_profile_id": "Seleziona l’auto effettivamente collegata prima della ricarica, soprattutto per confrontare le perdite. Questa scelta manuale disattiva la selezione automatica."
+        }
+      },
+      "vehicle_profile_reset": {
+        "title": "Azzera i dati di ricarica appresi",
+        "description": "Elimina il numero di fasi, la potenza e il rendimento appresi per un veicolo. Mantiene il profilo, l’obiettivo e la prossima partenza. L’apprendimento riprende durante la ricarica.",
+        "data": {
+          "vehicle_profile_id": "Profilo veicolo",
+          "confirm": "Azzera i valori appresi"
+        }
+      },
+      "vehicle_profile_remove": {
+        "title": "Rimuovi profilo",
+        "description": "Rimuove il profilo scelto e le impostazioni delle sue funzioni. Rimuovere il profilo attivo cancella anche il suo obiettivo di carica del veicolo e il piano di partenza senza avviare la ricarica. Vengono eliminati anche l’obiettivo, il numero di fasi e i dati di ricarica appresi.",
+        "data": {
+          "vehicle_profile_id": "Profilo veicolo",
+          "confirm": "Rimuovi questo profilo"
+        },
+        "data_description": {
+          "vehicle_profile_id": "Il profilo da rimuovere.",
+          "confirm": "Obbligatorio: la rimozione non può essere annullata."
+        }
+      },
+      "vehicle_profile_device": {
+        "title": "Veicolo",
+        "description": "Seleziona il dispositivo del veicolo in BavarianData. Livello di carica, limite, capacità, partenze e cronologia potranno usare la stessa auto. Attiva ogni funzione separatamente.",
+        "data": {
+          "vehicle_device": "Veicolo"
+        },
+        "data_description": {
+          "vehicle_device": "Scegli l’auto, non la wallbox. I dati supportati provengono solo da questo dispositivo. I valori mancanti non vengono sostituiti con quelli di un’altra auto."
+        }
+      },
+      "vehicle_source": {
+        "title": "Configura livello di carica",
+        "description": "Profilo: **{vehicle}**.\n\nUsa il livello di carica riportato da questo profilo oppure scegli manualmente un’entità. Seguono solo le impostazioni della fonte scelta.",
+        "data": {
+          "vehicle_soc_source": "Fonte del livello di carica"
+        },
+        "data_description": {
+          "vehicle_soc_source": "La fonte del profilo riutilizza l’integrazione del veicolo selezionata. La selezione manuale permette un altro sensore percentuale per il profilo senza modificarne le altre fonti facoltative."
+        }
+      },
+      "vehicle_profile_soc": {
+        "title": "Configura livello di carica",
+        "description": "Profilo: **{vehicle}**.\n\nUsa il livello di carica riportato da questo profilo per l’obiettivo di carica del veicolo facoltativo. Il limite di carica della stessa auto può anche fungere da massimo. Nessuna impostazione viene scritta nel veicolo.",
+        "data": {
+          "use_vehicle_limit": "Usa anche il limite di carica del veicolo"
+        },
+        "data_description": {
+          "use_vehicle_limit": "Facoltativo e indipendente dalla fonte del livello di carica. Un limite inferiore riduce l’obiettivo; uno superiore non lo aumenta. Se diventa indisponibile, rimane valido l’ultimo valore attendibile."
+        }
+      },
+      "loss_profile": {
+        "title": "Cronologia di ricarica del veicolo",
+        "description": "Usa la cronologia locale di questo profilo senza richiedere aggiornamenti del veicolo. Le corrispondenze mancanti o ambigue restano sconosciute."
+      },
+      "vehicle_detection_source": {
+        "title": "Segnali di rilevamento",
+        "description": "Profilo: **{vehicle}**.\n\nIn uso: spina **{plug_entity}**, posizione **{location_entity}**.\n\nI segnali di rilevamento indicano che questa auto è collegata e a casa. La selezione automatica e il Plug & Charge virtuale li usano.\n\nUsa le entità locali supportate dell’integrazione del veicolo, scegli entità Home Assistant esistenti o disattiva il rilevamento per questo profilo. Servono sia il cavo collegato sia la presenza a casa. Nessuna richiesta cloud aggiuntiva.",
+        "data": {
+          "vehicle_detection_source": "Fonte di rilevamento"
+        },
+        "data_description": {
+          "vehicle_detection_source": "Da dove provengono i segnali di cavo e presenza di questo veicolo, oppure nessun rilevamento."
+        }
+      },
+      "vehicle_detection_entities": {
+        "title": "Cavo e presenza a casa",
+        "description": "Profilo: **{vehicle}**.\n\nScegli segnali distinti per questa auto. Per il cavo usa un sensore binario con on = collegato, oppure un sensore di cui scegli gli stati « collegato » nel passaggio successivo. Per la presenza serve un sensore binario con on = a casa, oppure una persona/un localizzatore con home = a casa. I segnali devono essere segnalati a Home Assistant entro 30 minuti. La segnalazione non prova quando l’auto ha rilevato la posizione.",
+        "data": {
+          "vehicle_connected_entity": "Cavo di ricarica collegato",
+          "vehicle_home_entity": "Veicolo a casa"
+        },
+        "data_description": {
+          "vehicle_connected_entity": "Usa il segnale «cavo collegato» di questa auto, non «ricarica in corso»: deve restare identificabile anche in pausa o a batteria piena.",
+          "vehicle_home_entity": "Preferisci la posizione dell’auto. La presenza di una persona va bene solo se indica in modo affidabile che questa auto è a casa. Due auto compatibili o segnali incerti impediscono la selezione automatica."
+        }
+      },
+      "vehicle_detection_connected_states": {
+        "title": "Stati « cavo collegato »",
+        "description": "Profilo: **{vehicle}**.\n\nScegli quali stati di `{entity}` indicano che il cavo di ricarica è collegato a questa auto. Ogni altro stato segnalato conta come scollegato; sconosciuto o non disponibile impedisce la selezione automatica.",
+        "data": {
+          "vehicle_connected_states": "Stati collegato"
+        },
+        "data_description": {
+          "vehicle_connected_states": "Scegli gli stati che il sensore segnala con il cavo collegato, oppure inseriscine uno esattamente come lo mostra il sensore."
+        }
+      },
+      "vehicle_profile_open": {
+        "title": "Apri profilo",
+        "description": "Scegli l’auto di cui vuoi modificare le impostazioni. Aprire un profilo non seleziona quell’auto per la ricarica.",
+        "data": {
+          "vehicle_profile_id": "Profilo del veicolo"
+        },
+        "data_description": {
+          "vehicle_profile_id": "Il veicolo di cui si aprono le impostazioni."
+        }
+      },
+      "vehicle_profile": {
+        "title": "Profilo del veicolo",
+        "description": "Profilo: **{vehicle}**.\n\nTutto ciò che si trova qui appartiene solo a questa auto e viene conservato anche quando è selezionata un’altra auto. Ogni voce è facoltativa:\n\n- **Nome e sorgente del veicolo:** rinomina il profilo o collegalo all’auto in un’integrazione del veicolo come BavarianData, così i suoi dati vengono letti automaticamente.\n- **Livello e limite di carica:** permette a Home Assistant di fermarsi a un obiettivo di carica del veicolo, ad esempio 80 %. Necessario per la pianificazione della partenza.\n- **Prossima partenza:** avvia la ricarica in tempo per raggiungere l’obiettivo all’ora di partenza invece di caricare subito.\n- **Perdite di ricarica:** mostra quanta energia della wallbox è davvero arrivata nella batteria.\n- **Segnali di rilevamento:** segnali di cavo e presenza che riconoscono questa auto. La **Selezione automatica** nell’entità **Veicolo attivo** li usa e, con l’interruttore **Plug & Charge virtuale** della wallbox attivo, l’auto riconosciuta inizia a caricare quando viene collegata. Con una partenza pianificata resta prima in pausa e parte in tempo; se altrimenti il tempo non basta, carica subito.",
+        "menu_options": {
+          "vehicle_profile_edit": "Nome e sorgente del veicolo",
+          "vehicle_battery": "Livello e limite di carica",
+          "departure": "Prossima partenza",
+          "losses": "Perdite di ricarica",
+          "vehicle_detection_signals": "Segnali di rilevamento",
+          "vehicle": "Torna ai veicoli"
+        }
+      },
+      "vehicle_settings": {
+        "title": "Impostazioni del veicolo",
+        "description": "Non ci sono ancora profili del veicolo, quindi queste impostazioni valgono per ogni auto. Ogni voce è facoltativa:\n\n- **Livello e limite di carica:** permette a Home Assistant di fermarsi a un obiettivo di carica del veicolo, ad esempio 80 %. Necessario per la pianificazione della partenza.\n- **Prossima partenza:** avvia la ricarica in tempo per raggiungere l’obiettivo all’ora di partenza invece di caricare subito.\n- **Perdite di ricarica:** mostra quanta energia della wallbox è davvero arrivata nella batteria.\n\nAggiungi un profilo in Veicoli per avere impostazioni separate per ogni auto.",
+        "menu_options": {
+          "vehicle_battery": "Livello e limite di carica",
+          "departure": "Prossima partenza",
+          "losses": "Perdite di ricarica",
+          "vehicle": "Torna ai veicoli"
+        }
+      },
+      "vehicle_battery": {
+        "title": "Livello e limite di carica",
+        "description": "Profilo: **{vehicle}**.\n\nIn uso: livello di carica **{soc_entity}**, limite di carica **{limit_entity}**.\n\nIl livello di carica permette a Home Assistant di fermare la ricarica a un obiettivo di carica del veicolo, ad esempio 80 %, e la pianificazione della partenza lo usa per calcolare il tempo di ricarica. Il limite di carica dell’auto può servire come massimo aggiuntivo. Imposta poi la percentuale desiderata nella pagina del dispositivo della wallbox.\n\nPer annullare solo l’obiettivo di carica del veicolo attuale, imposta Obiettivo di carica del veicolo a 0. Non usare più il livello di carica rimuove qui le associazioni delle sorgenti di questo profilo, incluso il massimo facoltativo, e disattiva la sua pianificazione della partenza; per l’auto selezionata cancella anche l’obiettivo di carica del veicolo e il viaggio. Le entità sorgente dell’integrazione del veicolo restano invariate, così come l’autorizzazione, l’obiettivo in kWh e lo stato di ricarica.",
+        "menu_options": {
+          "vehicle_soc": "Configura livello di carica",
+          "vehicle_source": "Configura livello di carica",
+          "vehicle_disable": "Non usare più il livello di carica",
+          "vehicle_profile": "Torna al profilo",
+          "wizard_next": "Avanti",
+          "wizard_finish": "Salva e termina"
+        }
+      }
+    },
+    "error": {
+      "vehicle_soc_required": "Configura una fonte del livello di carica del veicolo prima di aggiungerne il limite facoltativo.",
+      "invalid_vehicle_entity": "Seleziona un’entità del tipo supportato.",
+      "loss_source_invalid": "Seleziona una fonte supportata per le perdite di ricarica e configura il veicolo o il sensore corrispondente.",
+      "cost_source_invalid": "Seleziona una fonte di costo supportata e un’entità sensore per un prezzo basato su sensore.",
+      "cost_price_invalid": "Inserisci un prezzo lordo finito compreso tra −1000 e 1000 per kWh. Sono ammessi prezzi negativi.",
+      "network_tariff_invalid": "Controlla prezzi lordi, anno, da due a quattro trimestri e periodi alti/bassi. Un periodo HH:MM-HH:MM per riga, ogni 15 minuti, senza sovrapposizioni e lasciando un periodo standard.",
+      "departure_source_invalid": "Fonte oraria non valida",
+      "departure_calendar_required": "Seleziona un calendario",
+      "departure_calendar_title_required": "Inserisci il titolo esatto",
+      "departure_capacity_invalid": "Inserisci capacità utile da 1 a 250 kWh",
+      "departure_weekdays_invalid": "Seleziona giorni validi",
+      "departure_timezone_invalid": "Inserisci un fuso orario valido, ad esempio Europe/Rome",
+      "options_changed": "Questa sezione è cambiata durante la modifica. Torna indietro e riaprila con i valori aggiornati; la bozza non è stata salvata.",
+      "vehicle_provider_invalid": "Scegli un’integrazione del veicolo supportata.",
+      "vehicle_device_invalid": "Scegli un veicolo dell’integrazione selezionata.",
+      "capacity_source_invalid": "Scegli una capacità fissa, un’entità di capacità o il profilo veicolo.",
+      "vehicle_profile_invalid": "Seleziona un profilo veicolo esistente e identificabile senza ambiguità.",
+      "vehicle_profile_limit": "È possibile configurare al massimo otto profili veicolo.",
+      "vehicle_profile_required": "Seleziona prima un profilo veicolo.",
+      "vehicle_capability_unavailable": "Il veicolo selezionato non fornisce i dati necessari. Attiva l’entità corrispondente nella sua integrazione oppure scegli una fonte manuale.",
+      "vehicle_profile_name_invalid": "Inserisci un nome di profilo univoco da 1 a 80 caratteri.",
+      "vehicle_profile_confirm_required": "Conferma questa azione.",
+      "vehicle_detection_source_invalid": "Seleziona una delle fonti di rilevamento disponibili.",
+      "vehicle_detection_entity_invalid": "Seleziona un sensore binario del cavo esistente e un’entità di presenza a casa supportata.",
+      "vehicle_detection_entities_distinct": "Seleziona entità diverse per il cavo e la presenza a casa.",
+      "vehicle_connected_states_invalid": "Scegli da uno a otto stati collegato, ciascuno esattamente come lo segnala il sensore.",
+      "service_settings_invalid": "L’app ha rifiutato questi valori.",
+      "service_settings_failed": "L’app non ha potuto salvare l’impostazione in modo sicuro. Verificala nell’app in Impostazioni di funzionamento."
+    }
+  },
+  "selector": {
+    "control_mode": {
+      "options": {
+        "master": "Master Modbus",
+        "read_only": "Sola lettura"
+      }
+    },
+    "frame": {
+      "options": {
+        "8e1": "8E1 - 8 bit di dati, parità pari, 1 bit di stop",
+        "8n2": "8N2 - 8 bit di dati, nessuna parità, 2 bit di stop (predefinito)",
+        "8o1": "8O1 - 8 bit di dati, parità dispari, 1 bit di stop"
+      }
+    },
+    "search": {
+      "options": {
+        "addresses": "Cerca ogni indirizzo del dispositivo, circa 20 secondi",
+        "full": "Cerca ogni indirizzo, velocità e formato seriale, diversi minuti",
+        "off": "Non cercare, segnala solo l'errore"
+      }
+    },
+    "recorder_profile": {
+      "options": {
+        "full": "Cronologia completa",
+        "detail": "Meno dettagli",
+        "lean": "Solo statistiche di energia e potenza"
+      }
+    },
+    "connection_type": {
+      "options": {
+        "rtu_over_tcp": "RTU over TCP (adattatore trasparente)",
+        "modbus_tcp": "Modbus TCP (gateway di traduzione)"
+      }
+    },
+    "charging_network_module": {
+      "options": {
+        "none": "Nessuno; la fonte fornisce il prezzo finale",
+        "module_2": "Modulo 2; prezzo di rete ridotto",
+        "module_3": "Modulo 3; prezzo di rete variabile nel tempo"
+      }
+    },
+    "charging_tariff_quarter": {
+      "options": {
+        "1": "T1: gennaio–marzo",
+        "2": "T2: aprile–giugno",
+        "3": "T3: luglio–settembre",
+        "4": "T4: ottobre–dicembre"
+      }
+    },
+    "departure_weekdays": {
+      "options": {
+        "mon": "Lunedì",
+        "tue": "Martedì",
+        "wed": "Mercoledì",
+        "thu": "Giovedì",
+        "fri": "Venerdì",
+        "sat": "Sabato",
+        "sun": "Domenica"
+      }
+    },
+    "capacity_source": {
+      "options": {
+        "fixed": "Capacità fissa in kWh",
+        "entity": "Capacità da un’entità",
+        "profile": "Capacità utile dal profilo veicolo"
+      }
+    },
+    "vehicle_provider": {
+      "options": {
+        "bavariandata": "BavarianData",
+        "none": "Selezione manuale delle entità"
+      }
+    },
+    "charging_cost_source": {
+      "options": {
+        "fixed": "Prezzo fisso dell’elettricità",
+        "sensor": "Sensore del prezzo dell’elettricità",
+        "disabled": "Disattiva la stima dei costi"
+      }
+    },
+    "vehicle_soc_source": {
+      "options": {
+        "profile": "Dal profilo veicolo attivo",
+        "entity": "Scegli un’entità manualmente"
+      }
+    },
+    "vehicle_detection_source": {
+      "options": {
+        "disabled": "Rilevamento disattivato per questo profilo",
+        "profile": "Usa l’integrazione del veicolo",
+        "entities": "Seleziona entità Home Assistant"
+      }
+    }
+  },
+  "services": {
+    "set_charging_current": {
+      "description": "Scrive il limite di corrente di ricarica del gestore energetico per una wallbox. 0 A significa nessun limite, non un arresto della ricarica, e richiede quindi il consenso esplicito seguente.",
+      "fields": {
+        "allow_unlimited": {
+          "description": "Consente di scrivere 0 A, rimuovendo il limite e facendo comunicare alla wallbox la corrente massima.",
+          "name": "Consenti corrente senza limite"
+        },
+        "current": {
+          "description": "Limite di corrente di ricarica in ampere. Usa 0 A solo insieme a «Consenti corrente senza limite»; i valori tra 0,01 A e 5,99 A vengono rifiutati perché la wallbox comunicherebbe 0 A.",
+          "name": "Corrente di ricarica"
+        },
+        "device_id": {
+          "description": "La wallbox di cui impostare il limite di corrente di ricarica.",
+          "name": "Wallbox"
+        }
+      },
+      "name": "Imposta corrente di ricarica"
+    },
+    "get_recorder_exclusions": {
+      "name": "Suggerisci esclusioni di Recorder",
+      "description": "Restituisce un suggerimento YAML con gli ID effettivi delle entità. Non modifica Recorder e non elimina la cronologia. Unisci l'elenco alla configurazione esistente.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "Wallbox da includere nel suggerimento."
+        },
+        "profile": {
+          "name": "Profilo della cronologia",
+          "description": "Mantieni tutta la cronologia, riduci i dettagli oppure mantieni solo le statistiche di energia e potenza."
+        }
+      }
+    },
+    "start_guest_charging": {
+      "name": "Avvia ricarica ospite",
+      "description": "Avvia subito per questa connessione. L’obiettivo energetico, l’obiettivo di costo e l’orario obiettivo salvati terminano la ricarica; l’obiettivo di carica del veicolo non vale per gli ospiti.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "La wallbox interessata. Si può omettere se ne è configurata una sola."
+        }
+      }
+    },
+    "clear_target_time": {
+      "name": "Cancella orario obiettivo",
+      "description": "Cancella l’orario obiettivo senza cambiare gli altri obiettivi."
+    },
+    "use_calendar_departure": {
+      "name": "Usa prossimo evento calendario",
+      "description": "Usa il prossimo evento corrispondente del calendario come orario obiettivo.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "La wallbox interessata. Si può omettere se ne è configurata una sola."
+        }
+      }
+    },
+    "use_vehicle_departure": {
+      "name": "Usa la partenza del veicolo",
+      "description": "Usa la prossima partenza del veicolo come orario obiettivo.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "La wallbox interessata. Si può omettere se ne è configurata una sola."
+        }
+      }
+    },
+    "assign_vehicle_charge": {
+      "name": "Abbina l’energia di ricarica del veicolo",
+      "description": "Assegna l'energia indicata dal veicolo all'ultima ricarica.",
+      "fields": {
+        "device_id": {
+          "name": "Wallbox",
+          "description": "La wallbox interessata. Si può omettere se ne è configurata una sola."
+        }
+      }
+    }
+  }
+}

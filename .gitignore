@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.env
+.venv/
+.release/
+.DS_Store
+captures/
+tools/
+*.pcap
+*.pcapng
+
+# Vendor documentation is referenced, never vendored.
+*.pdf
+
+# Local Python service packaging output.
+build/
+*.egg-info/

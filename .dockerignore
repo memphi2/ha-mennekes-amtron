@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!pyproject.toml
+!requirements-service.txt
+!LICENSE
+!NOTICE
+!custom_components/mennekes_amtron_rtu/device/*.py
+!custom_components/mennekes_amtron_rtu/device/app_*.html
+!custom_components/mennekes_amtron_rtu/device/app_*.js
+!custom_components/mennekes_amtron_rtu/device/app_*.css
+!modbus_service/THIRD_PARTY_NOTICES.txt

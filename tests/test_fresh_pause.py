@@ -1,0 +1,47 @@
+"""An automatic P&C resume needs current evidence, including across the service API."""
+
+from __future__ import annotations
+
+import asyncio
+
+from aiohttp import ClientSession
+
+from custom_components.mennekes_amtron_rtu.service_client import ServiceClient
+from custom_components.mennekes_amtron_rtu.service_control import ServiceControl
+from tests.test_modbus_service import TOKEN, service_fixture
+from tests.test_plug_charge_observer import observer_harness, plug_in_paused
+
+
+def test_remote_failed_block_keeps_a_cached_pause_out_of_automatic_decisions(tmp_path):
+    async def run():
+        service, _transport, _clock = await service_fixture(tmp_path, current=1)
+        try:
+            async with ClientSession() as session:
+                client = ServiceClient(session, "http://service:8765", TOKEN)
+                data = client.apply_snapshot(service.snapshot())
+                control = ServiceControl(client,                                         state=lambda: data,
+                                        request_refresh=None)
+                assert control.is_paused is True
+                assert control.observed_pause is True
+                service.data.failed_blocks = ("current_limits",)
+                service.data.held = frozenset({"charging_current_ems"})
+                data = client.apply_snapshot(service.snapshot())
+                assert control.is_paused is True
+                assert control.observed_pause is None
+        finally:
+            await service.stop()
+    asyncio.run(run())
+
+
+def test_pc_observer_waits_for_new_readback_instead_of_resuming_a_cached_pause(tmp_path, monkeypatch):
+    async def run():
+        async with observer_harness(tmp_path, monkeypatch) as h:
+            await plug_in_paused(h)
+            h.control.is_paused = True
+            h.control.observed_pause = None
+            h.timers[-1].callback(None)
+            await h.hass.async_block_till_done()
+            h.control.async_resume_charging.assert_not_awaited()
+            h.control.async_authorize_plug_charge.assert_not_awaited()
+            assert "register_unavailable" in h.observer._release_blockers()
+    asyncio.run(run())
